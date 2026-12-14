@@ -1,0 +1,96 @@
+create function jp_private.is_member() returns boolean language sql stable security definer set search_path='' as $$select exists(select 1 from public.jp_memberships m where m.user_id=(select auth.uid()) and m.active and coalesce((select auth.jwt())->>'is_anonymous','false')='false')$$;
+create function jp_private.can_read_class(p_class smallint) returns boolean language sql stable security definer set search_path='' as $$select jp_private.is_teacher() or exists(select 1 from public.jp_students s where s.class_id=p_class and s.active and jp_private.can_read_student(s.id))$$;
+revoke all on function jp_private.is_member(),jp_private.can_read_class(smallint) from public,anon,authenticated;
+grant execute on function jp_private.is_member(),jp_private.can_read_class(smallint) to authenticated;
+create table public.jp_notices(id uuid primary key default gen_random_uuid(),title text not null check(char_length(btrim(title)) between 1 and 120),body text not null check(char_length(body) between 1 and 12000),audience text not null check(audience in ('all','teachers','class')),class_id smallint references public.jp_classes(id),publish_at timestamptz not null default now(),pinned boolean not null default false,require_confirm boolean not null default false,allow_comments boolean not null default true,author_id uuid not null,created_at timestamptz not null default now(),revision bigint not null default 1,check((audience='class')=(class_id is not null)));
+create table public.jp_notice_receipts(notice_id uuid references public.jp_notices(id) on delete cascade,user_id uuid not null,read_at timestamptz not null default now(),confirmed_at timestamptz,primary key(notice_id,user_id));
+create table public.jp_notice_comments(id uuid primary key default gen_random_uuid(),notice_id uuid not null references public.jp_notices(id) on delete cascade,user_id uuid not null,body text not null check(char_length(btrim(body)) between 1 and 1000),created_at timestamptz not null default now());
+create table public.jp_events(id uuid primary key default gen_random_uuid(),event_date date not null,title text not null check(char_length(btrim(title)) between 1 and 120),category text not null check(category in ('교리','미사','전례','레지오','행사','휴교','기타')),event_time time,place text check(char_length(place)<=120),details text check(char_length(details)<=4000),author_id uuid not null,created_at timestamptz not null default now(),revision bigint not null default 1);
+create table public.jp_content_audit(id uuid primary key default gen_random_uuid(),entity text not null check(entity in ('notice','event')),target_id uuid not null,actor_id uuid not null,action text not null check(action in ('save','delete')),before_data jsonb,after_data jsonb,created_at timestamptz not null default now());
+alter table public.jp_notices enable row level security;
+alter table public.jp_notice_receipts enable row level security;
+alter table public.jp_notice_comments enable row level security;
+alter table public.jp_events enable row level security;
+alter table public.jp_content_audit enable row level security;
+revoke all on public.jp_notices,public.jp_notice_receipts,public.jp_notice_comments,public.jp_events,public.jp_content_audit from public,anon,authenticated;
+grant select on public.jp_notices,public.jp_notice_receipts,public.jp_notice_comments,public.jp_events,public.jp_content_audit to authenticated;
+create policy jp_notices_read on public.jp_notices for select to authenticated using((select jp_private.is_teacher()) or (publish_at<=now() and (select jp_private.is_member()) and (audience='all' or (audience='class' and jp_private.can_read_class(class_id)))));
+create policy jp_receipts_read on public.jp_notice_receipts for select to authenticated using((select jp_private.is_teacher()) or (user_id=(select auth.uid()) and (select jp_private.is_member()) and exists(select 1 from public.jp_notices n where n.id=notice_id)));
+create policy jp_comments_read on public.jp_notice_comments for select to authenticated using(exists(select 1 from public.jp_notices n where n.id=notice_id));
+create policy jp_events_read on public.jp_events for select to authenticated using((select jp_private.is_member()));
+create policy jp_content_audit_read on public.jp_content_audit for select to authenticated using((select jp_private.is_teacher()));
+create function jp_private.notice_save(p_id uuid,p_revision bigint,p_title text,p_body text,p_audience text,p_class smallint,p_publish timestamptz,p_pinned boolean,p_confirm boolean,p_comments boolean) returns uuid language plpgsql security definer set search_path='' as $$
+declare actor uuid; oldrow public.jp_notices%rowtype; newrow public.jp_notices%rowtype;
+begin
+actor:=jp_private.require_active_teacher();lock table public.jp_memberships in share mode;actor:=jp_private.require_active_teacher();
+if p_id is null then insert into public.jp_notices(title,body,audience,class_id,publish_at,pinned,require_confirm,allow_comments,author_id) values(btrim(p_title),p_body,p_audience,p_class,p_publish,p_pinned,p_confirm,p_comments,actor) returning * into newrow;
+else select * into oldrow from public.jp_notices where id=p_id for update;if not found or oldrow.revision is distinct from p_revision then raise exception 'stale notice' using errcode='40001';end if;
+update public.jp_notices set title=btrim(p_title),body=p_body,audience=p_audience,class_id=p_class,publish_at=p_publish,pinned=p_pinned,require_confirm=p_confirm,allow_comments=p_comments,revision=revision+1 where id=p_id returning * into newrow;
+if oldrow.title<>newrow.title or oldrow.body<>newrow.body or oldrow.audience<>newrow.audience or oldrow.class_id is distinct from newrow.class_id or oldrow.publish_at<>newrow.publish_at or oldrow.require_confirm<>newrow.require_confirm then delete from public.jp_notice_receipts where notice_id=p_id;end if;
+end if;
+insert into public.jp_content_audit(entity,target_id,actor_id,action,before_data,after_data) values('notice',newrow.id,actor,'save',case when p_id is null then null else to_jsonb(oldrow) end,to_jsonb(newrow));return newrow.id;
+end $$;
+create function jp_private.event_save(p_id uuid,p_revision bigint,p_date date,p_title text,p_category text,p_time time,p_place text,p_details text) returns uuid language plpgsql security definer set search_path='' as $$
+declare actor uuid; oldrow public.jp_events%rowtype; newrow public.jp_events%rowtype;
+begin actor:=jp_private.require_active_teacher();lock table public.jp_memberships in share mode;actor:=jp_private.require_active_teacher();
+if p_date is null or p_date<'2000-01-01' or p_date>'2100-01-01' then raise exception 'invalid date' using errcode='22023';end if;
+if p_id is null then insert into public.jp_events(event_date,title,category,event_time,place,details,author_id) values(p_date,btrim(p_title),p_category,p_time,p_place,p_details,actor) returning * into newrow;
+else select * into oldrow from public.jp_events where id=p_id for update;if not found or oldrow.revision is distinct from p_revision then raise exception 'stale event' using errcode='40001';end if;
+update public.jp_events set event_date=p_date,title=btrim(p_title),category=p_category,event_time=p_time,place=p_place,details=p_details,revision=revision+1 where id=p_id returning * into newrow;end if;
+insert into public.jp_content_audit(entity,target_id,actor_id,action,before_data,after_data) values('event',newrow.id,actor,'save',case when p_id is null then null else to_jsonb(oldrow) end,to_jsonb(newrow));return newrow.id;end $$;
+create function jp_private.content_delete(p_entity text,p_id uuid,p_revision bigint) returns void language plpgsql security definer set search_path='' as $$
+declare actor uuid; oldrow jsonb; rev bigint;
+begin actor:=jp_private.require_active_teacher();lock table public.jp_memberships in share mode;actor:=jp_private.require_active_teacher();
+if p_entity='notice' then select to_jsonb(n),n.revision into oldrow,rev from public.jp_notices n where id=p_id for update;
+elsif p_entity='event' then select to_jsonb(e),e.revision into oldrow,rev from public.jp_events e where id=p_id for update;
+else raise exception 'invalid content' using errcode='22023';end if;
+if oldrow is null or rev is distinct from p_revision then raise exception 'stale content' using errcode='40001';end if;
+insert into public.jp_content_audit(entity,target_id,actor_id,action,before_data) values(p_entity,p_id,actor,'delete',oldrow);
+if p_entity='notice' then delete from public.jp_notices where id=p_id;else delete from public.jp_events where id=p_id;end if;end $$;
+create function jp_private.notice_read(p_id uuid,p_confirm boolean) returns void language plpgsql security definer set search_path='' as $$
+declare n public.jp_notices%rowtype; actor uuid:=auth.uid();
+begin if actor is null or not jp_private.is_member() then raise exception 'not authorized' using errcode='42501';end if;
+lock table public.jp_memberships in share mode;if not jp_private.is_member() then raise exception 'not authorized' using errcode='42501';end if;
+select * into n from public.jp_notices where id=p_id for share;
+if not found or n.publish_at>now() or not (jp_private.is_teacher() or n.audience='all' or (n.audience='class' and jp_private.can_read_class(n.class_id))) or (p_confirm and not n.require_confirm) then raise exception 'not authorized' using errcode='42501';end if;
+insert into public.jp_notice_receipts(notice_id,user_id,confirmed_at) values(p_id,actor,case when p_confirm then now() end) on conflict(notice_id,user_id) do update set confirmed_at=coalesce(public.jp_notice_receipts.confirmed_at,excluded.confirmed_at);end $$;
+create function jp_private.notice_comment(p_id uuid,p_body text) returns uuid language plpgsql security definer set search_path='' as $$
+declare actor uuid:=auth.uid();n public.jp_notices%rowtype;cid uuid;
+begin if actor is null or not jp_private.is_member() then raise exception 'not authorized' using errcode='42501';end if;
+lock table public.jp_memberships in share mode;if not jp_private.is_member() then raise exception 'not authorized' using errcode='42501';end if;
+select * into n from public.jp_notices where id=p_id for share;
+if not found or n.publish_at>now() or not n.allow_comments or not(jp_private.is_teacher() or n.audience='all' or(n.audience='class' and jp_private.can_read_class(n.class_id))) then raise exception 'not authorized' using errcode='42501';end if;
+insert into public.jp_notice_comments(notice_id,user_id,body) values(p_id,actor,btrim(p_body)) returning id into cid;return cid;end $$;
+revoke all on function jp_private.notice_save(uuid,bigint,text,text,text,smallint,timestamptz,boolean,boolean,boolean) from public,anon,authenticated;
+grant execute on function jp_private.notice_save(uuid,bigint,text,text,text,smallint,timestamptz,boolean,boolean,boolean) to authenticated;
+create function public.jp_notice_save(p_id uuid,p_revision bigint,p_title text,p_body text,p_audience text,p_class smallint,p_publish timestamptz,p_pinned boolean,p_confirm boolean,p_comments boolean) returns uuid language sql security invoker set search_path='' as $$select jp_private.notice_save(p_id,p_revision,p_title,p_body,p_audience,p_class,p_publish,p_pinned,p_confirm,p_comments)$$;
+revoke all on function public.jp_notice_save(uuid,bigint,text,text,text,smallint,timestamptz,boolean,boolean,boolean) from public,anon,authenticated;
+grant execute on function public.jp_notice_save(uuid,bigint,text,text,text,smallint,timestamptz,boolean,boolean,boolean) to authenticated;
+revoke all on function jp_private.event_save(uuid,bigint,date,text,text,time,text,text) from public,anon,authenticated;
+grant execute on function jp_private.event_save(uuid,bigint,date,text,text,time,text,text) to authenticated;
+create function public.jp_event_save(p_id uuid,p_revision bigint,p_date date,p_title text,p_category text,p_time time,p_place text,p_details text) returns uuid language sql security invoker set search_path='' as $$select jp_private.event_save(p_id,p_revision,p_date,p_title,p_category,p_time,p_place,p_details)$$;
+revoke all on function public.jp_event_save(uuid,bigint,date,text,text,time,text,text) from public,anon,authenticated;
+grant execute on function public.jp_event_save(uuid,bigint,date,text,text,time,text,text) to authenticated;
+revoke all on function jp_private.content_delete(text,uuid,bigint) from public,anon,authenticated;
+grant execute on function jp_private.content_delete(text,uuid,bigint) to authenticated;
+create function public.jp_content_delete(p_entity text,p_id uuid,p_revision bigint) returns void language sql security invoker set search_path='' as $$select jp_private.content_delete(p_entity,p_id,p_revision)$$;
+revoke all on function public.jp_content_delete(text,uuid,bigint) from public,anon,authenticated;
+grant execute on function public.jp_content_delete(text,uuid,bigint) to authenticated;
+revoke all on function jp_private.notice_read(uuid,boolean) from public,anon,authenticated;
+grant execute on function jp_private.notice_read(uuid,boolean) to authenticated;
+create function public.jp_notice_read(p_id uuid,p_confirm boolean) returns void language sql security invoker set search_path='' as $$select jp_private.notice_read(p_id,p_confirm)$$;
+revoke all on function public.jp_notice_read(uuid,boolean) from public,anon,authenticated;
+grant execute on function public.jp_notice_read(uuid,boolean) to authenticated;
+revoke all on function jp_private.notice_comment(uuid,text) from public,anon,authenticated;
+grant execute on function jp_private.notice_comment(uuid,text) to authenticated;
+create function public.jp_notice_comment(p_id uuid,p_body text) returns uuid language sql security invoker set search_path='' as $$select jp_private.notice_comment(p_id,p_body)$$;
+revoke all on function public.jp_notice_comment(uuid,text) from public,anon,authenticated;
+grant execute on function public.jp_notice_comment(uuid,text) to authenticated;
+create function jp_private.my_talent() returns table(student_id uuid,total bigint) language sql stable security definer set search_path='' as $$
+select t.student_id,sum(t.amount)::bigint from (select a.student_id,a.reward::bigint amount from public.jp_attendance a union all select l.recipient_student,l.reward::bigint from public.jp_liturgy l where l.recipient_student is not null union all select g.student_id,100::bigint from public.jp_legion g where status='present' group by g.student_id,g.meeting_date)t where (select jp_private.is_member()) and jp_private.can_read_student(t.student_id) group by t.student_id
+$$;
+revoke all on function jp_private.my_talent() from public,anon,authenticated;
+grant execute on function jp_private.my_talent() to authenticated;
+create function public.jp_my_talent() returns table(student_id uuid,total bigint) language sql stable security invoker set search_path='' as $$select * from jp_private.my_talent()$$;
+revoke all on function public.jp_my_talent() from public,anon,authenticated;
+grant execute on function public.jp_my_talent() to authenticated;
