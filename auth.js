@@ -771,7 +771,7 @@ function mountOriginalVillage(map,dialog,designFiles,avatarRole,barActions){
  eggHead.append(node('strong','🥚 부활 달걀 쟁탈전'),actionButton('닫기',()=>{eggPanel.hidden=true;},true));eggPanel.append(eggHead,eggStatus,eggBody);map.append(eggPanel);barActions.insertBefore(eggButton,barActions.lastElementChild);
  let eggState=null,eggBusy=false,eggSignature='',eggDrawSignature='',eggDismissed=null;
  const eggLive=()=>dialog.open&&dialog.isConnected&&user?.id===actor&&scene==='plaza'&&!interiorTest&&!document.hidden;
- function eggModeName(m){return m==='class'?'관리자 단체전':m==='duel'?'1:1 대결':'팀 대결';}
+ function eggModeName(m){return m==='class'?'관리자 주관 개인전':m==='class_team'?'관리자 주관 팀 대항전':m==='duel'?'1:1 대결':'팀 대결';}
  async function eggCall(action='state',extra={}){
   if(eggBusy||!eggLive())return;eggBusy=true;
   try{const {data,error}=await client.rpc('jp_village_egg_match',{p_action:action,...extra});if(error)throw error;if(!eggLive())return;eggState=data;eggStatus.textContent='';renderEgg();}
@@ -789,19 +789,19 @@ function mountOriginalVillage(map,dialog,designFiles,avatarRole,barActions){
   }
   const bodySig=JSON.stringify([d.matches,d.id,d.mode,d.phase,d.board,d.contacts,d.remaining]);if(bodySig===eggSignature)return;eggSignature=bodySig;const scroll=eggBody.scrollTop;eggBody.replaceChildren();
   const add=(label,action,extra={},secondary=false)=>eggBody.append(actionButton(label,()=>void eggCall(action,extra),secondary));
-  eggBody.append(node('p',d.special?'부활 전야 · 부활 대축일: 관리자 주관 단체전':'부활 시즌: 1:1 또는 팀 대결','hint'));
+  eggBody.append(node('p',d.special?'부활 전야 · 부활 대축일: 관리자 주관 개인전 또는 팀 대항전':'부활 시즌: 1:1 또는 팀 대결','hint'));
   if(!d.id||d.phase==='finished'){
-   if(d.special&&d.admin)add('교리용 단체전 열기','create',{p_mode:'class'});
+   if(d.special&&d.admin){add('교리용 개인전 열기','create',{p_mode:'class'});add('교리용 팀 대항전 열기','create',{p_mode:'class_team'});}
    if(!d.special){add('1:1 대결 신청','create',{p_mode:'duel'});add('다:다 팀 대결 열기','create',{p_mode:'team'});}
   }
   for(const g of invitations){eggBody.append(node('p',g.label+' · '+eggModeName(g.mode)+' · '+g.count+'명'));add(g.invited?'수락':'참가',''+(g.invited?'accept':'join'),{p_match:g.id});if(g.invited)add('거절','decline',{p_match:g.id},true);}
   if(d.id){eggBody.append(node('strong',eggModeName(d.mode)+' · '+({waiting:'대기 중',countdown:'시작 '+d.remaining+'초 전',playing:'남은 시간 '+d.remaining+'초',finished:'경기 종료'}[d.phase]||'')));
    if(d.phase==='waiting'){
-    eggBody.append(node('p','수락한 참가자 '+(d.board||[]).length+'명'));
+    eggBody.append(node('p','수락한 참가자 '+(d.board||[]).length+'명'));if(['team','class_team'].includes(d.mode))eggBody.append(node('p','4명 이상 짝수 인원 · 시작 시 A/B팀 자동 균등 배정','hint'));
     if(d.host){for(const c of d.contacts||[])add(c.label+' 초대','invite',{p_match:d.id,p_peer:c.id},true);add('3분 대결 시작','start',{p_match:d.id});add('대결 취소','cancel',{p_match:d.id},true);}
     else add('참가 취소','decline',{p_match:d.id},true);
    }
-   if(d.mode==='team'&&d.phase!=='waiting'){const a=(d.board||[]).filter(b=>b.team===1).reduce((n,b)=>n+b.score,0),b=(d.board||[]).filter(b=>b.team===2).reduce((n,b)=>n+b.score,0);eggBody.append(node('p','A팀 '+a+'개 · B팀 '+b+'개'+(d.phase==='finished'?' · '+(a===b?'무승부':a>b?'A팀 승리':'B팀 승리'):'')));}
+   if(['team','class_team'].includes(d.mode)&&d.phase!=='waiting'){const a=(d.board||[]).filter(b=>b.team===1).reduce((n,b)=>n+b.score,0),b=(d.board||[]).filter(b=>b.team===2).reduce((n,b)=>n+b.score,0);eggBody.append(node('p','A팀 '+a+'개 · B팀 '+b+'개'+(d.phase==='finished'?' · '+(a===b?'무승부':a>b?'A팀 승리':'B팀 승리'):'')));}
    for(const b of d.board||[])eggBody.append(node('p',(b.mine?'나 · ':'')+(b.team?'팀 '+b.team+' · ':'')+b.label+' '+b.score+'개'));
    if(d.phase==='playing')eggBody.append(actionButton('광장에서 달걀 줍기',()=>{eggPanel.hidden=true;},true));
   }
