@@ -378,7 +378,7 @@ function villageNear(x,y){let best=null,dist=64;for(const spot of villageDestina
 /* v0.179: actual interior maps. Each object owns its ground footprint and drawing.
    Original concept illustrations are reference material only. */
 const villageInteriorObjects=Object.freeze({
- church:[['sanctuary',340,305,788,190,true],['prep-door',350,295,88,44,true],['confessional',1100,295,88,44,true],['altar',630,365,276,102],['credence',486,270,45,54],['credence',540,270,45,54],['credence',590,270,40,54],['credence',908,270,38,54],['lectern',963,373,82,91],['commentary-lectern',1153,448,76,83],['organ',130,425,143,91],['flowers',118,759,50,42],...Array.from({length:4},(_,i)=>[['pew',270-i*23,550+i*65,370+i*12,38],['pew',896+i*11,550+i*65,370+i*12,38]]).flat()],
+ church:[['sanctuary',340,305,788,190,true],['prep-door',350,295,88,44,true],['confessional',1100,295,88,44,true],['altar',630,365,276,102],['credence',486,270,45,54],['credence',540,270,45,54],['credence',590,270,40,54],['credence',908,270,38,54],['lectern',963,373,82,91],['commentary-lectern',1153,448,76,83],['organ',130,425,143,91],...Array.from({length:4},(_,i)=>[['pew',270-i*23,550+i*65,370+i*12,38],['pew',896+i*11,550+i*65,370+i*12,38]]).flat()],
  class:[['board',505,156,526,115,false,'class'],['teacherdesk',535,353,225,78],['saint',806,350,54,38,true,'class'],['shelf',145,320,178,92,true,'class'],['shelf',1210,320,178,92,true,'class'],['classdisplay',1010,330,140,66],['plant',140,465,55,45],['plant',1340,465,55,45],['rug',661,440,214,330,false],...Array.from({length:3},(_,i)=>[300,475,935,1110].flatMap(x=>[['desk',x,488+i*102,122,40,true,'class'],['chair',x+39,542+i*102,44,28]])).flat()],
  game:[['arcade',350,475,150,105,true,'ox'],['arcade',690,475,150,105,true,'memory'],['arcade',1030,475,150,105,true,'puzzle'],['desk',700,310,180,74],['saint',756,250,48,36,false,'game'],['plant',180,345,60,48],['plant',1300,345,60,48]],
  shop:[['shelf',180,325,106,100],['shelf',470,325,106,100],['shelf',850,325,106,100],['shelf',1140,325,106,100],['counter',650,505,236,90],['saint',744,455,48,36,false,'shop'],['rug',490,635,560,140,false]],
@@ -1135,7 +1135,22 @@ function mountOriginalVillage(map,dialog,designFiles,avatarRole,barActions){
    poly(ceiling,'337,96 1199,96 1199,109 337,109','#784B35');rect(ceiling,337,108,862,3,'#E2A477');
    const floorGroup=architecture('polished-tile-floor');
    const gloss=s('linearGradient',{id:'jp-church-floor-gloss',x1:'0%',y1:'0%',x2:'0%',y2:'100%'},defs);for(const [offset,color] of [['0%','#B48872'],['30%','#D5AA8E'],['70%','#F0C7A4'],['100%','#F8D5AE']])s('stop',{offset,'stop-color':color},gloss);poly(floorGroup,'0,570 337,398 1199,398 1536,570 1536,864 0,864','url(#jp-church-floor-gloss)');
-   const clip=s('clipPath',{id:'jp-church-floor-shape'},defs);poly(clip,'0,570 337,398 1199,398 1536,570 1536,864 0,864','#fff');const tiles=s('g',{'clip-path':'url(#jp-church-floor-shape)'},floorGroup);const floorMaterial=s('pattern',{id:'jp-church-floor-material',width:190,height:43,patternUnits:'userSpaceOnUse'},defs);rect(tiles,0,400,1536,464,'url(#jp-church-floor-material)',{'fill-opacity':.72,'data-church-floor-material':'1'});for(let i=0;i<=15;i++){const yy=480+384*(i/15)**1.43;rect(tiles,0,yy,1536,.9,'#A47761',{'fill-opacity':.28});rect(tiles,0,yy+1,1536,.8,'#FFF3D5',{'fill-opacity':.35});}for(let i=-25;i<=25;i++){const x=768+i*73;s('path',{d:'M'+(768+i*22)+' 400 L'+x+' 864',stroke:'#B1846B','stroke-width':1,'stroke-opacity':.25,fill:'none'},tiles);}for(const [i,xx] of [130,250,630,920,1300,1410].entries()){const light=s('radialGradient',{id:'jp-church-floor-light-'+i},defs);s('stop',{offset:'0%','stop-color':'#FFF5CE','stop-opacity':.5},light);s('stop',{offset:'100%','stop-color':'#FFF5CE','stop-opacity':0},light);s('ellipse',{cx:xx,cy:730+(i%2)*65,rx:75,ry:170,fill:'url(#jp-church-floor-light-'+i+')'},tiles);}
+   // v0.203: a continuous perspective tile grid, not repeated screenshot strips.
+   const clip=s('clipPath',{id:'jp-church-floor-shape'},defs);poly(clip,'0,570 337,398 1199,398 1536,570 1536,864 0,864','#fff');
+   const tiles=s('g',{'clip-path':'url(#jp-church-floor-shape)'},floorGroup);
+   const floorY=[398,416,436,459,485,514,547,585,629,679,735,797,864];
+   const tileX=(column,y)=>768+column*(29+(y-398)*.135);
+   const tileColors=['#F1C49E','#E9BC98','#F4CBA6','#EBC09F','#EFC6A7','#E9B894'];
+   for(let row=0;row<floorY.length-1;row++){
+    const y0=floorY[row],y1=floorY[row+1];
+    for(let col=-28;col<28;col++){
+     const x0=tileX(col,y0),x1=tileX(col+1,y0),x2=tileX(col+1,y1),x3=tileX(col,y1);
+     if(Math.max(x0,x1,x2,x3)<0||Math.min(x0,x1,x2,x3)>1536)continue;
+     const g=s('path',{d:'M'+x0+' '+y0+' L'+x1+' '+y0+' L'+x2+' '+y1+' L'+x3+' '+y1+'Z',fill:tileColors[((row*13+col*7)%6+6)%6],'fill-opacity':.36,stroke:'#A87860','stroke-width':.85,'stroke-opacity':.29,'stroke-linejoin':'round'},tiles);
+    }
+   }
+   for(const [i,xx] of [130,250,630,920,1300,1410].entries()){const light=s('radialGradient',{id:'jp-church-floor-light-'+i},defs);s('stop',{offset:'0%','stop-color':'#FFF2CB','stop-opacity':.35},light);s('stop',{offset:'100%','stop-color':'#FFF2CB','stop-opacity':0},light);s('ellipse',{cx:xx,cy:730+(i%2)*65,rx:95,ry:165,fill:'url(#jp-church-floor-light-'+i+')'},tiles);}
+
    for(const [i,x] of [28,119,210,1265,1356,1447].entries()){
     const g=architecture('stained-glass-'+i),y=i<3?305-i*33:239+(i-3)*33;g.setAttribute('data-glass-box',[x-5,y-5,63,165].join(','));
     rect(g,x-5,y-5,63,165,'#B07859');rect(g,x,y,53,153,'#E8B477');
@@ -1165,7 +1180,25 @@ function mountOriginalVillage(map,dialog,designFiles,avatarRole,barActions){
    for(const [side,x] of [['left',447],['right',850]]){const frieze=architecture('saint-frieze-'+side);rect(frieze,x,198,239,76,'#664635');rect(frieze,x+5,203,229,64,'#886447');
     for(let n=0;n<11;n++){const xx=x+12+n*20,yy=215+(n%3)*4;s('circle',{cx:xx+7,cy:yy,r:8,fill:'#F0CC7E'},frieze);s('circle',{cx:xx+7,cy:yy+2,r:5,fill:'#E2B58B'},frieze);poly(frieze,xx+','+(yy+9)+' '+(xx+14)+','+(yy+9)+' '+(xx+18)+',264 '+(xx-3)+',264',n%2?'#BB8B54':'#D5A86A');}}
    const platform=architecture('sanctuary-steps');
-   const stone=s('linearGradient',{id:'jp-church-sanctuary-stone',x1:'0%',y1:'0%',x2:'0%',y2:'100%'},defs);for(const [offset,color] of [['0%','#C6A18D'],['55%','#9E7D70'],['100%','#6D514C']])s('stop',{offset,'stop-color':color},stone);poly(platform,'352,305 1116,305 1170,465 296,465','url(#jp-church-sanctuary-stone)');const stoneMaterial=s('pattern',{id:'jp-church-stone-material',width:150,height:32,patternUnits:'userSpaceOnUse'},defs);const stoneFace=s('polygon',{points:'352,305 1116,305 1170,455 296,455',fill:'url(#jp-church-stone-material)','fill-opacity':.5},platform);for(let i=0;i<4;i++){const y=455+i*10,left=316-i*10,right=1150+i*10;poly(platform,left+','+y+' '+right+','+y+' '+(right+7)+','+(y+5)+' '+(left-7)+','+(y+5),'#C5A18A');poly(platform,(left-7)+','+(y+5)+' '+(right+7)+','+(y+5)+' '+(right+7)+','+(y+10)+' '+(left-7)+','+(y+10),'#68504C');}
+   const stone=s('linearGradient',{id:'jp-church-sanctuary-stone',x1:'0%',y1:'0%',x2:'0%',y2:'100%'},defs);
+   for(const [offset,color] of [['0%','#A88C80'],['48%','#947B73'],['100%','#846B62']])s('stop',{offset,'stop-color':color},stone);
+   poly(platform,'352,305 1116,305 1170,455 296,455','url(#jp-church-sanctuary-stone)');
+   // Stone tiles on the flat sanctuary: follow the same perspective, with no extra stair bands.
+   const stoneClip=s('clipPath',{id:'jp-church-sanctuary-surface'},defs);poly(stoneClip,'352,305 1116,305 1170,455 296,455','#fff');
+   const surface=s('g',{'clip-path':'url(#jp-church-sanctuary-surface)'},platform);
+   const sy=[305,329,356,386,419,455],stoneX=(i,y)=>768+i*(49+(y-305)*.15);
+   for(let row=0;row<sy.length-1;row++)for(let col=-10;col<10;col++){
+    const y0=sy[row],y1=sy[row+1],a=stoneX(col,y0),b=stoneX(col+1,y0),d=stoneX(col+1,y1),e=stoneX(col,y1);
+    s('path',{d:'M'+a+' '+y0+' L'+b+' '+y0+' L'+d+' '+y1+' L'+e+' '+y1+'Z',fill:['#BAA093','#86716B','#C4A99B','#9B8279'][((row*7+col)%4+4)%4],'fill-opacity':.18,stroke:'#E3C8AF','stroke-opacity':.25,'stroke-width':.9},surface);
+   }
+   // Four actual steps only at the front edge.
+   for(let i=0;i<4;i++){
+    const y=455+i*10,left=296-i*7,right=1170+i*7;
+    poly(platform,left+','+y+' '+right+','+y+' '+(right+7)+','+(y+5)+' '+(left-7)+','+(y+5),'#C5A58F');
+    poly(platform,(left-7)+','+(y+5)+' '+(right+7)+','+(y+5)+' '+(right+7)+','+(y+10)+' '+(left-7)+','+(y+10),'#69544E');
+    s('path',{d:'M'+(left-7)+' '+(y+5)+' H'+(right+7),stroke:'#DDBA9C','stroke-width':.8,'stroke-opacity':.65},platform);
+   }
+
    for(const [i,x] of [380,468,1068,1156].entries()){const lamp=architecture('pendant-lamp-'+i),y=i===0||i===3?76:137;lamp.setAttribute('data-lamp-box',[x-22,y,44,70].join(','));rect(lamp,x-2,0,4,y,'#795E47');rect(lamp,x-19,y,38,69,'#94602F');rect(lamp,x-15,y+5,30,58,'#FFDA85');rect(lamp,x-9,y+8,9,50,'#FFF0BF');rect(lamp,x+7,y+8,3,50,'#CE9352');rect(lamp,x-22,y+64,44,6,'#9D6536');}
    // v0.199: leave side walls open; choir loft and Stations of the Cross are omitted at the user's request.
 
@@ -1315,7 +1348,7 @@ function mountOriginalVillage(map,dialog,designFiles,avatarRole,barActions){
   const response=await fetch(url,{credentials:'omit',referrerPolicy:'no-referrer'});if(!response.ok)throw Error('concept fetch');const blobUrl=URL.createObjectURL(await response.blob());
   try{const img=new Image();img.src=blobUrl;await img.decode();
   if(!img.naturalWidth||!img.naturalHeight||Math.abs(img.naturalWidth/img.naturalHeight-1672/941)>.03)throw Error('unexpected concept dimensions');
-  const sprites={};for(const [key,recipe] of Object.entries(originalPropRecipes[id]||{}))sprites[key]=maskedOriginalProp(img,recipe);if(id==='church'){for(const [key,[box]] of Object.entries(churchArchitecturePieces))sprites['architecture:'+key]=churchReferencePiece(img,box);sprites['texture:brick']=churchReferencePiece(img,[475,272,148,80]);sprites['texture:floor']=churchReferencePiece(img,[650,550,190,25]);sprites['texture:step']=churchReferencePiece(img,[648,510,232,29]);sprites['texture:stone']=churchReferencePiece(img,[644,519,150,12]);sprites['texture:lamp']=churchReferencePiece(img,[1053,133,33,60],[[9,0],[24,0],[24,5],[31,8],[32,48],[26,57],[6,57],[1,49],[1,8],[9,5]]);sprites['texture:glass']=churchReferencePiece(img,[252,319,41,124],[[0,0],[40,0],[40,116],[0,124]]);sprites['texture:door']=churchReferencePiece(img,[361,329,76,123],[[0,0],[75,0],[75,122],[0,122]]);sprites.credence=churchReferencePiece(img,[485,395,47,56],[[2,2],[44,2],[46,10],[39,12],[39,54],[33,54],[31,23],[12,23],[10,54],[5,54],[6,12],[0,10]]);sprites['commentary-lectern']=churchReferencePiece(img,[1145,452,70,89],[[0,6],[68,4],[69,17],[62,18],[62,87],[7,87],[7,18],[0,17]]);/* v0.194: clean right-front pew crop, ending at the third post before the portal. No baked-in labels. */sprites.pew=churchReferencePiece(img,[975,654,343,106],[[5,2],[342,0],[342,102],[328,104],[328,94],[120,94],[120,104],[5,104],[0,96],[0,8]]);}
+  const sprites={};for(const [key,recipe] of Object.entries(originalPropRecipes[id]||{}))sprites[key]=maskedOriginalProp(img,recipe);if(id==='church'){for(const [key,[box]] of Object.entries(churchArchitecturePieces))sprites['architecture:'+key]=churchReferencePiece(img,box);sprites['texture:brick']=churchReferencePiece(img,[475,272,148,80]);sprites['texture:lamp']=churchReferencePiece(img,[1053,133,33,60],[[9,0],[24,0],[24,5],[31,8],[32,48],[26,57],[6,57],[1,49],[1,8],[9,5]]);sprites['texture:glass']=churchReferencePiece(img,[252,319,41,124],[[0,0],[40,0],[40,116],[0,124]]);sprites['texture:door']=churchReferencePiece(img,[361,329,76,123],[[0,0],[75,0],[75,122],[0,122]]);sprites.credence=churchReferencePiece(img,[485,395,47,56],[[2,2],[44,2],[46,10],[39,12],[39,54],[33,54],[31,23],[12,23],[10,54],[5,54],[6,12],[0,10]]);sprites['commentary-lectern']=churchReferencePiece(img,[1145,452,70,89],[[0,6],[68,4],[69,17],[62,18],[62,87],[7,87],[7,18],[0,17]]);/* v0.194: clean right-front pew crop, ending at the third post before the portal. No baked-in labels. */sprites.pew=churchReferencePiece(img,[975,654,343,106],[[5,2],[342,0],[342,102],[328,104],[328,94],[120,94],[120,104],[5,104],[0,96],[0,8]]);}
   const floor=originalFloorRecipes[id];if(floor){const [x,y,w,h]=floor;sprites.floor=maskedOriginalProp(img,[floor,'0,0 '+w+',0 '+w+','+h+' 0,'+h,1]);}
   return sprites;}finally{URL.revokeObjectURL(blobUrl);}
  }
@@ -1334,10 +1367,8 @@ function mountOriginalVillage(map,dialog,designFiles,avatarRole,barActions){
    if(!live())return;
    if(id==='church'){
     const brick=interiorLayer.querySelector('#jp-church-brick-sample'),brickArt=sprites['texture:brick'];if(brick&&brickArt&&!brick.querySelector('[data-brick-sample]'))s('image',{x:0,y:0,width:148,height:80,href:brickArt.src,preserveAspectRatio:'none','data-brick-sample':'1'},brick);
-    for(const [id,key,w,h] of [['jp-church-floor-material','texture:floor',190,43],['jp-church-stone-material','texture:stone',150,32]]){const p=interiorLayer.querySelector('#'+id),art=sprites[key];if(p&&art&&!p.querySelector('image'))s('image',{x:0,y:0,width:w,height:h,href:art.src,preserveAspectRatio:'none'},p);}
-    const steps=interiorLayer.querySelector('[data-architecture="sanctuary-steps"]'),stepArt=sprites['texture:step'];if(steps&&stepArt&&!steps.querySelector('[data-step-art]')){const pattern=interiorLayer.querySelector('#jp-church-step-material')||s('pattern',{id:'jp-church-step-material',width:232,height:40,patternUnits:'userSpaceOnUse'},interiorLayer.querySelector('defs'));s('image',{width:232,height:40,href:stepArt.src,preserveAspectRatio:'none'},pattern);s('path',{d:'M316 455 L1150 455 L1187 495 L279 495Z',fill:'url(#jp-church-step-material)','data-step-art':'1','fill-opacity':.88},steps);}
     for(const g of interiorLayer.querySelectorAll('[data-lamp-box]')){const art=sprites['texture:lamp'];if(!art||g.dataset.originalArchitecture===url)continue;const [ax,ay,aw,ah]=g.dataset.lampBox.split(',').map(Number);const wire=g.firstElementChild;for(const child of [...g.children])if(child!==wire)child.remove();s('image',{x:ax,y:ay,width:aw,height:ah,href:art.src,preserveAspectRatio:'none'},g);g.dataset.originalArchitecture=url;}
-    for(const g of interiorLayer.querySelectorAll('[data-glass-box]')){const art=sprites['texture:glass'];if(!art||g.dataset.originalArchitecture===url)continue;const [ax,ay,aw,ah]=g.dataset.glassBox.split(',').map(Number);g.replaceChildren();s('image',{x:ax,y:ay,width:aw,height:ah,href:art.src,preserveAspectRatio:'none'},g);g.dataset.originalArchitecture=url;}
+    for(const g of interiorLayer.querySelectorAll('[data-glass-box]')){const art=sprites['texture:glass'];if(!art||g.dataset.originalArchitecture===url)continue;const [ax,ay,aw,ah]=g.dataset.glassBox.split(',').map(Number);g.replaceChildren();s('image',{x:ax,y:ay,width:aw,height:ah,href:art.src,preserveAspectRatio:'none',...(ax>768?{transform:'translate('+(2*ax+aw)+' 0) scale(-1 1)'}:{})},g);g.dataset.originalArchitecture=url;}
     const prep=depth.querySelector('[data-map-object="prep-door"]'),door=sprites['texture:door'];if(prep&&door&&prep.dataset.doorArt!==url){prep.replaceChildren();s('image',{x:-5,y:-99,width:98,height:143,href:door.src,preserveAspectRatio:'none'},prep);prep.dataset.doorArt=url;}
     for(const [key,[,box]] of Object.entries(churchArchitecturePieces)){const g=interiorLayer.querySelector('[data-architecture="'+key+'"]'),art=sprites['architecture:'+key];if(!g||!art||g.dataset.originalArchitecture===url)continue;const [ax,ay,aw,ah]=box;g.replaceChildren();s('image',{x:ax,y:ay,width:aw,height:ah,href:art.src,preserveAspectRatio:'none','pointer-events':'none'},g);g.dataset.originalArchitecture=url;if(key==='golden-sanctuary-wall'){for(const name of ['crucifix','tabernacle'])interiorLayer.querySelector('[data-architecture="'+name+'"]')?.setAttribute('visibility','hidden');}}}const objects=villageInteriorObjects[id],groups=[...depth.querySelectorAll('[data-map-object]')];
    for(const g of groups){const kind=g.getAttribute('data-map-object'),foot=g.getAttribute('data-footprint'),o=objects.find(v=>v[0]===kind&&v.slice(1,5).join(',')===foot);if(!o)continue;
@@ -1651,17 +1682,22 @@ function drawPriestCelebrant(root,color='white',pose='host'){
  }
  // Independently rendered decorations, placed on the non-walkable sanctuary platform.
  function mountChurchChristmasDecor(altar){
-  const wreath=s('g',{'data-church-advent-wreath':'1',transform:'translate(414 433)',display:'none','pointer-events':'none','aria-hidden':'true'},interiorDepth);
+  const wreath=s('g',{'data-church-advent-wreath':'1',transform:'translate(440 429)',display:'none','pointer-events':'none','aria-hidden':'true'},interiorDepth);
   interiorDepth.insertBefore(wreath,altar);
   const R=(g,x,y,width,height,fill,extra={})=>s('rect',{x,y,width,height,fill,...extra},g);
   const P=(g,d,fill,stroke='none',sw=1)=>s('path',{d,fill,stroke,'stroke-width':sw,'stroke-linejoin':'round','stroke-linecap':'round'},g);
   const E=(g,cx,cy,rx,ry,fill,extra={})=>s('ellipse',{cx,cy,rx,ry,fill,...extra},g);
-  E(wreath,0,2,43,8,'#533A342D');R(wreath,-6,-51,12,50,'#92663E');R(wreath,-4,-50,4,48,'#D8AD77');R(wreath,-28,-3,56,5,'#855737');E(wreath,0,-51,47,15,'#765339');E(wreath,0,-55,49,15,'#567852');E(wreath,0,-57,34,8,'#7A9164');E(wreath,0,-57,22,5,'#A3A77A');
-  for(let i=0;i<18;i++){const angle=i*Math.PI*2/18,x=Math.cos(angle)*40,y=-55+Math.sin(angle)*10;E(wreath,x,y,10,4,['#456E49','#759650','#9EB278'][i%3],{transform:'rotate('+Math.round(i*20)+' '+x+' '+y+')'});if(i%3===0)E(wreath,x+3,y-2,2.5,2.5,'#D7A375');}
-  for(const [i,x,y] of [[0,-25,-59],[1,24,-59],[2,-23,-48],[3,24,-48]]){
-   const candle=s('g',{'data-advent-candle':String(i+1)},wreath),pink=i===2;R(candle,x-6,y-35,12,36,pink?'#D38EA4':'#78528F',{rx:2,stroke:pink?'#A36080':'#4D3567','stroke-width':1});
-   R(candle,x-4,y-32,3,31,pink?'#F1BACB':'#A98AC1');E(candle,x,y-35,6,2.5,pink?'#E9ACBE':'#B393CF');R(candle,x-.8,y-39,1.6,5,'#493D3B');
-   const flame=s('g',{'data-advent-flame':String(i+1),display:'none'},candle);E(flame,x,y-43,9,11,'#FFE6A0',{'fill-opacity':.24});P(flame,'M'+x+' '+(y-53)+' Q'+(x+7)+' '+(y-43)+' '+x+' '+(y-39)+' Q'+(x-7)+' '+(y-43)+' '+x+' '+(y-53)+'Z','#FFD174');E(flame,x,y-43,2,3.2,'#FFF8D3');
+  // Low, stable wooden stand with a broad evergreen wreath and four visibly separate candles.
+  E(wreath,0,2,53,8,'#533A3438');
+  P(wreath,'M-35 -42 H35 L26 -6 H-26Z','#9D7049','#725033',1.5);
+  R(wreath,-30,-5,60,5,'#805537',{rx:2});R(wreath,-24,-37,5,30,'#D5AB76');
+  E(wreath,0,-43,64,22,'#6E4A34');E(wreath,0,-48,65,23,'#426648');E(wreath,0,-49,37,11,'#755F46');
+  for(let i=0;i<28;i++){const angle=i*Math.PI*2/28,x=Math.cos(angle)*53,y=-48+Math.sin(angle)*15;E(wreath,x,y,11,5,['#486F4C','#6B8B51','#829D63','#385C3F'][i%4],{transform:'rotate('+Math.round(i*360/28)+' '+x+' '+y+')'});if(i%5===0)E(wreath,x+2,y-2,2.8,2.8,'#C99A65');}
+  for(const [i,x,y] of [[0,-43,-50],[1,-14,-59],[2,14,-59],[3,43,-50]]){
+   const candle=s('g',{'data-advent-candle':String(i+1)},wreath),pink=i===2;
+   E(candle,x,y+1,9,3,'#C39E68');R(candle,x-7,y-33,14,34,pink?'#D38EA4':'#78528F',{rx:2,stroke:pink?'#A36080':'#4D3567','stroke-width':1});
+   R(candle,x-5,y-30,3,28,pink?'#F1BACB':'#A98AC1');E(candle,x,y-33,7,2.5,pink?'#E9ACBE':'#B393CF');R(candle,x-.8,y-37,1.6,5,'#493D3B');
+   const flame=s('g',{'data-advent-flame':String(i+1),display:'none'},candle);E(flame,x,y-42,8,10,'#FFE6A0',{'fill-opacity':.24});P(flame,'M'+x+' '+(y-51)+' Q'+(x+6)+' '+(y-42)+' '+x+' '+(y-37)+' Q'+(x-6)+' '+(y-42)+' '+x+' '+(y-51)+'Z','#FFD174');E(flame,x,y-42,2,3.2,'#FFF8D3');
   }
   const crib=s('g',{'data-church-nativity':'1',transform:'translate(408 438)',display:'none','pointer-events':'none','aria-hidden':'true'},interiorDepth);interiorDepth.insertBefore(crib,altar);
   E(crib,0,2,75,10,'#5C3B2C35');R(crib,-65,-63,130,63,'#B3885E');R(crib,-57,-61,114,58,'#785338');
