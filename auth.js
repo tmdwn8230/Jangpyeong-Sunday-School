@@ -814,17 +814,23 @@ function mountOriginalVillage(map,dialog,designFiles,avatarRole,barActions){
  function closeGuide(clear=false){guidePanel.hidden=true;if(clear){guideSpot=null;guideOrigin=null;guidePath=[];guideButton.textContent='시설 찾기';}guideLayer.setAttribute('visibility','hidden');}
  const interiorLayer=s('g',{visibility:'hidden','aria-hidden':'true'});svg.insertBefore(interiorLayer,marker);
  let priestNpcState=null,priestNpcCard=null,priestNpcMarker=null,priestPollBusy=false,priestPollTimer=0,priestPollEpoch=0;
- /* v0.158: flat illuminated Latin cross entrance markers, no upright monument or magic circle. */
+ /* v0.160: illuminated Chi-Rho entrance markers with light particles. */
  function makeVillagePortal(parent,px,py,label,activate,exit=false){
   const g=s('g',{transform:'translate('+px+' '+py+')',class:'village-portal','data-active':'0',role:'button',tabindex:0,'aria-label':label},parent);
   s('rect',{x:-38,y:-36,width:76,height:64,fill:'transparent','pointer-events':'all'},g);
   const art=s('g',{'pointer-events':'none','aria-hidden':'true'},g);
-  const ground=s('g',{transform:'scale(1 .62)'},art);
-  const cross='M-5 -25H5V-10H20V0H5V27H-5V0H-20V-10H-5Z';
-  s('path',{d:cross,fill:'#FBE7A4',stroke:'#FBE7A4','stroke-width':10,'stroke-linejoin':'round',class:'village-portal-glow'},ground);
-  s('path',{d:cross,fill:'#FFF2C5',stroke:'#A77C48','stroke-width':2.5,'stroke-linejoin':'round',class:'village-portal-cross'},ground);
-  s('path',{d:'M-2 -22V-6H-17 M-2 3V23',fill:'none',stroke:'#FFFDF3','stroke-width':2,'stroke-linecap':'round'},ground);
-  const arrow=s('g',{class:'village-portal-arrow'},art);s('path',{d:'M-6 -30L0 -23L6 -30',fill:'none',stroke:'#FFFAE8','stroke-width':5,'stroke-linejoin':'round','stroke-linecap':'round'},arrow);s('path',{d:'M-6 -30L0 -23L6 -30',fill:'none',stroke:'#BA8D46','stroke-width':2.5,'stroke-linejoin':'round','stroke-linecap':'round'},arrow);
+  // v0.160: Chi-Rho (ΧΡ) Christogram and rising light particles, with no ritual circle.
+  const ground=s('g',{transform:'translate(0 5) scale(1 .64)'},art);
+  const monogram='M0 29V-32 M0 -32H10Q24 -32 24 -19Q24 -6 10 -6H0 M-22 -17L22 23 M22 -17L-22 23';
+  s('path',{d:monogram,fill:'none',stroke:'#FFE6A1','stroke-width':15,'stroke-linecap':'round','stroke-linejoin':'round',class:'village-portal-glow'},ground);
+  s('path',{d:monogram,fill:'none',stroke:'#A87D44','stroke-width':7.5,'stroke-linecap':'round','stroke-linejoin':'round',class:'village-portal-rim'},ground);
+  s('path',{d:monogram,fill:'none',stroke:'#FFF2BD','stroke-width':4.8,'stroke-linecap':'round','stroke-linejoin':'round',class:'village-portal-cross'},ground);
+  const particles=s('g',{class:'village-portal-particles'},art);
+  for(const [i,px,py,r] of [[0,-21,1,2.2],[1,18,-1,2.7],[2,-8,-5,1.8],[3,9,5,2],[4,-30,7,1.6],[5,29,5,1.8],[6,0,-5,2.4]]){
+   const p=s('g',{transform:'translate('+px+' '+py+')'},particles),q=s('g',{class:'village-portal-particle','data-phase':i},p);
+   s('path',{d:'M0 '+(-r*2)+'L'+r+' 0L0 '+(r*2)+'L'+(-r)+' 0Z',fill:i%2?'#FFF9E6':'#FFE097',stroke:'#D9AD59','stroke-width':.6},q);
+  }
+  const arrow=s('g',{class:'village-portal-arrow'},art);s('path',{d:'M-6 -63L0 -56L6 -63',fill:'none',stroke:'#FFFAE8','stroke-width':5,'stroke-linejoin':'round','stroke-linecap':'round'},arrow);s('path',{d:'M-6 -63L0 -56L6 -63',fill:'none',stroke:'#BA8D46','stroke-width':2.5,'stroke-linejoin':'round','stroke-linecap':'round'},arrow);
   g.addEventListener('click',activate);g.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();e.stopPropagation();activate();}});
   return g;
  }
