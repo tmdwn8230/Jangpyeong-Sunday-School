@@ -388,7 +388,7 @@ const villageInteriorTests=Object.freeze({
 function villageInteriorWalkable(id,x,y){const cfg=villageInteriorTests[id];return !!cfg&&cfg.paths.some(([l,t,r,b])=>x>=l&&x<=r&&y>=t&&y<=b);}
 function villageInteriorAtExit(id,x,y){const cfg=villageInteriorTests[id];return !!cfg&&Math.hypot(x-cfg.exit[0],y-cfg.exit[1])<=65;}
 /* v0.164: playable interior routing; reference illustrations remain separate from live scenery. */
-const villageInteriorStations=Object.freeze({church:[['기도하기',768,680,'†','church-prayer'],['미사 안내',260,605,'i','church-info'],['독서대',1210,575,'▤','church-reading']],class:[['성 토마스 아퀴나스',768,600,'…','npc'],['우리 반 교리실',768,790,'✎']],game:[['성 카를로 아쿠티스',935,760,'…','npc'],['성경 OX',425,760,'OX','ox'],['기억력 게임',765,760,'★','memory'],['성경 퍼즐',1105,760,'가','bible-puzzle']],shop:[['성 니콜라오',580,760,'…','npc'],['달란트 상점',768,760,'T']],garden:[['성녀 소화 데레사',380,720,'…','npc'],['기도문',760,775,'✿']],pet:[['아시시의 성 프란치스코',768,790,'…','npc'],['펫 입양',300,790,'♡']],room:[['가구와 펫 배치',768,590,'⌂']],notice:[['공지사항',768,610,'!']]});
+const villageInteriorStations=Object.freeze({church:[['기도하기',768,680,'†','church-prayer'],['성수대',250,790,'♢','church-water-prayer'],['미사 안내',260,605,'i','church-info'],['독서대',1210,575,'▤','church-reading']],class:[['성 토마스 아퀴나스',768,600,'…','npc'],['우리 반 교리실',768,790,'✎']],game:[['성 카를로 아쿠티스',935,760,'…','npc'],['성경 OX',425,760,'OX','ox'],['기억력 게임',765,760,'★','memory'],['성경 퍼즐',1105,760,'가','bible-puzzle']],shop:[['성 니콜라오',580,760,'…','npc'],['달란트 상점',768,760,'T']],garden:[['성녀 소화 데레사',380,720,'…','npc'],['기도문',760,775,'✿']],pet:[['아시시의 성 프란치스코',768,790,'…','npc'],['펫 입양',300,790,'♡']],room:[['가구와 펫 배치',768,590,'⌂']],notice:[['공지사항',768,610,'!']]});
 function villageInteriorStation(id,x,y){return (villageInteriorStations[id]||[]).find(p=>Math.hypot(x-p[1],y-p[2])<=78)||null;}
 
 /* v0.97: role-based outfit policy and local appearance preferences.
@@ -1119,14 +1119,16 @@ function mountOriginalVillage(map,dialog,designFiles,avatarRole,barActions){
  function openChurchPanel(key){
   if(!dialog.open||!interiorTest||scene!=='church'||user?.id!==actor)return;
   stop();closeChurchPanel(false);const epoch=++churchPanelEpoch;
-  const titles={'church-prayer':'기도하기','church-info':'미사 안내','church-reading':'독서대'};
+  const titles={'church-water-prayer':'성수 기도','church-prayer':'기도하기','church-info':'미사 안내','church-reading':'독서대'};
   if(!titles[key])return;
   facility.classList.remove('village-scene-panel');facility.classList.add('village-church-overlay');facility.replaceChildren();
   const head=node('div','','village-scene-head'),body=node('div','','village-church-body');head.append(node('strong',titles[key]),actionButton('닫기',()=>closeChurchPanel(),true));facility.append(head,body);
   facility.hidden=false;joy.hidden=true;controls.hidden=true;
   const live=()=>dialog.open&&interiorTest&&scene==='church'&&user?.id===actor&&epoch===churchPanelEpoch&&body.isConnected&&!facility.hidden;
   const today=opsToday();
-  if(key==='church-prayer'){
+  if(key==='church-water-prayer'){
+   body.append(node('p','주님, 이 성수로 저의 죄를 씻어 주시고\n마귀를 몰아내시며 악의 유혹을 물리쳐 주소서. 아멘.','village-church-prayer'),serverCalLink('출처: 가톨릭 기도서 · 굿뉴스','https://m.catholic.or.kr/web/prayer/?flag=3&ingId=34'));
+  }else if(key==='church-prayer'){
    body.append(node('p','잠시 조용히 마음을 모아 하느님께 기도해 보세요.'),node('p','주님, 오늘도 저와 함께해 주세요. 사랑하는 사람들을 지켜 주시고, 제가 작은 일에도 사랑을 실천하게 도와주세요. 아멘.','village-church-prayer'));
    body.append(node('p','자유 기도 예시 · 출석이나 달란트 보상에 반영되지 않습니다.','hint'),serverCalLink('가톨릭 굿뉴스 기도문 ↗','https://app.catholic.or.kr/web/prayer/'));
   }else if(key==='church-info'||key==='church-reading'){
