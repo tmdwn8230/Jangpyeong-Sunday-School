@@ -1,0 +1,3 @@
+create policy jp_village_costume_atlas_read on storage.objects for select to authenticated using(bucket_id='jp-village-art' and name='village-costume-atlas.webp' and (select jp_private.is_member()));
+create policy jp_village_costume_atlas_insert on storage.objects for insert to authenticated with check(bucket_id='jp-village-art' and name='village-costume-atlas.webp' and (select jp_private.village_art_can_edit()));
+create policy jp_village_costume_atlas_update on storage.objects for update to authenticated using(bucket_id='jp-village-art' and name='village-costume-atlas.webp' and (select jp_private.village_art_can_edit())) with check(bucket_id='jp-village-art' and name='village-costume-atlas.webp' and (select jp_private.village_art_can_edit()));;
