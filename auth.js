@@ -1596,7 +1596,10 @@ function mountOriginalVillage(map,dialog,designFiles,avatarRole,barActions){
  function openRoomAvatar(){if(!dialog.open||scene!=='room'||!interiorTest||roomGuest||!avatarRole||user?.id!==actor||villageAvatarRole(villageMembership)!==avatarRole)return;interiorPosition={id:'room',xy:[x,y]};stop();scene='avatar-editor';interiorTest=false;presenceTransition();svg.style.visibility='hidden';joy.hidden=true;controls.hidden=true;facility.classList.add('village-scene-panel');villageAppearanceEditor(facility,avatarRole,actor,()=>startInteriorTest('room'),loadAvatar);}
  /* v0.186: the offline priest is a separate celebrant sprite. At the invitation to Communion,
     both hands hold the single Host; no label, shadow, chat prompt or simulated sacramental action. */
- function drawPriestCelebrant(root,appearance,color='white',pose='host'){
+ // v0.200: transparent head extracted from the user's approved priest character reference.
+// The original brown hair, round glasses, purple eyes, shading and proportions are retained.
+const villagePriestApprovedHead='data:image/webp;base64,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';
+function drawPriestCelebrant(root,appearance,color='white',pose='host'){
   const a=villageAppearanceNormalize('priest',appearance),vestment=villageChasublePalettes[color]||villageChasublePalettes.white;
   const skin={light:'#F5D8BC',peach:'#EDBCA7',warm:'#DAB18C',brown:'#AD7C5F'}[a.skin],skinShade={light:'#D9A58D',peach:'#CB8D78',warm:'#B78365',brown:'#81543F'}[a.skin];
   const hair={brown:'#684B3A',black:'#302A2D',chestnut:'#804B39',blond:'#D5B06C',silver:'#B5ACB4',lavender:'#A69AC5',pink:'#C98DAA'}[a.hairColor],eyes={brown:'#674632',black:'#30272C',purple:'#755B9B',blue:'#5780A3',green:'#63856A'}[a.eyeColor];
@@ -1610,6 +1613,11 @@ function mountOriginalVillage(map,dialog,designFiles,avatarRole,barActions){
   p('M-19 -72 Q-27 -47 -24 5 M19 -72 Q27 -47 24 5','none',vestment.light,2);
   p('M-9 -72 L-8 8 L8 8 L9 -72 L0 -62Z','#C49B52','#9C733D',1);
   r(-2,-31,4,15,'#FFF0C4');r(-6,-27,12,4,'#FFF0C4');
+  // Use the approved artwork for the original appearance; preserve explicitly customized settings.
+  const original=villageAppearanceDefault('priest'),approved=Object.keys(original).every(k=>a[k]===original[k]);
+  if(approved){
+   s('image',{x:-36,y:-140,width:72,height:59.625,href:villagePriestApprovedHead,preserveAspectRatio:'xMidYMid meet','data-approved-priest-head':'1','pointer-events':'none'},g);
+  }else{
   // Hair behind the ears/face, with the saved appearance options.
   if(['bob','long','braids','bun'].includes(a.hairStyle)){p('M-28 -106 Q-25 -133 0 -133 Q25 -133 28 -106 L28 -69 Q13 -61 0 -70 Q-13 -61 -28 -69Z',hair,'#49372F',1.5);if(a.hairStyle==='bun')e(0,-136,11,9,hair,'#49372F');if(a.hairStyle==='braids'){e(-26,-78,7,18,hair);e(26,-78,7,18,hair);}}
   e(-25,-102,5,7,skin,skinShade);e(25,-102,5,7,skin,skinShade);
@@ -1620,6 +1628,7 @@ function mountOriginalVillage(map,dialog,designFiles,avatarRole,barActions){
   for(const x of [-10,10]){p('M'+(x-5)+' -109 Q'+x+' -112 '+(x+5)+' -109','none','#755344',1.2);e(x,pose==='prayer'?-102:-103.5,a.eyeShape==='narrow'?3.6:4.2,a.eyeShape==='round'?4.8:a.eyeShape==='soft'?3.6:2.4,eyes);e(x-1,pose==='prayer'?-103.5:-105,1,1.2,'#FFF9EE');}
   if(a.glasses==='round'){e(-10,-103,8,7,'none','#594C4C',1.5);e(10,-103,8,7,'none','#594C4C',1.5);p('M-2 -103 Q0 -105 2 -103 M-18 -104 L-25 -107 M18 -104 L25 -107','none','#594C4C',1.2);}
   p('M0 -100 L-1 -95 L2 -95 M-4 -89 Q0 -91 4 -89','none','#9C6659',1.1);
+  }
   r(-7,-79,14,8,'#F8F0E0',2);
   if(pose==='prayer'){
    // An illustrative prayer pose, not a simulation of the Good Friday rite.
