@@ -616,9 +616,9 @@ function mountOriginalVillage(map,dialog,designFiles,avatarRole,barActions){
  for(const [id,name,x,y] of villageDestinations){s('circle',{cx:x,cy:y,r:15,fill:'#8B73A6'},schematic);const label=s('text',{x,y:y-26,'text-anchor':'middle','font-size':30,'font-weight':700,fill:'#49385F'},schematic);label.textContent=name;}
  const source=s('image',{x:0,y:0,width:1536,height:1024,preserveAspectRatio:'xMidYMid meet'});const assetStatus=node('p','원본 디자인 파일을 불러오는 중…','village-asset-status');
  let mapReady=false,spriteReady=false,mapFailed=false,spriteFailed=false,spriteRows=1,avatarSeq=0,walkDistance=0,walking=false,currentAvatarUrl=null;
- function assetMessage(){assetStatus.textContent=mapReady&&spriteReady?(spriteRows===5?'원본 지도 · 좌우 걷기 프레임':'원본 지도 · 기본 4방향 캐릭터'):mapFailed||spriteFailed?'원본 지도 또는 기본 아바타 리소스 연결 대기':'원본 디자인 파일을 불러오는 중…';assetStatus.classList.toggle('asset-ready',mapReady&&spriteReady);}
- source.addEventListener('load',()=>{mapReady=true;schematic.setAttribute('visibility','hidden');if(interiorTest)source.setAttribute('visibility','hidden');assetMessage();});
- source.addEventListener('error',()=>{mapFailed=true;source.setAttribute('visibility','hidden');assetMessage();});
+ function assetMessage(){const mapText=mapReady?'원본 지도 적용 완료':mapFailed?'지도 연결 실패':'지도 불러오는 중',avatarText=spriteReady?(spriteRows===5?'캐릭터 적용 · 좌우 걷기':'캐릭터 적용 · 4방향'):spriteFailed?(['teacher','guardian','priest'].includes(avatarRole)&&!designFiles.has(villageSpriteAsset(avatarRole,villageAppearanceLoad(actor,avatarRole)))?'전용 캐릭터 파일 등록 대기':'캐릭터 연결 실패'):'캐릭터 불러오는 중';assetStatus.textContent=mapText+' · '+avatarText;assetStatus.classList.toggle('asset-ready',mapReady&&spriteReady);}
+ source.addEventListener('load',()=>{mapReady=true;mapFailed=false;schematic.setAttribute('visibility','hidden');source.setAttribute('visibility',interiorTest?'hidden':'visible');assetMessage();});
+ source.addEventListener('error',()=>{mapReady=false;mapFailed=true;source.setAttribute('visibility','hidden');if(!interiorTest)schematic.setAttribute('visibility','visible');assetMessage();});
  source.setAttribute('href',designFiles.get('village-map.webp')||'village-map.webp?v=091');
  const marker=s('g',{'aria-hidden':'true'});const dot=s('circle',{cx:0,cy:-10,r:16,fill:'#7864A3',stroke:'#fff','stroke-width':4},marker);
  const sprite=s('svg',{x:-30,y:-103,width:60,height:103,viewBox:'0 0 144 248',overflow:'hidden',visibility:'hidden'},marker);
