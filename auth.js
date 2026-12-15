@@ -150,7 +150,7 @@ function dashboardStudentIndex(roster,attendance,liturgy,legion){
 }
 function dashboardConfirmedRate(present,absent){return present+absent?Math.round(present/(present+absent)*1000)/10:null;}
 function renderDashboardStudents(root,period,attendance,liturgy,legion,live){
- const section=node('section','','dash-student-section');root.append(section);
+ const section=node('div','','dash-student-section');root.append(section);
  section.append(node('h3','학생별 통계'),node('p','위에서 조회한 기간의 학생별 출결과 봉사 기록입니다.','hint'));
  const index=dashboardStudentIndex(opsRoster,attendance,liturgy,legion),all=[...index.values()].sort((a,b)=>a.student.class_id-b.student.class_id||String(a.student.name).localeCompare(String(b.student.name),'ko'));
  if(!all.length){section.append(node('p','등록된 학생이 없습니다. 학생 관리에서 학생을 등록해 주세요.','hint'));return;}
@@ -183,18 +183,18 @@ async function renderServerDashboard(seq){
  function activateStatsTab(key,focus=false){if(!live()||!tabDefs.some(([id])=>id===key))return;dashStatsTab=key;for(const [id,b] of tabButtons){const active=id===key;b.setAttribute('aria-selected',String(active));b.tabIndex=active?0:-1;if(active&&focus)b.focus();}for(const [id,p] of tabPanels)p.hidden=id!==key;if(key==='student'&&mountStudents){const mount=mountStudents;mountStudents=null;mount();}}
  for(const [i,[key,label]] of tabDefs.entries()){const b=actionButton(label,()=>activateStatsTab(key),true);b.id='dash-stat-tab-'+key;b.setAttribute('role','tab');b.setAttribute('aria-controls','dash-stat-panel-'+key);b.addEventListener('keydown',e=>{let n;if(e.key==='ArrowRight')n=(i+1)%tabDefs.length;else if(e.key==='ArrowLeft')n=(i+tabDefs.length-1)%tabDefs.length;else if(e.key==='Home')n=0;else if(e.key==='End')n=tabDefs.length-1;else return;e.preventDefault();activateStatsTab(tabDefs[n][0],true);});tabButtons.set(key,b);tabs.append(b);}
  activateStatsTab(dashStatsTab);
- const controls=node('section','','dash-period-controls');root.append(controls);
+ const controls=node('div','','dash-period-controls');root.append(controls);
  const modes=[['day','일별'],['week','주간'],['month','월간'],['year','연간'],['custom','기간 지정']],mode=opsField(controls,'통계 조회 방식','select',dashMode,modes);
  const anchorBox=node('div'),rangeBox=node('div','','dash-range-fields');controls.append(anchorBox,rangeBox);
  const anchor=serviceDateField(anchorBox,'기준 날짜',dashDate,today),from=serviceDateField(rangeBox,'시작 날짜',dashFrom,today),to=serviceDateField(rangeBox,'종료 날짜',dashTo,today);
  const periodLabel=node('p','','hint'),validation=node('p','','hint');controls.append(periodLabel);
  function selected(){return dashboardPeriod(mode.value,anchor.value,from.value,to.value,today);}
- function sync(){anchorBox.hidden=mode.value==='custom';rangeBox.hidden=mode.value!=='custom';const p=selected();periodLabel.textContent=p?(p.start===p.end?p.start:p.start+' ~ '+p.end)+' · '+p.span+'일':'조회 기간을 확인해 주세요. 최대 366일입니다.';}
+ function sync(){anchorBox.hidden=mode.value==='custom';rangeBox.hidden=mode.value!=='custom';const p=selected();periodLabel.textContent=p?(p.start===p.end?p.start:p.start+' ~ '+p.end)+' · '+p.span+'일':'조회 기간을 확인해 주세요. 최대 366일입니다.';const applied=root.querySelector('.dash-applied-range');if(applied){const same=!!p&&p.start===applied.dataset.start&&p.end===applied.dataset.end;applied.hidden=same;if(!same)applied.textContent='현재 조회된 기간: '+applied.dataset.start+(applied.dataset.start===applied.dataset.end?'':' ~ '+applied.dataset.end);}}
  function apply(){if(!live()||busy)return;const p=selected();if(!p){validation.textContent='날짜를 올바르게 선택해 주세요. 미래 날짜와 366일 초과 기간은 조회할 수 없습니다.';return;}dashMode=mode.value;dashDate=anchor.value;dashFrom=from.value;dashTo=to.value;void loadOps();}
  for(const c of [mode,anchor,from,to])c.onchange=sync;
  const buttons=node('div','','dash-period-actions');buttons.append(actionButton('통계 조회',apply),actionButton('오늘',()=>{mode.value='day';anchor.value=today;sync();apply();},true),actionButton('이번 달',()=>{mode.value='month';anchor.value=today;sync();apply();},true));controls.append(buttons,validation);sync();
  const period=dashboardPeriod(dashMode,dashDate,dashFrom,dashTo,today);if(!period){validation.textContent='기간을 다시 선택해 주세요.';return;}
- const result=node('section','','dash-period-results');result.append(node('p','기간별 통계를 불러오는 중…','hint'));root.append(result);
+ const result=node('div','','dash-period-results');result.append(node('p','기간별 통계를 불러오는 중…','hint'));root.append(result);
  try{
  const [a,l,g]=await Promise.all([
  dashboardRead('jp_attendance','session_date,student_id,kind,status','session_date',['student_id','kind'],period,live),
@@ -207,15 +207,15 @@ async function renderServerDashboard(seq){
  const one=period.span===1,unit=one?'명':'명·회',grid=node('div','','dash-grid');
  result.replaceChildren();
  const rangeText=period.start===period.end?period.start:period.start+' ~ '+period.end;
- const appliedRange=node('p','조회 결과 · '+rangeText,'dash-applied-range');result.append(appliedRange);
- for(const [key] of tabDefs){const p=node('section','','dash-stats-panel');p.id='dash-stat-panel-'+key;p.setAttribute('role','tabpanel');p.setAttribute('aria-labelledby','dash-stat-tab-'+key);p.hidden=key!==dashStatsTab;tabPanels.set(key,p);result.append(p);}
+ const appliedRange=node('p',rangeText,'dash-applied-range');appliedRange.dataset.start=period.start;appliedRange.dataset.end=period.end;appliedRange.hidden=selected()?.start===period.start&&selected()?.end===period.end;result.append(appliedRange);
+ for(const [key] of tabDefs){const p=node('div','','dash-stats-panel');p.id='dash-stat-panel-'+key;p.setAttribute('role','tabpanel');p.setAttribute('aria-labelledby','dash-stat-tab-'+key);p.hidden=key!==dashStatsTab;tabPanels.set(key,p);result.append(p);}
  const periodPanel=tabPanels.get('period'),classPanel=tabPanels.get('class'),studentPanel=tabPanels.get('student');
  periodPanel.append(node('h3',one?'일별 운영 현황':'기간별 운영 통계'));
  for(const [label,value] of [['등록 학생',sum('students')+'명'],['교리 출석',sum('catechism')+unit],['미사 출석',sum('mass')+unit],['미사 결석',sum('absent')+unit],['전례 봉사 완료',liturgy+'건'],['레지오 출석',legionKeys.size+unit]]){const c=node('div','','dash-card');c.append(node('small',label),node('strong',value));grid.append(c);}
  periodPanel.append(grid,node('p',one?'선택 날짜의 출결 기록입니다.':'명·회는 기간 중 누적 인원입니다. 예: 10명이 4번 출석하면 40명·회입니다. 등록 학생은 현재 인원입니다.','hint'));
  classPanel.append(node('h3','반별 출결 집계'),node('p',one?'선택 날짜의 반별 출결입니다.':'등록 학생은 현재 인원이며, 출석·결석은 조회 기간의 누적 인원(명·회)입니다.','hint'));
  const table=node('table','','dash-table'),head=node('tr');for(const k of ['소속 반','등록 학생','교리','미사','결석'])head.append(node('th',k));table.append(head);for(const r of counts){const tr=node('tr');for(const x of [r.label,r.students,r.catechism,r.mass,r.absent])tr.append(node('td',String(x)));table.append(tr);}const wrap=node('div','','dash-table-scroll');wrap.append(table);classPanel.append(wrap);
- const classDetail=node('section','','dash-class-detail');classPanel.append(classDetail);const classSelect=opsField(classPanel,'상세 조회할 반','select','',[['','반을 선택하세요'],...opsClasses.map((label,i)=>[String(i+1),label])]);classPanel.append(classDetail);
+ const classDetail=node('div','','dash-class-detail');classPanel.append(classDetail);const classSelect=opsField(classPanel,'상세 조회할 반','select','',[['','반을 선택하세요'],...opsClasses.map((label,i)=>[String(i+1),label])]);classPanel.append(classDetail);
  function drawClassDetail(){if(!live())return;classDetail.replaceChildren();const row=counts[Number(classSelect.value)-1];if(!row)return;classDetail.append(node('h4',row.label));const cards=node('div','','dash-grid');for(const [label,value] of [['등록 학생',row.students+'명'],['교리 출석',row.catechism+unit],['미사 출석',row.mass+unit],['미사 결석',row.absent+unit]]){const c=node('div','','dash-card');c.append(node('small',label),node('strong',value));cards.append(c);}classDetail.append(cards,actionButton('이 반의 학생별 통계',()=>{dashStudentClass=classSelect.value;dashStudentId='';dashStudentSearch='';studentPanel.replaceChildren();mountStudents=()=>renderDashboardStudents(studentPanel,period,a,l,g,live);activateStatsTab('student');},true));}
  classSelect.onchange=drawClassDetail;
  mountStudents=()=>renderDashboardStudents(studentPanel,period,a,l,g,live);activateStatsTab(dashStatsTab);
@@ -223,7 +223,7 @@ async function renderServerDashboard(seq){
  for(const r of [...days.values()].sort((a,b)=>b.date.localeCompare(a.date))){const tr=node('tr');for(const x of [r.date,r.catechism,r.mass,r.absent,r.liturgy,r.legion])tr.append(node('td',String(x)));dt.append(tr);}const dw=node('div','','dash-table-scroll');dw.append(dt);detail.append(dw);if(!days.size)detail.append(node('p','이 기간에 저장된 기록이 없습니다.','hint'));periodPanel.append(detail);}
  if(!a.length&&!l.length&&!g.length)periodPanel.append(node('p','이 기간에 저장된 출결·봉사 기록이 없습니다.','hint'));
  result.append(node('p','미사·교리 출결은 현재 등록된 재학생과 현재 소속 반 기준입니다. 미기록 날짜는 결석에 포함하지 않습니다. 과거 반 편성 및 졸업·전출 당시 명단은 별도로 보존되지 않습니다.','hint'),actionButton('최신 기록 조회',apply,true));
- if(typeof appendServerAbsences==='function'){const abs=node('section');abs.append(node('p','장기결석 확인 기준일: '+period.end,'hint'));periodPanel.append(abs);await appendServerAbsences(abs,seq,period.end);}
+ if(typeof appendServerAbsences==='function'){const abs=node('div','','dash-absence-block');periodPanel.append(abs);await appendServerAbsences(abs,seq,period.end);}
  }catch(e){if(live())result.replaceChildren(node('p','통계 조회 실패 · '+(e?.message==='기간 기록이 너무 많습니다. 기간을 줄여 다시 조회하세요.'?e.message:'기간 또는 서버 연결을 확인하고 다시 조회해 주세요.'),'hint'),actionButton('다시 조회',apply,true));}
 }
 
