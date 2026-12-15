@@ -387,19 +387,61 @@ function villageWalkable(x,y){
  return true;
 }
 function villageNear(x,y){let best=null,dist=38;for(const spot of villageDestinations){const d=Math.hypot(spot[2]-x,spot[3]-y);if(d<dist){dist=d;best=spot;}}return best;}
+/* v0.90: free, device-local avatar appearance; never changes talent balance. */
+const villageAvatarOptions={
+ skin:[['peach','밝은 복숭아','#F4C7AE'],['warm','따뜻한 베이지','#D8A184'],['brown','브라운','#A97355'],['deep','딥 브라운','#80503C']],
+ hair:[['brown','갈색','#684D58'],['black','검정','#39313F'],['chestnut','밤색','#9A654B'],['blond','금발','#D3B06D']],
+ style:[['short','짧은 머리'],['bob','단발'],['long','긴 머리'],['bun','올림 머리']],
+ clothes:[['purple','라벤더','#A184C2'],['pink','로즈 핑크','#C386A5'],['blue','하늘색','#83A9C6'],['green','연두','#84AF91'],['cream','크림','#DFC98D']],
+ accessory:[['none','없음'],['bow','리본'],['star','별 핀'],['glasses','안경']]
+};
+const villageAvatarDefaults={skin:'peach',hair:'brown',style:'short',clothes:'purple',accessory:'none'};
+function villageAvatarNormalize(value){const result={};for(const k of Object.keys(villageAvatarOptions))result[k]=villageAvatarOptions[k].some(o=>o[0]===value?.[k])?value[k]:villageAvatarDefaults[k];return result;}
+function villageAvatarKey(actor){return 'jp-village-avatar-v1:'+actor;}
+function villageAvatarLoad(actor){try{return villageAvatarNormalize(JSON.parse(localStorage.getItem(villageAvatarKey(actor))||'null'));}catch{return {...villageAvatarDefaults};}}
+function villageAvatarSave(actor,appearance){try{localStorage.setItem(villageAvatarKey(actor),JSON.stringify(villageAvatarNormalize(appearance)));return true;}catch{return false;}}
+function villageAvatarDraw(g,value,face='down'){
+ const a=villageAvatarNormalize(value),ns='http://www.w3.org/2000/svg';g.replaceChildren();
+ const color=k=>villageAvatarOptions[k].find(o=>o[0]===a[k])[2],skin=color('skin'),hair=color('hair'),clothes=color('clothes');
+ function px(x,y,w,h,fill){const p=document.createElementNS(ns,'rect');for(const [k,v] of Object.entries({x,y,width:w,height:h,fill}))p.setAttribute(k,v);g.append(p);}
+ px(-11,-3,22,6,'#718A77');px(-8,-10,7,10,'#55486B');px(1,-10,7,10,'#55486B');
+ if(a.style==='long')px(-13,-39,26,24,hair);
+ if(a.style==='bob')px(-12,-39,24,18,hair);
+ if(a.style==='bun')px(-6,-47,12,9,hair);
+ px(-10,-24,20,15,clothes);px(-14,-22,4,10,skin);px(10,-22,4,10,skin);px(-10,-40,20,17,hair);
+ if(face!=='up'){px(-8,-35,16,13,skin);px(-8,-38,16,5,hair);
+ if(face!=='right')px(-5,-30,3,3,'#302635');if(face!=='left')px(2,-30,3,3,'#302635');
+ if(a.style==='bob'){px(-11,-34,3,12,hair);px(8,-34,3,12,hair);}
+ if(a.accessory==='glasses'){px(-8,-31,7,1,'#49385F');px(1,-31,7,1,'#49385F');px(-1,-29,2,1,'#49385F');px(-8,-30,1,5,'#49385F');px(7,-30,1,5,'#49385F');px(-8,-25,7,1,'#49385F');px(1,-25,7,1,'#49385F');}
+ }
+ if(a.accessory==='bow'){px(4,-41,5,6,'#E69AB5');px(11,-41,5,6,'#E69AB5');px(9,-39,2,2,'#FFF0B5');}
+ if(a.accessory==='star'){px(8,-40,3,9,'#F8E6A1');px(5,-37,9,3,'#F8E6A1');}
+ px(-4,-17,8,3,'#FFF1BF');
+}
+function villageAvatarEditor(panel,appearance,commit,back){
+ const draft=villageAvatarNormalize(appearance),ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg'),g=document.createElementNS(ns,'g');
+ svg.setAttribute('viewBox','-24 -52 48 62');svg.setAttribute('role','img');svg.setAttribute('aria-label','선택한 아바타 미리보기');svg.classList.add('village-avatar-preview');g.setAttribute('shape-rendering','crispEdges');svg.append(g);
+ const layout=node('div','','village-avatar-layout'),preview=node('div','','village-avatar-preview-pane'),form=node('div','','village-avatar-fields'),status=node('p','','village-avatar-save-status');status.setAttribute('role','status');
+ preview.append(svg,node('small','무료 기본 외형'));layout.append(preview,form);
+ const names={skin:'피부색',hair:'머리색',style:'머리 모양',clothes:'옷 색상',accessory:'장식'};
+ const selects={};for(const k of Object.keys(villageAvatarOptions)){const label=node('label',names[k]),sel=node('select');for(const [id,title] of villageAvatarOptions[k])sel.add(new Option(title,id));sel.value=draft[k];sel.onchange=()=>{draft[k]=sel.value;villageAvatarDraw(g,draft);status.textContent='';};label.append(sel);form.append(label);selects[k]=sel;}
+ const actions=node('div','','village-avatar-actions');actions.append(actionButton('저장',()=>{const saved=commit(draft);if(saved)back();else status.textContent='기기 저장을 사용할 수 없어 이번 입장에만 적용했어요.';}),actionButton('기본값',()=>{Object.assign(draft,villageAvatarDefaults);for(const k of Object.keys(selects))selects[k].value=draft[k];villageAvatarDraw(g,draft);status.textContent='';},true),actionButton('취소',back,true));
+ panel.replaceChildren(node('strong','내 아바타 꾸미기'),layout,actions,node('small','외형은 현재 기기와 로그인 계정에만 저장됩니다. 달란트는 사용하지 않습니다.'),status);villageAvatarDraw(g,draft);
+}
+
 function mountVillageMovement(svg,map,dialog){
  const ns='http://www.w3.org/2000/svg',g=document.createElementNS(ns,'g');g.setAttribute('aria-hidden','true');g.setAttribute('shape-rendering','crispEdges');
- function pixel(x,y,w,h,fill){const a=document.createElementNS(ns,'rect');for(const [k,v] of Object.entries({x,y,width:w,height:h,fill}))a.setAttribute(k,v);g.append(a);return a;}
- pixel(-11,-3,22,6,'#718A77');pixel(-8,-10,7,10,'#55486B');pixel(1,-10,7,10,'#55486B');pixel(-10,-24,20,15,'#A184C2');pixel(-14,-22,4,10,'#F4C7AE');pixel(10,-22,4,10,'#F4C7AE');pixel(-10,-40,20,17,'#684D58');pixel(-8,-35,16,13,'#F4C7AE');pixel(-8,-38,16,5,'#684D58');const eyeL=pixel(-5,-30,3,3,'#49385F'),eyeR=pixel(2,-30,3,3,'#49385F');pixel(-4,-17,8,3,'#FFF1BF');svg.append(g);
+ const actor=user.id;let appearance=villageAvatarLoad(actor);svg.append(g);
  const controls=node('div','','village-controls'),readout=node('p','방향키로 이동하세요.','village-nearby');readout.setAttribute('aria-live','polite');
  const dpad=node('div','','village-dpad'),enter=actionButton('시설 안내',()=>{if(!nearby)return;openFacility(nearby);});enter.disabled=true;
  const facility=node('div','','village-facility-detail');facility.hidden=true;facility.setAttribute('aria-live','polite');
  let x=480,y=310,nearby=null,face='down';
- function paint(){g.setAttribute('transform','translate('+x+' '+y+')');eyeL.setAttribute('visibility',face==='up'?'hidden':'visible');eyeR.setAttribute('visibility',face==='up'?'hidden':'visible');const next=villageNear(x,y);if(next?.[0]!==nearby?.[0]||!readout.dataset.ready){nearby=next;readout.textContent=nearby?'근처: '+nearby[1]:'방향키로 시설에 다가가세요.';enter.disabled=!nearby;enter.textContent=nearby?nearby[1]+' 안내':'시설 안내';readout.dataset.ready='1';}}
+ function paint(){g.setAttribute('transform','translate('+x+' '+y+')');villageAvatarDraw(g,appearance,face);const next=villageNear(x,y);if(next?.[0]!==nearby?.[0]||!readout.dataset.ready){nearby=next;readout.textContent=nearby?'근처: '+nearby[1]:'방향키로 시설에 다가가세요.';enter.disabled=!nearby;enter.textContent=nearby?nearby[1]+' 안내':'시설 안내';readout.dataset.ready='1';}}
  function step(dx,dy){if(!dialog.open||!facility.hidden||!window.matchMedia('(orientation: landscape)').matches)return;face=dy<0?'up':dy>0?'down':dx<0?'left':'right';const nx=x+dx*12,ny=y+dy*12;if(villageWalkable(nx,ny)){x=nx;y=ny;}paint();}
  function openFacility(spot){if(!dialog.open)return;facility.replaceChildren(node('strong',spot[1]),node('p',spot[4]),node('p','시설 내부는 아직 준비 중입니다.','hint'),actionButton('← 지도 계속 보기',()=>{facility.hidden=true;dpad.querySelector('button')?.focus();},true));facility.hidden=false;facility.querySelector('button')?.focus();}
  for(const [symbol,label,dx,dy,cls] of [['↑','위로',0,-1,'up'],['←','왼쪽',-1,0,'left'],['↓','아래로',0,1,'down'],['→','오른쪽',1,0,'right']]){const b=actionButton(symbol,()=>step(dx,dy));b.className='village-dir '+cls;b.setAttribute('aria-label',label);dpad.append(b);}
- controls.append(readout,dpad,enter);map.append(controls,facility);
+ const customize=actionButton('아바타 꾸미기',()=>{if(!dialog.open||user?.id!==actor)return;facility.hidden=false;facility.classList.add('village-avatar-editor');const back=()=>{facility.hidden=true;facility.classList.remove('village-avatar-editor');customize.focus();};villageAvatarEditor(facility,appearance,value=>{if(user?.id!==actor||!dialog.open)return false;appearance=villageAvatarNormalize(value);paint();return villageAvatarSave(actor,appearance);},back);facility.querySelector('select')?.focus();},true);
+ controls.append(readout,dpad,enter,customize);map.append(controls,facility);
  dialog.addEventListener('keydown',e=>{const dirs={ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0]};if(dirs[e.key]&&facility.hidden&&window.matchMedia('(orientation: landscape)').matches){e.preventDefault();step(...dirs[e.key]);}});
  paint();
 }
@@ -422,7 +464,7 @@ function openVillagePreview(records){
  if(records){const totals=new Map(records.totals.map(x=>[x.student_id,x.total]));for(const st of records.students){const amount=totals.has(st.id)?totals.get(st.id):0;status.append(node('span',st.name+' · 누적 지급 '+amount+' T'));}if(!records.students.length)status.append(node('span','연결된 학생 정보 없음'));}
  else status.append(node('span','교사 미리보기 · 개인 달란트 미표시'));
  const map=node('div','','village-map-stage'),svg=buildVillageMap();map.append(svg);mountVillageMovement(svg,map,d);
- landscape.append(status,map,node('p','방향키로 캐릭터를 움직여 시설 안내를 열 수 있습니다. 게임과 상점 거래는 준비 중입니다. 누적 지급 달란트는 홈에서 조회한 값입니다.','village-preview-note'));
+ landscape.append(status,map,node('p','방향키로 이동하고 아바타를 꾸며 보세요. 외형은 이 기기에만 저장됩니다. 게임과 상점 거래는 준비 중입니다. 누적 지급 달란트는 홈에서 조회한 값입니다.','village-preview-note'));
  shell.append(bar,rotate,landscape);d.append(shell);document.body.append(d);d.addEventListener('close',()=>d.remove(),{once:true});d.showModal();
 }
 
