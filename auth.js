@@ -836,7 +836,7 @@ function mountOriginalVillage(map,dialog,designFiles,avatarRole,barActions){
   for(const [i,[ax,ay,scale,d]] of tongues.entries()){const placement=s('g',{transform:'translate('+ax+' '+ay+') scale('+scale+')'},aura);const wisp=s('g',{class:'village-aura-wisp','data-phase':i},placement);s('path',{d,fill:'url(#'+auraId+'-flame)'},wisp);s('path',{d:'M-2 -4C-8 -17 5 -27 0 -41C-2 -47 2 -53 2 -58',fill:'none',stroke:'#FFFDF1','stroke-width':2.2,'stroke-opacity':.6,'stroke-linecap':'round'},wisp);}
 
   const ground=s('g',{transform:'translate(0 5) scale(1 .64)'},art);
-  const monogram='M0 29V-32 M0 -32H10Q24 -32 24 -19Q24 -6 10 -6H0 M-22 -17L22 23 M22 -17L-22 23';
+  const monogram='M0 29V-32 M0 -32H10Q24 -32 24 -19Q24 -6 10 -6H0 M-15 -8L15 20 M15 -8L-15 20';
   s('path',{d:monogram,fill:'none',stroke:'#FFE6A1','stroke-width':15,'stroke-linecap':'round','stroke-linejoin':'round',class:'village-portal-glow'},ground);
   s('path',{d:monogram,fill:'none',stroke:'#A87D44','stroke-width':7.5,'stroke-linecap':'round','stroke-linejoin':'round',class:'village-portal-rim'},ground);
   s('path',{d:monogram,fill:'none',stroke:'#FFF2BD','stroke-width':4.8,'stroke-linecap':'round','stroke-linejoin':'round',class:'village-portal-cross'},ground);
