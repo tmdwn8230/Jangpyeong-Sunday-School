@@ -1076,6 +1076,23 @@ function mountOriginalVillage(map,dialog,designFiles,avatarRole,barActions){
  garden:['작은 사랑과 기도',[70,405,260,275],'반가워! 작은 일에도 사랑을 담을 수 있단다.',[['기도하고 싶어요','하느님께 오늘의 감사와 걱정을 말씀드려 보렴. 기도문 메뉴도 이용할 수 있어.'],['작은 일을 잘하고 싶어요','친구에게 인사하고 필요한 사람을 도와주는 일에도 사랑을 담아 보렴.'],['마음이 힘들어요','혼자 참지 않아도 돼. 부모님이나 선생님처럼 믿을 수 있는 어른에게 도움을 청해 보렴.']]],
  pet:['생명 존중과 돌봄',[685,235,290,275],'어서 와! 하느님의 피조물을 소중하게 돌보자.',[['펫을 입양하고 싶어요','입양 메뉴에서 이용할 수 있는 펫을 확인해 보렴.'],['동물을 어떻게 돌봐요?','실제 동물은 알맞은 먹이와 깨끗한 물, 안전한 환경, 건강 관리가 필요해. 어른과 함께 배우렴.'],['자연을 아끼고 싶어요','쓰레기를 줄이고 꽃과 나무를 소중히 돌보는 일부터 시작하자.']]]
  });
+ /* v0.171: opt-in AI test for verified staff, separate from the student dialogue. */
+ function mountNpcAiTest(root,id,live){
+  if(!['teacher','priest'].includes(avatarRole))return;
+  const details=node('details','','village-npc-ai-test'),summary=node('summary','AI 자유 대화 · 교사용 시험'),panel=node('div','','village-facility-talk-body');
+  details.append(summary,panel);root.append(details);
+  const status=node('p','연결 상태 확인 전','hint');status.setAttribute('role','status');
+  panel.append(node('p','실제 성인이나 천사가 아닌 AI 캐릭터입니다. 학생 정보나 실제 고민을 입력하지 말고, 가상의 교리·예절 질문만 사용하세요. 활성화 시 질문이 외부 AI 서비스로 전송됩니다.','hint'),status);
+  let ready=false,checking=false,busy=false,initialized=false;
+  const transcript=node('div','','village-angel-transcript');transcript.setAttribute('role','log');transcript.hidden=true;
+  const form=node('form','','village-npc-ai-form'),input=node('textarea');input.maxLength=240;input.rows=2;input.placeholder='가상의 교리·예절 질문 (240자 이내)';input.setAttribute('aria-label','AI 캐릭터 테스트 질문');
+  const send=node('button','전송');send.type='submit';send.disabled=true;input.disabled=true;form.append(input,send);form.hidden=true;panel.append(transcript,form);
+  function append(name,value,side){const bubble=node('div','','village-angel-bubble '+side);bubble.append(node('small',name),node('p',value));transcript.append(bubble);while(transcript.childElementCount>8)transcript.firstElementChild.remove();transcript.scrollTop=transcript.scrollHeight;}
+  const valid=()=>live()&&details.isConnected&&details.open;
+  async function check(){if(checking||!valid())return;checking=true;status.textContent='서버 연결 확인 중…';try{const {data,error}=await client.functions.invoke('jp-npc-ai',{body:{action:'status'}});if(!valid())return;if(error)throw error;ready=data?.enabled===true;initialized=true;status.textContent=ready?'교사용 AI 시험이 활성화되어 있습니다.':'AI API 설정 및 운영자 활성화가 필요합니다. 기존 선택형 대화는 계속 이용할 수 있어요.';form.hidden=!ready;transcript.hidden=!ready;input.disabled=!ready;send.disabled=!ready;}catch{if(valid())status.textContent='AI 서버 상태를 확인할 수 없습니다. 닫았다 다시 열어 주세요.';}finally{checking=false;}}
+  details.addEventListener('toggle',()=>{if(details.open&&!initialized)void check();});
+  form.addEventListener('submit',async e=>{e.preventDefault();const message=input.value.trim();if(!ready||busy||!valid()||!message||message.length>240)return;busy=true;send.disabled=true;input.disabled=true;append('나',message,'player');input.value='';status.textContent='응답 확인 중…';try{const {data,error}=await client.functions.invoke('jp-npc-ai',{body:{action:'talk',npc:id,message}});if(!valid())return;if(error||typeof data?.reply!=='string')throw error||Error('reply');append('AI 캐릭터',data.reply,'npc');status.textContent='응답 완료 · AI 답변은 틀릴 수 있습니다.';}catch{if(valid())status.textContent='응답을 받지 못했어요. 이용 한도나 서버 설정을 확인해 주세요.';}finally{busy=false;if(valid()){send.disabled=!ready;input.disabled=!ready;}}});
+ }
  function mountFacilityNpc(root,id,expanded=false){
   const data=villageSaintTalk[id];if(!data||!npc[id])return;
   const [theme,crop,hello,topics]=data,box=node('section','','village-quest-card village-angel-dialogue village-facility-npc'),intro=node('div','','village-quest-intro'),copy=node('div'),url=designFiles.get(sceneAssets[id]);
@@ -1087,7 +1104,7 @@ function mountOriginalVillage(map,dialog,designFiles,avatarRole,barActions){
   const reply=(name,message,side)=>{const bubble=node('div','','village-angel-bubble '+side);bubble.append(node('small',name),node('p',message));transcript.append(bubble);while(transcript.childElementCount>9)transcript.firstElementChild.remove();};
   reply(npc[id],hello,'npc');const choices=node('div','','village-angel-choices');
   for(const [q,a] of topics)choices.append(actionButton(q,()=>{if(!dialog.open||user?.id!==actor||scene!==id||!box.isConnected||body.hidden)return;reply('나',q,'player');reply(npc[id],a,'npc');transcript.scrollTop=transcript.scrollHeight;},true));
-  body.append(node('p','성인을 모티프로 한 준비된 대화입니다. 실제 성인의 응답이나 AI 상담이 아니며 서버에 저장하지 않습니다.','hint'),transcript,choices);root.append(box);
+  body.append(node('p','성인을 모티프로 한 준비된 대화입니다. 실제 성인의 응답이나 AI 상담이 아니며 서버에 저장하지 않습니다.','hint'),transcript,choices);mountNpcAiTest(body,id,()=>dialog.open&&user?.id===actor&&scene===id&&box.isConnected&&!body.hidden);root.append(box);
  }
  const enter=actionButton('포탈 입장',()=>{if(interiorTest){if(villageInteriorAtExit(scene,x,y))returnPlaza();else {const station=villageInteriorStation(scene,x,y);if(station)activateInteriorStation(station);}return;}const current=villageNear(x,y);if(scene==='plaza'&&current&&current[0]!=='plaza')enterInterior(current);});
  const sceneMenu=actionButton('시설 메뉴',()=>{if(interiorTest){const spot=villageDestinations.find(p=>p[0]===scene);if(spot)openScene(spot);}},true);sceneMenu.hidden=true;
@@ -1271,7 +1288,7 @@ function mountOriginalVillage(map,dialog,designFiles,avatarRole,barActions){
   reply(angelNames[id],data.greeting,'npc');const choices=node('div','','village-angel-choices');
   for(const [question,answer] of data.topics)choices.append(actionButton(question,()=>{if(!parkLive()||parkPanel.hidden||!card.isConnected)return;reply('나',question,'player');reply(angelNames[id],answer,'npc');transcript.lastElementChild?.scrollIntoView({block:'nearest'});},true));
   const safety=node('p','실제 고민이나 위험한 일이 있다면 부모님, 신부님, 교리 선생님 등 믿을 수 있는 어른에게 알려 주세요. 선택한 대화는 서버에 저장하지 않습니다.','hint');
-  card.append(intro,transcript,choices,safety);parkBody.append(card);
+  card.append(intro,transcript,choices,safety);mountNpcAiTest(card,id,()=>parkLive()&&!parkPanel.hidden&&card.isConnected);parkBody.append(card);
  }
  function openAngelQuest(id){if(!parkLive()||!angelNames[id])return;stop();parkClose();questOpen=id;parkHead.replaceChildren(node('strong',angelNames[id]+' 대천사 · 일일 미션'),actionButton('닫기',parkClose,true));parkInfo.textContent='하루 한 번씩 · 한국 시간 자정에 새 미션';parkPanel.hidden=false;renderAngelQuest();if(!parkState)void parkCall();}
  function renderAngelQuest(result=null){const id=questOpen;if(!id||!parkLive()||parkPanel.hidden)return;const d=parkState;parkBody.replaceChildren();const card=node('section','','village-quest-card');const header=node('div','','village-quest-intro'),copy=node('div');copy.append(node('strong',angelNames[id]+' 대천사'),node('p',angelThemes[id],'hint'));header.append(questPortrait(id),copy);card.append(header);parkBody.append(card);card.append(actionButton('🪽 대천사와 이야기하기',()=>openAngelDialogue(id),true));
