@@ -378,7 +378,7 @@ function villageNear(x,y){let best=null,dist=64;for(const spot of villageDestina
 /* v0.179: actual interior maps. Each object owns its ground footprint and drawing.
    Original concept illustrations are reference material only. */
 const villageInteriorObjects=Object.freeze({
- church:[['altar',590,355,356,98],['lectern',1125,365,96,75],['organ',125,350,150,100],['font',120,690,64,65],['notice',135,485,100,52],['statue',365,325,90,75],['rail',1170,190,250,42,false],...Array.from({length:4},(_,i)=>[['pew',315,510+i*65,320,34],['pew',901,510+i*65,320,34]]).flat()],
+ church:[['altar',590,355,356,98],['sanctuary',550,305,436,148,true],['credence',1000,330,78,52],['confessional',1270,320,125,115],['flowers',480,370,50,55],['flowers',1010,405,50,55],['lectern',1125,365,96,75],['organ',125,350,150,100],['font',120,690,64,65],['notice',135,485,100,52],['statue',365,325,90,75],['rail',1170,190,250,42,false],...Array.from({length:4},(_,i)=>[['pew',315,510+i*65,320,34],['pew',901,510+i*65,320,34]]).flat()],
  class:[['board',515,205,506,54,false],['desk',630,385,276,88],['saint',744,310,48,36,false,'class'],['shelf',140,320,170,90],['shelf',1220,320,170,90],...Array.from({length:3},(_,i)=>[310,495,905,1090].map(x=>['desk',x,500+i*79,126,47])).flat()],
  game:[['arcade',350,475,150,105,true,'ox'],['arcade',690,475,150,105,true,'memory'],['arcade',1030,475,150,105,true,'puzzle'],['desk',700,310,180,74],['saint',756,250,48,36,false,'game'],['plant',180,345,60,48],['plant',1300,345,60,48]],
  shop:[['shelf',180,325,220,100],['shelf',470,325,220,100],['shelf',850,325,220,100],['shelf',1140,325,220,100],['counter',650,505,236,90],['saint',744,455,48,36,false,'shop'],['rug',490,635,560,140,false]],
@@ -1041,20 +1041,75 @@ function mountOriginalVillage(map,dialog,designFiles,avatarRole,barActions){
   rect(root,96,282,1344,17,trim);rect(root,110,298,1316,6,'#00000021');rect(root,96,300,14,530,trim);rect(root,1426,300,14,530,trim);rect(root,96,830,1344,8,trim);
   const cross=(g,x,y,n=1,c='#9D694A')=>{rect(g,x-5*n,y,10*n,46*n,c);rect(g,x-18*n,y+13*n,36*n,10*n,c);};
   function windowAt(g,x,y,w=112,h=125){rect(g,x-5,y-5,w+10,h+10,trim);rect(g,x,y,w,h,'#D4EAF0');for(const [a,b,c] of [[0,0,'#E9C08B'],[.5,0,'#91BACD'],[0,.5,'#9FC5C4'],[.5,.5,'#D4B4D7']])rect(g,x+a*w+5,y+b*h+5,w/2-10,h/2-10,c);rect(g,x+w/2-3,y,6,h,trim);rect(g,x,y+h/2-3,w,6,trim);rect(g,x-8,y+h,w+16,9,trim);}
-  if(church){for(const x of [180,365,1060,1245])windowAt(root,x,115,92,135);rect(root,665,96,206,180,'#BC8E59');rect(root,678,104,180,164,'#F5D599');cross(root,768,115,2.7,'#95603F');rect(root,746,246,44,28,'#D4A34D');rect(root,752,250,32,20,'#F4D98E');rect(root,560,309,416,20,'#B79475');rect(root,550,329,436,13,'#EACBAA');}
+  if(church){
+   // Modular wall architecture: a warm nave, leaded stained glass and a raised sanctuary.
+   rect(root,110,95,1316,185,'#EBC4AD');
+   rect(root,110,96,1316,9,'#F4D8BF');rect(root,110,268,1316,12,'#AD7D68');
+   for(const x of [120,310,500,1016,1206,1400]){rect(root,x,105,19,166,'#C9967E');rect(root,x+3,105,7,166,'#F7DBBD');rect(root,x-4,105,27,11,'#B88470');rect(root,x-4,260,27,11,'#B88470');}
+   const glass=['#E3AF76','#DA9D9D','#87B1BE','#9FAECF','#BB91B1','#ACBF91'];
+   for(const [i,x] of [167,357,1083,1273].entries()){
+    const g=s('g',{transform:'translate('+x+' 111)','data-architecture':'stained-glass'},root),w=86,h=139;
+    const outline='0,139 0,35 9,18 24,5 43,0 62,5 77,18 86,35 86,139';
+    poly(g,outline,'#986C5A');poly(g,'7,132 7,39 15,23 29,12 43,7 57,12 71,23 79,39 79,132','#4C5865');
+    for(let row=0;row<5;row++)for(let col=0;col<3;col++){const xx=9+col*23,yy=40+row*18;rect(g,xx,yy,21,16,glass[(row*3+col+i)%glass.length]);rect(g,xx+2,yy+2,17,3,'#FFFFFF50');}
+    poly(g,'12,34 27,17 42,10 42,37',glass[(i+2)%6]);poly(g,'44,10 60,17 74,34 44,37',glass[(i+4)%6]);
+    poly(g,'43,45 55,68 43,91 31,68','#F5D897');rect(g,40,54,6,25,'#9B7150');rect(g,35,61,16,5,'#9B7150');
+    rect(g,40,93,6,38,'#6C6970');rect(g,-5,h,w+10,9,'#B5826A');
+    poly(root,(x+9)+',300 '+(x+w-7)+',300 '+(x+w+112)+',449 '+(x+28)+',449','#EBCB9540');
+   }
+   const apse=s('g',{'data-architecture':'sanctuary-wall'},root);
+   poly(apse,'608,280 608,159 632,122 680,101 856,101 904,122 928,159 928,280','#B88463');
+   poly(apse,'622,270 622,162 644,134 684,114 852,114 892,134 914,162 914,270','#EBD2AA');
+   rect(apse,638,159,260,111,'#D9B98F');rect(apse,645,166,246,104,'#F3DFB5');
+   cross(apse,768,118,2.6,'#83523B');rect(apse,764,142,8,78,'#F6D2A6');rect(apse,729,150,78,5,'#B18154');
+   rect(apse,744,235,48,37,'#A67648');rect(apse,749,239,38,30,'#E7BC60');rect(apse,754,244,28,20,'#F6D991');cross(apse,768,247,.33,'#A87B43');
+   rect(root,550,305,436,137,'#E4BC90');rect(root,558,308,420,116,'#F1D3AA');rect(root,550,425,436,17,'#BD926E');rect(root,540,442,456,11,'#F0D1AB');rect(root,540,450,456,5,'#A77D60');
+   // Floor-level runner with woven edging; no invisible collision on the aisle.
+   rect(root,659,464,218,354,'#AD786C');rect(root,669,468,198,346,'#C08F80');rect(root,681,472,174,338,'#CDA394');
+   for(let yy=486;yy<810;yy+=30){rect(root,674,yy,6,12,'#E8C0A0');rect(root,856,yy,6,12,'#E8C0A0');rect(root,679,yy+5,3,3,'#F4D8B8');rect(root,853,yy+5,3,3,'#F4D8B8');}
+   for(let i=0;i<7;i++){const x=118+i*65;const y=286;for(const xx of [x,1418-(x-118)-26]){rect(root,xx,y-30,26,29,'#9C7258');rect(root,xx+3,y-27,20,23,'#E3C6A5');cross(root,xx+13,y-23,.34,'#9C7258');}}
+  }
   else if(!garden){for(const x of [205,1200])windowAt(root,x,125,108,115);if(id!=='class')text(root,768,190,sceneNames[id],34,trim);}
   else{for(let i=0;i<10;i++){const x=150+i*135;rect(root,x,180,22,110,'#9F815F');s('circle',{cx:x+11,cy:164,r:60,fill:'#91B26F'},root);s('circle',{cx:x-12,cy:146,r:38,fill:'#B2CC83'},root);}}
   const depth=s('g',{'data-interior-depth':'1','shape-rendering':'crispEdges'},root);interiorDepth=depth;interiorDepthItems=[];
   const wood=(g,w,h,top='#B98A62',front='#97603F')=>{rect(g,6,h-4,w,13,'#49312C22');rect(g,0,0,w,h,front);rect(g,5,5,w-10,Math.max(7,h-12),top);rect(g,5,5,w-10,7,'#E2B990');rect(g,5,h-9,w-10,5,'#70482E');};
   for(const o of villageInteriorObjects[id]){
    const [kind,x,y,w,h,solid,variant]=o,z=y+h,g=s('g',{transform:'translate('+x+' '+y+')','data-map-object':kind,'data-footprint':[x,y,w,h].join(','),'pointer-events':'none'},depth);
-   if(kind!=='rug'&&kind!=='board'&&kind!=='rail'&&kind!=='bedflowers')rect(g,4,h-5,w,12,'#4C33242B');
-   if(kind==='pew'){rect(g,4,-25,w-8,26,'#70442F');rect(g,8,-22,w-16,18,'#AE784C');rect(g,7,-25,w-14,5,'#E8BA86');rect(g,3,0,w-6,h-8,'#B98350');rect(g,5,h-9,w-10,8,'#7A4C32');for(const a of [9,w-20])rect(g,a,-18,12,h+20,'#885536');for(let a=50;a<w-20;a+=78){rect(g,a,6,40,14,'#C59C6B');rect(g,a+3,7,34,4,'#DDBB91');}}
-   else if(kind==='altar'){wood(g,w,h,'#D8A270','#A46F48');rect(g,-9,-10,w+18,25,'#FFF8E9');rect(g,-9,8,w+18,8,'#E8DBC5');cross(g,w/2,33,1.2,'#F1D58C');for(const a of [20,50,w-65,w-35]){rect(g,a,-42,8,30,'#D0B2DF');rect(g,a+2,-48,4,8,'#F9D578');}rect(g,w/2-12,-23,24,14,'#E6BD55');}
-   else if(kind==='lectern'){wood(g,w,h,'#BD8A58','#8D5D3B');rect(g,-5,-12,w+10,23,'#D6AA75');cross(g,w/2,24,.65,'#F0D18E');rect(g,22,-10,26,10,'#FFF4D9');rect(g,50,-30,3,20,'#544340');rect(g,47,-32,12,5,'#544340');}
-   else if(kind==='organ'){wood(g,w,h,'#936C53','#704E3E');rect(g,7,4,w-14,20,'#F2E2C4');for(let a=8;a<w-10;a+=8){rect(g,a,5,1,18,'#8A7967');if(a%24!==0)rect(g,a,5,4,8,'#4D423E');}rect(g,20,h-3,w-40,8,'#805A3D');}
-   else if(kind==='font'){rect(g,w/2-9,8,18,h-8,'#CAB7A1');s('ellipse',{cx:w/2,cy:4,rx:w/2,ry:17,fill:'#F1DECA',stroke:'#B8A38D','stroke-width':3},g);s('ellipse',{cx:w/2,cy:4,rx:w/2-8,ry:9,fill:'#9BCEDC'},g);rect(g,w/2-13,h-5,26,5,'#AC9887');}
-   else if(kind==='statue'){rect(g,5,5,w-10,h-5,'#D1B89B');rect(g,20,-24,w-40,50,'#E5E2D5');rect(g,30,-22,w-60,48,'#9CB7CE');s('circle',{cx:w/2,cy:-31,r:12,fill:'#EED1B4'},g);s('circle',{cx:w/2,cy:-32,r:17,fill:'none',stroke:'#E9C870','stroke-width':3},g);}
+   if(!['rug','board','rail','bedflowers','sanctuary'].includes(kind))rect(g,4,h-5,w,12,'#4C33242B');
+   if(kind==='pew'){
+    rect(g,2,h-2,w,8,'#65453828');rect(g,0,-27,w,34,'#6C4737');rect(g,5,-23,w-10,24,'#A87550');rect(g,8,-22,w-16,5,'#D4A477');rect(g,8,-15,w-16,11,'#C18A5A');
+    for(let a=22;a<w-15;a+=46){rect(g,a,-13,3,7,'#B07B50');rect(g,a+9,-19,18,2,'#D2A16F');}
+    rect(g,3,0,w-6,h-3,'#9C6B48');rect(g,9,3,w-18,h-11,'#C28E5D');rect(g,9,4,w-18,5,'#D9A875');rect(g,7,h-9,w-14,6,'#77513A');
+    for(const a of [0,w-14]){rect(g,a,-24,14,h+24,'#704A35');rect(g,a+3,-24,9,h+17,'#A97850');rect(g,a+3,-24,9,5,'#E0AD78');rect(g,a+4,h-9,7,10,'#674431');}
+    for(let a=43;a<w-20;a+=79){rect(g,a,8,29,14,'#A96D60');rect(g,a+2,9,25,9,'#BD8C78');rect(g,a+2,9,25,2,'#D9AC91');}
+   }else if(kind==='sanctuary'){
+    // Rendered on the floor layer; solid footprint keeps the altar steps clear.
+    g.setAttribute('display','none');
+   }else if(kind==='altar'){
+    rect(g,12,h-6,w-24,12,'#553C3030');rect(g,0,2,w,h-2,'#A47655');rect(g,9,8,w-18,h-19,'#D8B28A');rect(g,18,15,w-36,h-32,'#ECD0A8');
+    for(const a of [18,w-39]){rect(g,a,14,21,h-27,'#B38A65');rect(g,a+4,17,7,h-32,'#EACAA0');rect(g,a-3,h-17,27,9,'#A47A57');}
+    rect(g,48,24,w-96,h-44,'#D5AE84');rect(g,55,31,w-110,h-58,'#E3C19B');cross(g,w/2,25,.95,'#A97A47');
+    rect(g,-10,-15,w+20,27,'#FFF7EA');rect(g,-10,5,w+20,7,'#E3D3BD');rect(g,-3,-10,w+6,4,'#FFFFFF');rect(g,14,12,w-28,13,'#F0E6D4');
+    for(let i=0;i<9;i++)rect(g,24+i*(w-48)/9,20,7,4,'#D7B986');
+    for(const a of [24,57,w-65,w-32]){rect(g,a-3,-19,15,4,'#C1964D');rect(g,a,-40,9,21,'#FFEFCC');rect(g,a+1,-39,2,19,'#DBBF91');rect(g,a+3,-46,3,6,'#F5BA57');rect(g,a+4,-44,2,3,'#FFF2B4');}
+    rect(g,w/2-17,-23,34,8,'#B88743');rect(g,w/2-12,-25,24,8,'#E7C479');
+   }else if(kind==='lectern'){
+    wood(g,w,h,'#B9875D','#79513E');rect(g,8,15,w-16,h-24,'#A97954');rect(g,14,21,w-28,h-37,'#C39769');cross(g,w/2,24,.7,'#E7C18A');
+    poly(g,'-6,-9 10,-24 '+(w-10)+',-24 '+(w+6)+',-9 '+(w+2)+',7 -2,7','#7E5541');
+    rect(g,7,-18,w-14,12,'#D8AB7F');rect(g,23,-19,w-46,13,'#FFF2D8');rect(g,w/2,-18,2,11,'#AC9274');for(let i=0;i<3;i++){rect(g,25,-16+i*3,16,1,'#9B8B74');rect(g,w/2+4,-16+i*3,16,1,'#9B8B74');}
+    rect(g,w-13,-42,3,23,'#4D4245');rect(g,w-24,-44,14,5,'#4D4245');
+   }else if(kind==='organ'){
+    wood(g,w,h,'#906B53','#6B4C3C');rect(g,9,3,w-18,28,'#65483B');for(let row=0;row<2;row++){rect(g,13,8+row*13,w-26,11,'#F8EDDA');for(let a=15;a<w-15;a+=7){rect(g,a,8+row*13,1,11,'#9A8875');if(a%21!==0)rect(g,a,8+row*13,3,6,'#473B36');}}
+    for(let a=19;a<w-12;a+=17)rect(g,a,-4,8,4,'#D9C5A5');rect(g,14,h-34,w-28,20,'#A47B59');for(let a=21;a<w-20;a+=8)rect(g,a,h-30,3,14,'#644836');rect(g,23,h-7,w-46,7,'#5E4235');
+   }else if(kind==='font'){
+    rect(g,w/2-15,h-7,30,8,'#AB9987');rect(g,w/2-11,12,22,h-19,'#C2B1A0');rect(g,w/2-7,12,8,h-20,'#E5D8C6');rect(g,w/2+5,14,4,h-22,'#B4A18D');
+    s('ellipse',{cx:w/2,cy:7,rx:w/2,ry:18,fill:'#C2AA92'},g);s('ellipse',{cx:w/2,cy:1,rx:w/2,ry:17,fill:'#F2E1CC',stroke:'#AE9A86','stroke-width':3},g);s('ellipse',{cx:w/2,cy:1,rx:w/2-8,ry:9,fill:'#91BECA'},g);rect(g,15,-1,18,3,'#D4E9E8');rect(g,34,4,12,2,'#D4E9E8');
+   }else if(kind==='statue'){
+    rect(g,3,h-10,w-6,10,'#AF957C');rect(g,9,h-17,w-18,13,'#D7C0A5');rect(g,18,12,w-36,h-25,'#EDE4D2');poly(g,'17,44 25,-20 '+(w-25)+',-20 '+(w-17)+',44','#9EB6CC');poly(g,'30,44 35,-17 '+(w-35)+',-17 '+(w-30)+',44','#EAE3D8');
+    s('circle',{cx:w/2,cy:-28,r:18,fill:'#E6C87D'},g);s('circle',{cx:w/2,cy:-26,r:12,fill:'#EED1B4'},g);rect(g,w/2-10,-34,20,5,'#E7E0D3');rect(g,w/2-8,-27,3,3,'#856C64');rect(g,w/2+5,-27,3,3,'#856C64');rect(g,w/2-5,3,10,14,'#EFD2B5');
+   }else if(kind==='credence'){wood(g,w,h,'#B78D67');rect(g,8,6,w-16,12,'#F8EFE0');rect(g,16,-7,12,15,'#D4AB60');rect(g,43,-5,16,13,'#C1D6D8');}
+   else if(kind==='confessional'){rect(g,0,-20,w,h+20,'#79523F');rect(g,5,-15,w-10,9,'#B78861');for(let a=6;a<w-10;a+=w/3){rect(g,a,0,w/3-7,h-10,'#A97550');rect(g,a+4,7,w/3-15,h-24,'#BD9067');rect(g,a+4,7,w/3-15,34,'#8B644D');for(let k=7;k<31;k+=6)rect(g,a+k,10,2,28,'#C4A17B');}cross(g,w/2,-13,.48,'#F0D2A4');}
+   else if(kind==='flowers'){rect(g,12,25,w-24,h-25,'#B58D6F');rect(g,9,23,w-18,7,'#D2AE8C');for(const [a,b,c] of [[12,2,'#F2D8A6'],[30,-6,'#F2E2CB'],[23,9,'#DCA3AF'],[8,-9,'#F5E5C7'],[36,9,'#E8BE93']]){rect(g,a+4,b+6,3,28,'#74915F');rect(g,a,b,12,10,c);rect(g,a+4,b+3,4,4,'#D6AD62');}}
    else if(kind==='rail'){rect(g,0,0,w,h,'#C28E68');rect(g,0,0,w,7,'#F0C69E');for(let a=12;a<w;a+=25)rect(g,a,-20,6,25,'#8F654E');}
    else if(kind==='board'){rect(g,-5,-5,w+10,h+10,'#8D684D');rect(g,0,0,w,h,'#5B816B');rect(g,5,h-8,w-10,4,'#C4CEAE');}
    else if(kind==='shelf'){wood(g,w,h,'#B49170','#876649');for(let row=0;row<2;row++){for(let a=10;a<w-15;a+=19){rect(g,a,row*h/2+6,13,h/2-12,['#B48AB5','#8CAAC2','#E2C18D','#91B79A'][(a+row)%4]);}rect(g,6,(row+1)*h/2-4,w-12,5,'#75573F');}}
@@ -1068,7 +1123,7 @@ function mountOriginalVillage(map,dialog,designFiles,avatarRole,barActions){
    else if(kind==='grotto'){rect(g,0,0,w,h,'#B6A48C');rect(g,10,12,w-20,h-24,'#D5C6AB');rect(g,w*.4,15,w*.2,h*.72,'#B4C8D8');s('circle',{cx:w/2,cy:15,r:15,fill:'#F0D2B5'},g);cross(g,w/2,50,.65,'#EEE4D3');}
    else if(kind==='pen'){rect(g,0,0,w,h,'#A1B983');rect(g,8,8,w-16,h-16,'#D2E0B4');rect(g,20,24,75,60,'#B18C64');poly(g,'10,30 58,0 105,30','#916748');rect(g,45,48,22,33,'#71533F');for(const [a,b] of [[w*.55,h*.4],[w*.7,h*.65]]){rect(g,a,b,29,20,'#F4E7D6');rect(g,a+20,b-10,22,22,'#EBD9C4');rect(g,a+22,b-15,6,8,'#AC8A76');rect(g,a+35,b-15,6,8,'#AC8A76');rect(g,a+34,b-1,3,3,'#5C463C');}for(let a=0;a<w;a+=28)rect(g,a,h-15,7,20,'#997750');rect(g,0,h-12,w,5,'#B89465');}
    else if(kind==='saint'){const c={class:'#9B8068',game:'#759BC6',shop:'#BD786E',garden:'#997E69',pet:'#9D896C'}[variant];rect(g,8,-26,w-16,h+22,c);rect(g,12,-51,w-24,25,'#F2D1B4');rect(g,10,-55,w-20,9,variant==='game'?'#76533F':'#A7907C');rect(g,15,-40,4,4,'#4E3D39');rect(g,w-19,-40,4,4,'#4E3D39');if(variant!=='game')rect(g,w/2-3,-16,6,18,'#F1DFBE');rect(g,10,h-4,11,6,'#67544D');rect(g,w-21,h-4,11,6,'#67544D');}
-   if(kind==='rug'||kind==='board'||kind==='rail')depth.insertBefore(g,depth.firstChild);
+   if(['rug','board','rail','sanctuary'].includes(kind))depth.insertBefore(g,depth.firstChild);
    else interiorDepthItems.push({g,z});
   }
   interiorDepthItems.sort((a,b)=>a.z-b.z);for(const item of interiorDepthItems)depth.append(item.g);depth.append(marker);
@@ -1080,9 +1135,17 @@ function mountOriginalVillage(map,dialog,designFiles,avatarRole,barActions){
   drawPlayableInterior(id,interiorLayer,palette);
   for(const station of villageInteriorStations[id]||[]){const [name,sx,sy,glyph]=station;
    const g=s('g',{transform:'translate('+sx+' '+sy+')',role:'button',tabindex:0,'aria-label':name},interiorLayer);
+   if(id==='church'){
+    g.setAttribute('data-church-station','1');g.setAttribute('data-near','0');
+    s('rect',{x:-40,y:-53,width:80,height:62,fill:'transparent','pointer-events':'all'},g);
+    s('circle',{cx:0,cy:-20,r:12,fill:'#F9E8BB',stroke:'#AA805A','stroke-width':2,'pointer-events':'none',class:'village-church-pin'},g);
+    const glyphText=s('text',{x:0,y:-15,'text-anchor':'middle','font-size':15,fill:'#8B694F','font-weight':700,'pointer-events':'none',class:'village-church-pin'},g);glyphText.textContent=glyph;
+    const nameText=s('text',{x:0,y:-39,'text-anchor':'middle','font-size':21,fill:'#664B46','font-weight':700,stroke:'#FFF3DC','stroke-width':5,'paint-order':'stroke','pointer-events':'none',class:'village-church-pin-label'},g);nameText.textContent=name;
+   }else{
    s('rect',{x:-46,y:-70,width:92,height:57,rx:8,fill:palette[1],stroke:'#FFF8ED','stroke-width':4},g);
    const icon=s('text',{x:0,y:-31,'text-anchor':'middle','font-size':33,fill:'#FFF','font-weight':700,'pointer-events':'none'},g);icon.textContent=glyph;
-   const text=s('text',{x:0,y:-82,'text-anchor':'middle','font-size':25,fill:'#49385F','font-weight':700,stroke:palette[2],'stroke-width':5,'paint-order':'stroke','pointer-events':'none'},g);text.textContent=name;g.setAttribute('data-station',name);
+   const text=s('text',{x:0,y:-82,'text-anchor':'middle','font-size':25,fill:'#49385F','font-weight':700,stroke:palette[2],'stroke-width':5,'paint-order':'stroke','pointer-events':'none'},g);text.textContent=name;}
+   g.setAttribute('data-station',name);
    const activate=()=>{if(interiorTest&&scene===id&&villageInteriorStation(id,x,y)===station)activateInteriorStation(station);};g.addEventListener('click',activate);g.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();activate();}});
   }
   const [px,py]=cfg.exit;makeVillagePortal(interiorLayer,px,py,'중앙 광장으로',()=>{if(interiorTest&&villageInteriorAtExit(scene,x,y))returnPlaza();},true).setAttribute('data-exit','1');
