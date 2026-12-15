@@ -802,7 +802,7 @@ function mountOriginalVillage(map,dialog,designFiles,avatarRole,barActions){
  const adultBody=adultPart(0,0,32,38,adultSprite);
  const avatarBase=s('g',{},marker);avatarBase.append(sprite,adultSprite);
  function setAdultArt(i){for(const {part,x,y,w,h} of adultParts)part.setAttribute('viewBox',[32*i+x,y,w,h].join(' '));}
- function paintAdultWalk(){adultFeet.setAttribute('transform',face==='left'?'translate(32 0) scale(-1 1)':'');const phase=walking?Math.sin(walkDistance*Math.PI/24):0,liftL=Math.max(0,phase),liftR=Math.max(0,-phase);adultLegL.setAttribute('transform','translate('+(-.6*liftL).toFixed(2)+' '+(-2.6*liftL).toFixed(2)+')');adultLegR.setAttribute('transform','translate('+( .6*liftR).toFixed(2)+' '+(-2.6*liftR).toFixed(2)+')');adultBody.setAttribute('transform',(face==='left'?'translate(32 0) scale(-1 1) ':'')+'translate(0 '+(-.35*Math.abs(phase)).toFixed(2)+')');}
+ function paintAdultWalk(){setVillageAttr(adultFeet,'transform',face==='left'?'translate(32 0) scale(-1 1)':'');const phase=walking?Math.sin(walkDistance*Math.PI/24):0,liftL=Math.max(0,phase),liftR=Math.max(0,-phase);setVillageAttr(adultLegL,'transform','translate('+(-.6*liftL).toFixed(2)+' '+(-2.6*liftL).toFixed(2)+')');setVillageAttr(adultLegR,'transform','translate('+( .6*liftR).toFixed(2)+' '+(-2.6*liftR).toFixed(2)+')');setVillageAttr(adultBody,'transform',(face==='left'?'translate(32 0) scale(-1 1) ':'')+'translate(0 '+(-.35*Math.abs(phase)).toFixed(2)+')');}
 
  async function loadAvatar(){if(villageAdultRole(avatarRole)){const seq=++avatarSeq,i=villageAdultIndex(actor,avatarRole);spriteReady=false;spriteFailed=false;adultReferenceReady=false;sprite.setAttribute('visibility','hidden');adultSprite.setAttribute('visibility','hidden');dot.setAttribute('visibility','visible');assetMessage();try{const test=new Image();test.src=villageAdultReference;await test.decode();if(seq!==avatarSeq||!dialog.open||!dialog.isConnected)return;if(test.naturalWidth!==224||test.naturalHeight!==48)throw Error('reference dimensions');setAdultArt(i);adultSprite.setAttribute('visibility','visible');dot.setAttribute('visibility','hidden');adultReferenceReady=true;paintSprite();if(seasonalOpen)renderSeasonal();assetMessage();}catch{if(seq===avatarSeq&&dialog.open){spriteFailed=true;assetMessage();}}return;}const asset=villageSpriteAsset(avatarRole,avatarRole?villageAppearanceLoad(actor,avatarRole):null),url=asset?(designFiles.get(asset)||asset+'?v=098'):null;if(url===currentAvatarUrl&&spriteReady)return;const seq=++avatarSeq;currentAvatarUrl=url;spriteReady=false;spriteFailed=false;sprite.setAttribute('visibility','hidden');dot.setAttribute('visibility','visible');if(!url){spriteFailed=true;assetMessage();return;}assetMessage();try{const test=new Image();test.src=url;await test.decode();if(seq!==avatarSeq||!dialog.open||!dialog.isConnected)return;if(test.naturalWidth!==576||![248,1240].includes(test.naturalHeight))throw Error('atlas dimensions');spriteRows=test.naturalHeight===1240?5:1;art.setAttribute('height',String(test.naturalHeight));art.setAttribute('href',url);spriteReady=true;sprite.setAttribute('visibility','visible');dot.setAttribute('visibility','hidden');paintSprite();if(seasonalOpen)renderSeasonal();assetMessage();}catch{if(seq!==avatarSeq||!dialog.open)return;spriteFailed=true;spriteReady=false;assetMessage();}}
  function setVillageAttr(el,key,value){if(el.getAttribute(key)!==value)el.setAttribute(key,value);}
@@ -912,16 +912,11 @@ function mountOriginalVillage(map,dialog,designFiles,avatarRole,barActions){
    plant(435,500);plant(1100,500);
   }
  }
- /* v0.167: use the approved shared pixel illustrations as live interior scenery.
-    Coordinates are normalized to the original 1672x941 reference canvas. UI is cropped
-    or covered with actual neighboring artwork, never treated as a real server value. */
+ /* v0.168: compose original pixel interiors once, then render one bitmap per room.
+    The recipe works in normalized reference coordinates, independent of upload resolution. */
  let interiorArtEpoch=0;
- function drawVillageOriginalArt(id,root,url){
-  const g=s('g',{'pointer-events':'none','aria-hidden':'true','data-interior-original':'1',visibility:'hidden'},root);
-  const imageAttrs={x:0,y:0,width:1672,height:941,href:url,preserveAspectRatio:'none','image-rendering':'auto'};
-  function slice(parent,dest,src){const [x,y,w,h]=dest;const clip=s('svg',{x,y,width:w,height:h,viewBox:src.join(' '),preserveAspectRatio:'none',overflow:'hidden'},parent);s('image',imageAttrs,clip);return clip;}
-  function main(src,dest,patches=[]){const clip=slice(g,dest,src);for(const [d,a] of patches)slice(clip,d,a);return clip;}
-  function floor(dest,src){const [x,y,w,h]=dest;const n=Math.ceil(w/192),tile=w/n;for(let i=0;i<n;i++)slice(g,[x+i*tile,y,tile+.25,h],src);}
+ const interiorArtCache=new Map();
+ function villageOriginalArtRecipe(id,main,floor){
   if(id==='room'){
    main([0,130,1672,811],[0,0,1536,864],[
     [[0,735,215,206],[225,735,215,206]],[[1510,770,162,171],[1330,770,162,171]]
@@ -951,20 +946,76 @@ function mountOriginalVillage(map,dialog,designFiles,avatarRole,barActions){
   }else if(id==='pet'){
    main([405,130,1165,425],[0,0,1536,555]);
    floor([0,555,1536,309],[460,875,180,65]);
-  }else {g.remove();return null;}
-  return g;
+
+  }else return false;
+  return true;
  }
+ function drawVillageOriginalArt(id,root,url){
+  const g=s('g',{'pointer-events':'none','aria-hidden':'true','data-interior-original':'1',visibility:'hidden'},root);
+  const imageAttrs={x:0,y:0,width:1672,height:941,href:url,preserveAspectRatio:'none','image-rendering':'auto'};
+  function slice(parent,dest,src){const [x,y,w,h]=dest;const clip=s('svg',{x,y,width:w,height:h,viewBox:src.join(' '),preserveAspectRatio:'none',overflow:'hidden'},parent);s('image',imageAttrs,clip);return clip;}
+  function main(src,dest,patches=[]){const clip=slice(g,dest,src);for(const [d,a] of patches)slice(clip,d,a);}
+  function floor(dest,src){const [x,y,w,h]=dest,n=Math.ceil(w/192),tile=w/n;for(let i=0;i<n;i++)slice(g,[x+i*tile,y,tile+.25,h],src);}
+  if(!villageOriginalArtRecipe(id,main,floor)){g.remove();return null;}return g;
+ }
+ async function rasterInteriorOriginal(id,url){
+  const response=await fetch(url,{credentials:'omit',referrerPolicy:'no-referrer'});
+  if(!response.ok)throw Error('interior art fetch');
+  const blob=await response.blob(),sourceUrl=URL.createObjectURL(blob);
+  try{
+   const img=new Image();img.src=sourceUrl;await img.decode();
+   if(!img.naturalWidth||!img.naturalHeight)throw Error('interior art size');
+   const canvas=document.createElement('canvas');canvas.width=1536;canvas.height=864;
+   const ctx=canvas.getContext('2d',{alpha:false});if(!ctx)throw Error('canvas unavailable');
+   ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';
+   const scaleX=img.naturalWidth/1672,scaleY=img.naturalHeight/941;
+   function draw(src,dest){ctx.drawImage(img,src[0]*scaleX,src[1]*scaleY,src[2]*scaleX,src[3]*scaleY,...dest);}
+   function main(src,dest,patches=[]){
+    draw(src,dest);
+    const [sx,sy,sw,sh]=src,[dx,dy,dw,dh]=dest,kx=dw/sw,ky=dh/sh;
+    ctx.save();ctx.beginPath();ctx.rect(dx,dy,dw,dh);ctx.clip();
+    for(const [d,a] of patches)draw(a,[dx+(d[0]-sx)*kx,dy+(d[1]-sy)*ky,d[2]*kx,d[3]*ky]);
+    ctx.restore();
+   }
+   function floor(dest,src){const [x,y,w,h]=dest,n=Math.ceil(w/192),tile=w/n;for(let i=0;i<n;i++){const left=Math.round(x+i*tile),right=Math.round(x+(i+1)*tile);draw(src,[left,y,right-left,h]);}}
+   if(!villageOriginalArtRecipe(id,main,floor))throw Error('unknown interior');
+   const result=await new Promise((resolve,reject)=>canvas.toBlob(b=>b?resolve(b):reject(Error('canvas encode')),'image/webp',.94));
+   canvas.width=1;canvas.height=1;
+   return URL.createObjectURL(result);
+  }finally{URL.revokeObjectURL(sourceUrl);}
+ }
+ function storeInteriorArt(id,url,bitmap){
+  const previous=interiorArtCache.get(id);if(previous&&previous.bitmap!==bitmap)URL.revokeObjectURL(previous.bitmap);
+  interiorArtCache.delete(id);interiorArtCache.set(id,{url,bitmap});
+  while(interiorArtCache.size>3){const [oldKey,old]=interiorArtCache.entries().next().value;interiorArtCache.delete(oldKey);URL.revokeObjectURL(old.bitmap);}
+ }
+ function clearInteriorArtCache(){interiorArtEpoch++;for(const item of interiorArtCache.values())URL.revokeObjectURL(item.bitmap);interiorArtCache.clear();}
+ dialog.addEventListener('close',clearInteriorArtCache,{once:true});
  async function loadInteriorOriginal(id){
   const epoch=++interiorArtEpoch,key=sceneAssets[id],url=key&&designFiles.get(key),root=interiorLayer.querySelector('[data-interior-art-root]');
   if(!root||!url||!dialog.open||!interiorTest||scene!==id)return;
   if(root.dataset.originalUrl===url&&root.querySelector('[data-interior-original]'))return;
+  const live=()=>epoch===interiorArtEpoch&&dialog.open&&interiorTest&&scene===id&&root.isConnected;
+  let bitmap=null,created=false;
   try{
-   const test=new Image();test.src=url;await test.decode();
-   if(epoch!==interiorArtEpoch||!dialog.open||!interiorTest||scene!==id||!root.isConnected||!test.naturalWidth||!test.naturalHeight)return;
+   const cached=interiorArtCache.get(id);
+   if(cached?.url===url)bitmap=cached.bitmap;
+   else {bitmap=await rasterInteriorOriginal(id,url);created=true;}
+   if(!live()){if(created)URL.revokeObjectURL(bitmap);return;}
+   const test=new Image();test.src=bitmap;await test.decode();
+   if(!live()){if(created)URL.revokeObjectURL(bitmap);return;}
    root.querySelector('[data-interior-original]')?.remove();
-   const g=drawVillageOriginalArt(id,root,url);if(!g)return;
-   root.dataset.originalUrl=url;root.querySelector('[data-interior-fallback]')?.setAttribute('display','none');g.setAttribute('visibility','visible');
-  }catch{/* Keep the previous scenery if the private asset is not accessible. */}
+   const g=s('g',{'pointer-events':'none','aria-hidden':'true','data-interior-original':'1'},root);
+   s('image',{x:0,y:0,width:1536,height:864,href:bitmap,preserveAspectRatio:'none'},g);
+   storeInteriorArt(id,url,bitmap);root.dataset.originalUrl=url;root.querySelector('[data-interior-fallback]')?.setAttribute('display','none');
+  }catch{
+   if(created&&bitmap)URL.revokeObjectURL(bitmap);
+   if(!live())return;
+   try{const test=new Image();test.src=url;await test.decode();if(!live()||!test.naturalWidth)return;
+    root.querySelector('[data-interior-original]')?.remove();const g=drawVillageOriginalArt(id,root,url);if(!g)return;
+    root.dataset.originalUrl=url;root.querySelector('[data-interior-fallback]')?.setAttribute('display','none');g.setAttribute('visibility','visible');
+   }catch{/* Keep existing scene on network failure. */}
+  }
  }
  function drawInteriorTest(id){const cfg=villageInteriorTests[id];interiorArtEpoch++;interiorLayer.replaceChildren();
   const artRoot=s('g',{'data-interior-art-root':'1'},interiorLayer),fallback=s('g',{'data-interior-fallback':'1'},artRoot);
