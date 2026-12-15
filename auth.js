@@ -327,7 +327,7 @@ function forgetNavState(){try{sessionStorage.removeItem(navStorageKey);}catch(e)
 function restoreNavState(actor){const saved=readNavState(actor);opsTab=saved?.tab||'home';hymnMode=saved?.hymnMode||'month';hymnMonthServer=saved?.hymnMonth||'';hymnSearchServer='';serviceMonth=saved?.litMonth||'';serviceDate=serviceMonth?firstLitSunday(serviceMonth):'';serviceMass=serviceMasses[0];litReadOnly=false;serverCalendarState.teacher.month=saved?.calMonth||'';serverCalendarState.teacher.day=serverCalendarState.teacher.month?serverCalendarState.teacher.month+'-01':'';opsDate='';opsClass='';legDate='';legGroup='elementary';}
 
 
-/* v0.91: original approved artwork, four-direction sprite and landscape-first viewport. */
+/* v0.92: portal scenes and translucent continuous joystick; original artwork retained. */
 const villageDestinations=[
  ['church','성당',780,350,'미사와 전례를 만나는 공간입니다.'],
  ['class','교리실',300,370,'교리 활동을 위한 공간입니다.'],
@@ -349,7 +349,7 @@ const villageRoutes=[
  [[900,635],[960,680],[1010,730],[1020,820],[1020,940],[1230,930]],
  [[510,940],[650,960],[780,960],[930,960],[1020,940]]
 ];
-function villageWalkable(x,y){if(x<30||x>1506||y<40||y>994)return false;for(const route of villageRoutes){for(let i=1;i<route.length;i++){const [ax,ay]=route[i-1],[bx,by]=route[i],dx=bx-ax,dy=by-ay;const t=Math.max(0,Math.min(1,((x-ax)*dx+(y-ay)*dy)/(dx*dx+dy*dy||1)));if(Math.hypot(x-ax-t*dx,y-ay-t*dy)<=27)return true;}}return false;}
+function villageWalkable(x,y){if(x<30||x>1506||y<40||y>994)return false;for(const route of villageRoutes){for(let i=1;i<route.length;i++){const [ax,ay]=route[i-1],[bx,by]=route[i],dx=bx-ax,dy=by-ay;const t=Math.max(0,Math.min(1,((x-ax)*dx+(y-ay)*dy)/(dx*dx+dy*dy||1)));if(Math.hypot(x-ax-t*dx,y-ay-t*dy)<=48)return true;}}return false;}
 function villageNear(x,y){let best=null,dist=48;for(const spot of villageDestinations){const d=Math.hypot(spot[2]-x,spot[3]-y);if(d<dist){dist=d;best=spot;}}return best;}
 function mountOriginalVillage(map,dialog){
  const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg');
@@ -371,16 +371,41 @@ function mountOriginalVillage(map,dialog){
  art.addEventListener('error',()=>{spriteFailed=true;assetMessage();});art.setAttribute('href','village-avatar.webp?v=091');
  map.append(svg);
  const controls=node('div','','village-controls'),readout=node('p','','village-nearby');readout.setAttribute('aria-live','polite');
- const dpad=node('div','','village-dpad'),facility=node('div','','village-facility-detail');facility.hidden=true;
- let x=780,y=640,face='down',nearby=null;
- const enter=actionButton('시설 안내',()=>{if(!nearby)return;facility.replaceChildren(node('strong',nearby[1]),node('p',nearby[4]),node('p','시설 내부는 기존 디자인 시안을 기반으로 연결할 예정입니다.','hint'),actionButton('← 마을 지도',()=>{facility.hidden=true;enter.focus();},true));facility.hidden=false;facility.querySelector('button')?.focus();});
- function paint(){marker.setAttribute('transform','translate('+x+' '+y+')');sprite.setAttribute('viewBox',({down:0,left:144,up:288,right:432}[face])+' 0 144 248');const n=villageNear(x,y);if(n?.[0]!==nearby?.[0]||!readout.dataset.ready){nearby=n;readout.textContent=n?'근처: '+n[1]:'시설 앞으로 이동하세요.';enter.textContent=n?n[1]+' 안내':'시설 안내';enter.disabled=!n;readout.dataset.ready='1';}}
- function step(dx,dy){if(!dialog.open||!facility.hidden)return;face=dy<0?'up':dy>0?'down':dx<0?'left':'right';const nx=x+dx*20,ny=y+dy*20;if(villageWalkable(nx,ny)){x=nx;y=ny;}paint();}
- for(const [symbol,label,dx,dy,cls] of [['↑','위로',0,-1,'up'],['←','왼쪽',-1,0,'left'],['↓','아래로',0,1,'down'],['→','오른쪽',1,0,'right']]){const b=actionButton(symbol,()=>step(dx,dy));b.className='village-dir '+cls;b.setAttribute('aria-label',label);dpad.append(b);}
- controls.append(readout,dpad,enter,assetStatus);map.append(controls,facility);
- dialog.addEventListener('keydown',e=>{const dirs={ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0]};if(dirs[e.key]&&facility.hidden){e.preventDefault();step(...dirs[e.key]);}});
- paint();
+ const joy=node('div','','village-joystick');joy.tabIndex=0;joy.setAttribute('role','group');joy.setAttribute('aria-label','이동 조이스틱 · 키보드 방향키도 사용 가능');
+ for(const [direction,symbol] of [['up','▲'],['left','◀'],['right','▶'],['down','▼']]){const arrow=node('span',symbol,'village-joy-arrow '+direction);arrow.setAttribute('aria-hidden','true');joy.append(arrow);}
+ const knob=node('span','','village-joy-knob');joy.append(knob);
+ const facility=node('div','','village-facility-detail');facility.hidden=true;
+ let x=780,y=640,face='down',nearby=null,activePointer=null,vx=0,vy=0,frame=0,last=0,scene='plaza';
+ const keys=new Set(),portalLayer=s('g',{'aria-hidden':'true'});svg.insertBefore(portalLayer,marker);
+ const portals=new Map();
+ for(const [id,name,px,py] of villageDestinations){if(id==='plaza'||id==='notice')continue;const g=s('g',{transform:'translate('+px+' '+py+')'},portalLayer);s('ellipse',{cx:0,cy:0,rx:23,ry:10,fill:'#F1D6FF',stroke:'#9363BC','stroke-width':3},g);s('path',{d:'M-15 0 V-24 A15 15 0 0 1 15 -24 V0 Z',fill:'#AA87E0',stroke:'#FFF1DC','stroke-width':4},g);portals.set(id,g);}
+ const prayerLinks=[['주요 기도','https://app.catholic.or.kr/web/prayer/'],['성월 기도','https://app.catholic.or.kr/web/prayer/?flag=1'],['묵주기도','https://m.catholic.or.kr/web/prayer/?flag=5&ingId=67'],['십자가의 길','https://app.catholic.or.kr/web/prayer/?flag=6']];
+ const sceneNames={church:'성전',class:'교리실',game:'미니게임 센터',pet:'프란치스코의 작은 동물원',garden:'작은 꽃의 기도 정원',room:'나의 방',shop:'달란트 상점',notice:'게시판'};
+ const npc={class:'성 토마스 아퀴나스',game:'성 카를로 아쿠티스',pet:'아시시의 성 프란치스코',garden:'성녀 소화 데레사',shop:'성 니콜라오'};
+ const sceneAssets={church:'village-church.webp',class:'village-class.webp',game:'village-game.webp',pet:'village-pet.webp',garden:'village-garden.webp',room:'village-room.webp',shop:'village-shop.webp'};
+ const enter=actionButton('포탈 입장',()=>{if(nearby&&nearby[0]!=='plaza')openScene(nearby);});
+ function stop(){activePointer=null;vx=vy=0;keys.clear();knob.style.transform='translate(-50%,-50%)';cancelAnimationFrame(frame);frame=0;last=0;}
+ function returnPlaza(){scene='plaza';facility.hidden=true;svg.style.visibility='';joy.hidden=false;controls.hidden=false;stop();paint();enter.focus();}
+ function openScene(spot){stop();scene=spot[0];svg.style.visibility='hidden';joy.hidden=true;controls.hidden=true;facility.replaceChildren();facility.classList.add('village-scene-panel');const head=node('div','','village-scene-head');head.append(node('strong','달란트 마을 › '+(sceneNames[scene]||spot[1])),actionButton('✦ 중앙 광장으로',returnPlaza,true));facility.append(head);
+ const body=node('div','','village-scene-body');if(npc[scene])body.append(node('p','† '+npc[scene],'village-npc-title'));
+ if(sceneAssets[scene]){const figure=node('figure','','village-scene-reference'),img=node('img');img.alt=(sceneNames[scene]||spot[1])+' 기존 디자인 참고 시안';img.onload=()=>figure.hidden=false;img.onerror=()=>{figure.hidden=true;};figure.hidden=true;img.src=sceneAssets[scene];figure.append(img,node('figcaption','기존 디자인 참고 시안 · 배경 및 실제 상호작용용 리소스 분리 필요'));body.append(figure);}
+ if(scene==='garden'){const links=node('div','','village-prayer-links');for(const [title,url] of prayerLinks){const link=node('a',title,'village-prayer-link');link.href=url;link.target='_blank';link.rel='noopener noreferrer';links.append(link);}body.append(links,node('p','기도문 출처: 가톨릭 굿뉴스 · 새 탭에서 공식 기도문을 읽고 돌아오세요.','hint'),node('p','나의 기도 지향은 개인 기록 기능 구현 전까지 보류합니다.','hint'));}
+ else {body.append(node('p',spot[4]),node('p','포탈 이동 시험판 · 시설 내부 플레이 및 실제 거래는 아직 연결되지 않았습니다.','hint'));}
+ facility.append(body);facility.hidden=false;head.querySelector('button')?.focus();}
+ function paint(){marker.setAttribute('transform','translate('+x+' '+y+')');sprite.setAttribute('viewBox',({down:0,left:144,up:288,right:432}[face])+' 0 144 248');const n=villageNear(x,y);if(n?.[0]!==nearby?.[0]||!readout.dataset.ready){nearby=n;const usable=n&&n[0]!=='plaza';readout.textContent=usable?'근처: '+n[1]:'시설 포탈로 이동하세요.';enter.textContent=usable?n[1]+' 입장':'포탈 입장';enter.disabled=!usable;readout.dataset.ready='1';}}
+ function move(dx,dy,dt){if(!dialog.open||scene!=='plaza')return;const len=Math.hypot(dx,dy);if(len<.08)return;const scale=Math.min(1,len)/len;dx*=scale;dy*=scale;face=Math.abs(dx)>Math.abs(dy)?(dx<0?'left':'right'):(dy<0?'up':'down');const nx=x+dx*160*dt,ny=y+dy*160*dt;if(villageWalkable(nx,ny)){x=nx;y=ny;}else{if(villageWalkable(nx,y))x=nx;if(villageWalkable(x,ny))y=ny;}paint();}
+ function tick(now){frame=0;if(!dialog.open||!dialog.isConnected||scene!=='plaza'){stop();return;}const dt=last?Math.min(.05,(now-last)/1000):.016;last=now;let dx=vx,dy=vy;if(activePointer===null){dx=Number(keys.has('ArrowRight'))-Number(keys.has('ArrowLeft'));dy=Number(keys.has('ArrowDown'))-Number(keys.has('ArrowUp'));}move(dx,dy,dt);if(activePointer!==null||keys.size)frame=requestAnimationFrame(tick);else last=0;}
+ function start(){if(!frame){last=0;frame=requestAnimationFrame(tick);}}
+ function drag(e){const rect=joy.getBoundingClientRect();let dx=e.clientX-(rect.left+rect.width/2),dy=e.clientY-(rect.top+rect.height/2);if(window.matchMedia('(orientation: portrait)').matches)[dx,dy]=[dy,-dx];const radius=Math.min(rect.width,rect.height)*.31||1,len=Math.hypot(dx,dy),k=len>radius?radius/len:1;dx*=k;dy*=k;vx=dx/radius;vy=dy/radius;knob.style.transform='translate(calc(-50% + '+dx+'px),calc(-50% + '+dy+'px))';}
+ joy.addEventListener('pointerdown',e=>{if(activePointer!==null||scene!=='plaza')return;e.preventDefault();activePointer=e.pointerId;joy.setPointerCapture(e.pointerId);drag(e);start();});
+ joy.addEventListener('pointermove',e=>{if(e.pointerId===activePointer){e.preventDefault();drag(e);}});
+ function release(e){if(e.pointerId===activePointer)stop();}
+ for(const name of ['pointerup','pointercancel','lostpointercapture'])joy.addEventListener(name,release);
+ dialog.addEventListener('keydown',e=>{if(scene==='plaza'&&['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();keys.add(e.key);start();}});
+ dialog.addEventListener('keyup',e=>keys.delete(e.key));dialog.addEventListener('focusout',e=>{if(!dialog.contains(e.relatedTarget))stop();});dialog.addEventListener('close',stop,{once:true});
+ controls.append(readout,enter,assetStatus);map.append(controls,joy,facility);paint();
 }
+
 function closeVillagePreview(){const d=el('jpVillagePreview');if(d?.open)d.close();if(d)d.remove();}
 function openVillagePreview(records){
  if(!user||busy||(!adminAllowed&&(el('memberHome').hidden||!records)))return;
@@ -393,7 +418,7 @@ function openVillagePreview(records){
  status.append(node('strong','✦ 달란트 마을'));
  if(records){const totals=new Map(records.totals.map(x=>[x.student_id,x.total]));for(const st of records.students)status.append(node('span',st.name+' · 누적 지급 '+(totals.get(st.id)||0)+' T'));if(!records.students.length)status.append(node('span','연결된 학생 정보 없음'));}
  else status.append(node('span','교사 미리보기 · 개인 달란트 미표시'));
- const map=node('div','','village-map-stage');mountOriginalVillage(map,d);landscape.append(status,map,node('p','원본 시안 기반 지도 · 예시 아바타 · 시설 내부와 실제 거래는 준비 중입니다.','village-preview-note'));
+ const map=node('div','','village-map-stage');mountOriginalVillage(map,d);landscape.append(status,map,node('p','조이스틱으로 이동하고 포탈에 입장하세요. 현재 멀티플레이 연결 전 시험판입니다.','village-preview-note'));
  shell.append(bar,landscape);d.append(shell);document.body.append(d);
  let ownsLock=false,closed=false;d.addEventListener('close',()=>{closed=true;if(ownsLock){try{screen.orientation?.unlock?.();}catch{}}d.remove();},{once:true});d.showModal();
  if(window.matchMedia('(orientation: portrait) and (pointer: coarse)').matches&&typeof screen.orientation?.lock==='function'){try{Promise.resolve(screen.orientation.lock('landscape')).then(()=>{if(closed||!d.open){try{screen.orientation.unlock();}catch{}}else ownsLock=true;}).catch(()=>{});}catch{}}
