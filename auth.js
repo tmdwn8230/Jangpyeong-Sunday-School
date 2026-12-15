@@ -1219,8 +1219,42 @@ function mountOriginalVillage(map,dialog,designFiles,avatarRole,barActions){
  /* v0.146: daily archangel catechism missions */
  const angelNames={michael:'미카엘',gabriel:'가브리엘',raphael:'라파엘'},angelThemes={michael:'용기와 정의',gabriel:'기쁜 소식과 교리',raphael:'사랑과 돌봄'};
  function questPortrait(id){const e=document.createElementNS(ns,'svg');e.setAttribute('viewBox','0 0 100 100');e.setAttribute('width','84');e.setAttribute('height','84');e.classList.add('village-quest-portrait');if(parkAtlasUrl)parkSprite(e,id,2,2,96,96);else{const t=s('text',{x:50,y:68,'font-size':55,'text-anchor':'middle'},e);t.textContent='👼';}return e;}
+ /* v0.169: guided archangel conversation, local only; not generative AI or counselling. */
+ const angelDialogue=Object.freeze({
+  michael:{greeting:'안녕! 오늘은 어떤 이야기를 나누고 싶니? 용기가 필요한 순간에도 너는 도움을 청할 수 있단다.',topics:[
+   ['용기가 필요해요','무언가 두렵다면 작은 일부터 시작해도 괜찮아. 무엇이 걱정되는지 믿을 만한 어른에게 이야기해 보렴.'],
+   ['친구와 다퉜어요','마음이 상했겠다. 서로 안전한 상황이라면 내 마음을 차분히 말하고 친구의 이야기도 들어 보자. 괴롭힘이나 위험한 일이 있다면 선생님께 꼭 알려 드리렴.'],
+   ['잘못을 했어요','잘못을 인정하고 고치려는 마음도 용기란다. 도움이 필요하면 부모님이나 선생님, 신부님과 이야기해 보렴.'],
+   ['짧게 기도하고 싶어요','이렇게 기도해 볼 수 있어. “주님, 제가 두려움 속에서도 사랑과 용기를 선택하도록 도와주세요.”']
+  ]},
+  gabriel:{greeting:'반가워! 기쁜 소식과 신앙 이야기를 함께 나눠 보자.',topics:[
+   ['하느님이 궁금해요','가톨릭 교회는 하느님께서 우리를 사랑하신다고 가르쳐. 궁금한 것이 있으면 교리 선생님께도 질문해 보렴.'],
+   ['가브리엘은 누구예요?','성경의 루카 복음 1장에서 가브리엘 천사는 마리아에게 예수님의 탄생을 알렸단다.'],
+   ['기도는 어떻게 해요?','기도는 하느님께 마음을 열고 말씀드리는 시간이야. 감사하는 일이나 걱정되는 일을 솔직하게 말씀드려 보렴.'],
+   ['짧게 기도하고 싶어요','이렇게 기도해 볼 수 있어. “주님, 오늘도 주님의 사랑을 배우고 다른 사람에게 기쁨을 전하게 해 주세요.”']
+  ]},
+  raphael:{greeting:'어서 와. 오늘은 네 마음에 어떤 일이 있었니? 이곳에서는 준비된 이야기 중 하나를 골라 함께 생각해 볼 수 있어.',topics:[
+   ['오늘 마음이 슬퍼요','슬픈 마음이 드는 날도 있지. 혼자 감당하지 않아도 돼. 믿을 수 있는 어른에게 마음을 이야기해 보렴.'],
+   ['너무 걱정돼요','걱정이 크면 잠시 편안한 곳에서 쉬고, 부모님이나 선생님에게 무엇이 걱정되는지 말해 보렴.'],
+   ['누군가 보고 싶어요','그리운 사람을 생각하는 마음은 소중하단다. 좋은 추억을 떠올리거나 믿을 만한 사람과 이야기를 나누어 보렴.'],
+   ['짧게 기도하고 싶어요','이렇게 기도해 볼 수 있어. “주님, 슬픈 마음을 위로해 주시고 제가 필요한 도움을 받을 수 있게 이끌어 주세요.”']
+  ]}
+ });
+ function openAngelDialogue(id){
+  if(!parkLive()||!angelDialogue[id])return;stop();parkClose();parkPanel.hidden=false;
+  parkHead.replaceChildren(node('strong',angelNames[id]+' 대천사와 이야기'),actionButton('미션으로',()=>openAngelQuest(id),true),actionButton('닫기',parkClose,true));
+  parkInfo.textContent='신앙 캐릭터의 준비된 대화 · 실제 천사의 응답이나 AI 상담이 아니에요.';
+  const data=angelDialogue[id],card=node('section','','village-quest-card village-angel-dialogue'),intro=node('div','','village-quest-intro'),copy=node('div');
+  copy.append(node('strong',angelNames[id]+' 대천사'),node('p',angelThemes[id],'hint'));intro.append(questPortrait(id),copy);
+  const transcript=node('div','','village-angel-transcript');transcript.setAttribute('role','log');transcript.setAttribute('aria-live','polite');
+  const reply=(name,content,side)=>{const bubble=node('div','','village-angel-bubble '+side);bubble.append(node('small',name),node('p',content));transcript.append(bubble);while(transcript.childElementCount>9)transcript.firstElementChild.remove();};
+  reply(angelNames[id],data.greeting,'npc');const choices=node('div','','village-angel-choices');
+  for(const [question,answer] of data.topics)choices.append(actionButton(question,()=>{if(!parkLive()||parkPanel.hidden||!card.isConnected)return;reply('나',question,'player');reply(angelNames[id],answer,'npc');transcript.lastElementChild?.scrollIntoView({block:'nearest'});},true));
+  const safety=node('p','실제 고민이나 위험한 일이 있다면 부모님, 신부님, 교리 선생님 등 믿을 수 있는 어른에게 알려 주세요. 선택한 대화는 서버에 저장하지 않습니다.','hint');
+  card.append(intro,transcript,choices,safety);parkBody.append(card);
+ }
  function openAngelQuest(id){if(!parkLive()||!angelNames[id])return;stop();parkClose();questOpen=id;parkHead.replaceChildren(node('strong',angelNames[id]+' 대천사 · 일일 미션'),actionButton('닫기',parkClose,true));parkInfo.textContent='하루 한 번씩 · 한국 시간 자정에 새 미션';parkPanel.hidden=false;renderAngelQuest();if(!parkState)void parkCall();}
- function renderAngelQuest(result=null){const id=questOpen;if(!id||!parkLive()||parkPanel.hidden)return;const d=parkState;parkBody.replaceChildren();const card=node('section','','village-quest-card');const header=node('div','','village-quest-intro'),copy=node('div');copy.append(node('strong',angelNames[id]+' 대천사'),node('p',angelThemes[id],'hint'));header.append(questPortrait(id),copy);card.append(header);parkBody.append(card);
+ function renderAngelQuest(result=null){const id=questOpen;if(!id||!parkLive()||parkPanel.hidden)return;const d=parkState;parkBody.replaceChildren();const card=node('section','','village-quest-card');const header=node('div','','village-quest-intro'),copy=node('div');copy.append(node('strong',angelNames[id]+' 대천사'),node('p',angelThemes[id],'hint'));header.append(questPortrait(id),copy);card.append(header);parkBody.append(card);card.append(actionButton('🪽 대천사와 이야기하기',()=>openAngelDialogue(id),true));
   const completed=(d?.quests||[]).includes(id);const q=(d?.quiz_questions||[]).find(v=>v.angel===id);
   if(completed){card.append(node('strong',result==='correct'?'정답! 오늘의 미션 완료 ✦':'오늘의 미션을 이미 완료했어요 ✦','village-quest-complete'),node('p','내일 또 만나자!','hint'));return;}
   if(!q){card.append(node('p','미션을 불러오는 중이에요.','hint'),actionButton('다시 불러오기',()=>void parkCall(),true));return;}
