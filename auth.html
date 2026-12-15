@@ -354,7 +354,7 @@ main{max-width:540px;padding:0 14px 22px;margin:14px auto}.note{margin-bottom:10
 .village-practice-memory .village-practice-card.revealed{background:#FFF0CE}
 .village-practice-memory .village-practice-card.matched{background:#E0EDD6;color:#48613C}
 .village-practice-memory .village-practice-card:disabled{opacity:1}
-/* v0.133: full visible viewport, safe-area-aware landscape layout. */
+/* v0.134: full visible viewport, safe-area-aware landscape layout. */
 #jpVillagePreview{inset:auto;left:var(--village-view-x,0px);top:var(--village-view-y,0px);width:var(--village-view-w,100vw);height:var(--village-view-h,100dvh);min-width:0;min-height:0;max-width:none;max-height:none;box-sizing:border-box;overflow:hidden;overscroll-behavior:none}
 #jpVillagePreview .village-preview-shell{position:absolute;left:50%;top:50%;width:var(--village-logical-w,100%);height:var(--village-logical-h,100%);min-width:0;min-height:0;max-width:none;max-height:none;transform:translate(-50%,-50%);padding:max(4px,env(safe-area-inset-top)) max(6px,env(safe-area-inset-right)) max(4px,env(safe-area-inset-bottom)) max(6px,env(safe-area-inset-left));gap:4px;overflow:hidden}
 #jpVillagePreview[data-rotated="1"] .village-preview-shell{transform:translate(-50%,-50%) rotate(90deg);padding:max(4px,env(safe-area-inset-right)) max(6px,env(safe-area-inset-bottom)) max(4px,env(safe-area-inset-left)) max(6px,env(safe-area-inset-top))}
@@ -382,7 +382,7 @@ main{max-width:540px;padding:0 14px 22px;margin:14px auto}.note{margin-bottom:10
 #jpVillagePreview.village-tight .village-status{display:none}
 #jpVillagePreview.village-tight .village-controls{width:106px;gap:2px}
 #jpVillagePreview.village-tight .village-controls>button{min-height:26px}
-/* v0.133: large central game window; chat and other social panels stay unchanged. */
+/* v0.134: large central game window; chat and other social panels stay unchanged. */
 #jpVillagePreview .village-game-popup{left:50%;right:auto;top:50%;bottom:auto;transform:translate(-50%,-50%);width:min(94%,960px);height:94%;max-width:calc(100% - 12px);max-height:calc(100% - 8px);padding:clamp(6px,1.3vw,14px);gap:4px;z-index:14;background:#FFF9F4;box-shadow:0 0 0 100vmax #32283e75,0 6px 24px #49385F45;border-radius:14px;overflow:hidden;container-type:size}
 #jpVillagePreview .village-game-popup .village-social-head{flex:0 0 auto;flex-wrap:nowrap;gap:8px;padding-bottom:4px}
 #jpVillagePreview .village-game-popup .village-social-head strong{font-size:clamp(14px,2.6cqh,20px);min-width:0;line-height:1.25;overflow-wrap:anywhere}
@@ -404,10 +404,20 @@ main{max-width:540px;padding:0 14px 22px;margin:14px auto}.note{margin-bottom:10
 #jpVillagePreview .village-game-popup .village-puzzle-chip{min-width:clamp(34px,9cqh,54px);min-height:clamp(34px,13cqh,54px);font-size:clamp(18px,8cqh,28px)}
 #jpVillagePreview .village-game-popup .village-practice-play>button{align-self:center;width:min(100%,400px);margin:2px auto;min-height:34px}
 @container (max-height:230px){#jpVillagePreview .village-game-popup .village-social-list{padding:2px 4px}#jpVillagePreview .village-game-popup .village-social-head{padding-bottom:0}#jpVillagePreview .village-game-popup .village-social-list p{margin:2px 0}#jpVillagePreview .village-game-popup .village-ox-choices{margin:3px auto}#jpVillagePreview .village-game-popup .village-practice{gap:2px}#jpVillagePreview .village-game-popup .village-puzzle-chip{min-height:32px}}
+/* v0.134: compact facility directory, matching the existing village palette. */
+#jpVillagePreview .village-guide-panel{position:absolute;z-index:11;left:50%;top:50%;transform:translate(-50%,-50%);width:min(90%,520px);max-height:calc(100% - 12px);box-sizing:border-box;overflow:auto;overscroll-behavior:contain;border:1px solid #B49DC9;border-radius:14px;background:#FFF9F4;color:#49385F;padding:10px;box-shadow:0 5px 22px #49385F45;display:flex;flex-direction:column;gap:5px}
+#jpVillagePreview .village-guide-panel[hidden]{display:none!important}
+#jpVillagePreview .village-guide-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+#jpVillagePreview .village-guide-head button{margin:0;min-height:30px;padding:4px 10px}
+#jpVillagePreview .village-guide-panel p{margin:0;font-size:12px}
+#jpVillagePreview .village-guide-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
+#jpVillagePreview .village-guide-grid button{min-width:0;white-space:normal;word-break:keep-all;margin:0;padding:6px 3px;min-height:38px;font-size:12px}
+#jpVillagePreview .village-guide-panel>button{min-height:32px;margin:0}
+#jpVillagePreview.village-tight .village-guide-grid button{min-height:30px}
 </style>
-<script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0"></script><script defer src="chat.js?v=082"></script><script defer src="settings.js?v=118"></script><script defer src="auth.js?v=133"></script></head>
+<script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0"></script><script defer src="chat.js?v=082"></script><script defer src="settings.js?v=118"></script><script defer src="auth.js?v=134"></script></head>
 <body><header id="homeBanner" role="button" tabindex="0" aria-label="장평성당 주일학교 홈으로 이동"><span aria-hidden="true" class="star" style="left:5%;top:12%;font-size:15px">✦</span><span aria-hidden="true" class="star" style="left:15%;top:38%;font-size:9px">✦</span><span aria-hidden="true" class="star" style="left:26%;top:8%;font-size:10px">✦</span><span aria-hidden="true" class="star" style="left:77%;top:10%;font-size:13px">✦</span><span aria-hidden="true" class="star" style="left:89%;top:30%;font-size:19px">✦</span><span aria-hidden="true" class="star" style="left:95%;top:9%;font-size:9px">✦</span><span aria-hidden="true" class="star" style="left:6%;top:78%;font-size:10px">✦</span><span aria-hidden="true" class="star" style="left:18%;top:85%;font-size:13px">✦</span><span aria-hidden="true" class="star" style="left:83%;top:83%;font-size:10px">✦</span><span aria-hidden="true" class="star" style="left:94%;top:70%;font-size:12px">✦</span><div class="top"><div class="banner-cross">✝</div><div class="brand">장평성당 주일학교</div><div class="sub">함께 배우고, 함께 자라는 신앙 공동체</div><div class="banner-en">✦ SUNDAY SCHOOL ✦</div></div></header><main>
-<div class="note"><b>실제 인증 연결 시험판 v0.133</b><br>프로젝트 소유자 본인만 테스트하세요. 학생·학부모의 실제 정보 및 실제 사진을 입력하지 마세요. 체험판은 별도로 유지됩니다.</div>
+<div class="note"><b>실제 인증 연결 시험판 v0.134</b><br>프로젝트 소유자 본인만 테스트하세요. 학생·학부모의 실제 정보 및 실제 사진을 입력하지 마세요. 체험판은 별도로 유지됩니다.</div>
 <section id="authPanel"><h2>회원 인증</h2><div class="tabs"><button id="loginTab" type="button">로그인</button><button id="signupTab" class="secondary" type="button">계정 만들기</button></div>
 <form id="authForm"><label for="email">이메일 (인증용 · 임시 로그인 수단)</label><input id="email" type="email" required maxlength="254" autocomplete="email" autocapitalize="none"><label for="password">비밀번호</label><input id="password" type="password" required minlength="8" maxlength="128" autocomplete="current-password"><div id="confirmBox" hidden><label for="passwordConfirm">비밀번호 확인</label><input id="passwordConfirm" type="password" minlength="8" maxlength="128" autocomplete="new-password"></div><p class="hint">가입 희망 아이디는 이메일 인증 후 등록합니다. 현재는 이메일과 비밀번호로 로그인하며, 아이디 로그인은 별도 보안 연동 전입니다.</p><p class="hint">이 브라우저에서 로그인 상태를 유지합니다. 공용 기기에서는 사용 후 반드시 로그아웃하세요.</p><button id="authSubmit" class="full" type="submit">로그인</button></form>
 <p class="hint">기본 인증 메일은 프로젝트 팀원 주소에만 발송될 수 있습니다. 인증 링크가 작동하지 않으면 Supabase의 URL 설정을 확인하세요.</p></section>
