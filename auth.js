@@ -368,6 +368,42 @@ function buildVillageMap(){
  return svg;
 }
 
+/* v0.89: local avatar movement and facility proximity. No saved state or currency writes. */
+const villageDestinations=[
+ ['church','교회 광장',480,203,'미사와 전례를 만나는 공간입니다.'],
+ ['class','교리 교실',130,207,'교리 활동을 위한 공간입니다.'],
+ ['music','성가 연습실',293,207,'성가와 음악을 만나는 공간입니다.'],
+ ['shop','달란트 상점',676,207,'아이템 구입 기능은 추후 연결됩니다.'],
+ ['game','미니게임 센터',849,207,'미니게임을 준비하는 공간입니다.'],
+ ['notice','공지사항',155,281,'마을 게시판 기능은 추후 연결됩니다.'],
+ ['room','나의 방',145,331,'개인 방과 꾸미기 기능은 추후 연결됩니다.'],
+ ['pet','펫 입양소',822,331,'펫 입양과 돌보기 기능은 추후 연결됩니다.'],
+ ['garden','기도 정원',480,337,'기도하고 쉬어가는 공간입니다.']
+];
+function villageWalkable(x,y){
+ if(x<14||x>946||y<198||y>440)return false;
+ const blocks=[[44,205,139,292],[440,215,520,278],[630,211,776,278],[63,340,226,440],[738,340,906,440],[269,345,459,440],[501,345,686,440],[464,418,496,440]];
+ if(blocks.some(([l,t,r,b])=>x>=l&&x<=r&&y>=t&&y<=b))return false;
+ return true;
+}
+function villageNear(x,y){let best=null,dist=38;for(const spot of villageDestinations){const d=Math.hypot(spot[2]-x,spot[3]-y);if(d<dist){dist=d;best=spot;}}return best;}
+function mountVillageMovement(svg,map,dialog){
+ const ns='http://www.w3.org/2000/svg',g=document.createElementNS(ns,'g');g.setAttribute('aria-hidden','true');g.setAttribute('shape-rendering','crispEdges');
+ function pixel(x,y,w,h,fill){const a=document.createElementNS(ns,'rect');for(const [k,v] of Object.entries({x,y,width:w,height:h,fill}))a.setAttribute(k,v);g.append(a);return a;}
+ pixel(-11,-3,22,6,'#718A77');pixel(-8,-10,7,10,'#55486B');pixel(1,-10,7,10,'#55486B');pixel(-10,-24,20,15,'#A184C2');pixel(-14,-22,4,10,'#F4C7AE');pixel(10,-22,4,10,'#F4C7AE');pixel(-10,-40,20,17,'#684D58');pixel(-8,-35,16,13,'#F4C7AE');pixel(-8,-38,16,5,'#684D58');const eyeL=pixel(-5,-30,3,3,'#49385F'),eyeR=pixel(2,-30,3,3,'#49385F');pixel(-4,-17,8,3,'#FFF1BF');svg.append(g);
+ const controls=node('div','','village-controls'),readout=node('p','방향키로 이동하세요.','village-nearby');readout.setAttribute('aria-live','polite');
+ const dpad=node('div','','village-dpad'),enter=actionButton('시설 안내',()=>{if(!nearby)return;openFacility(nearby);});enter.disabled=true;
+ const facility=node('div','','village-facility-detail');facility.hidden=true;facility.setAttribute('aria-live','polite');
+ let x=480,y=310,nearby=null,face='down';
+ function paint(){g.setAttribute('transform','translate('+x+' '+y+')');eyeL.setAttribute('visibility',face==='up'?'hidden':'visible');eyeR.setAttribute('visibility',face==='up'?'hidden':'visible');const next=villageNear(x,y);if(next?.[0]!==nearby?.[0]||!readout.dataset.ready){nearby=next;readout.textContent=nearby?'근처: '+nearby[1]:'방향키로 시설에 다가가세요.';enter.disabled=!nearby;enter.textContent=nearby?nearby[1]+' 안내':'시설 안내';readout.dataset.ready='1';}}
+ function step(dx,dy){if(!dialog.open||!facility.hidden||!window.matchMedia('(orientation: landscape)').matches)return;face=dy<0?'up':dy>0?'down':dx<0?'left':'right';const nx=x+dx*12,ny=y+dy*12;if(villageWalkable(nx,ny)){x=nx;y=ny;}paint();}
+ function openFacility(spot){if(!dialog.open)return;facility.replaceChildren(node('strong',spot[1]),node('p',spot[4]),node('p','시설 내부는 아직 준비 중입니다.','hint'),actionButton('← 지도 계속 보기',()=>{facility.hidden=true;dpad.querySelector('button')?.focus();},true));facility.hidden=false;facility.querySelector('button')?.focus();}
+ for(const [symbol,label,dx,dy,cls] of [['↑','위로',0,-1,'up'],['←','왼쪽',-1,0,'left'],['↓','아래로',0,1,'down'],['→','오른쪽',1,0,'right']]){const b=actionButton(symbol,()=>step(dx,dy));b.className='village-dir '+cls;b.setAttribute('aria-label',label);dpad.append(b);}
+ controls.append(readout,dpad,enter);map.append(controls,facility);
+ dialog.addEventListener('keydown',e=>{const dirs={ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0]};if(dirs[e.key]&&facility.hidden&&window.matchMedia('(orientation: landscape)').matches){e.preventDefault();step(...dirs[e.key]);}});
+ paint();
+}
+
 /* Village entry foundation: no game, purchase, or database writes. */
 function closeVillagePreview(){const d=el('jpVillagePreview');if(d?.open)d.close();if(d)d.remove();}
 function openVillagePreview(records){
@@ -385,8 +421,8 @@ function openVillagePreview(records){
  const status=node('div','','village-status');status.append(node('strong','✦ 달란트 마을 지도 미리보기'));
  if(records){const totals=new Map(records.totals.map(x=>[x.student_id,x.total]));for(const st of records.students){const amount=totals.has(st.id)?totals.get(st.id):0;status.append(node('span',st.name+' · 누적 지급 '+amount+' T'));}if(!records.students.length)status.append(node('span','연결된 학생 정보 없음'));}
  else status.append(node('span','교사 미리보기 · 개인 달란트 미표시'));
- const map=node('div','','village-map-stage');map.append(buildVillageMap());
- landscape.append(status,map,node('p','도트풍 지도 시안 · 캐릭터 이동 및 시설 입장은 다음 단계이며 상점 거래는 아직 이용할 수 없습니다. 누적 지급 달란트는 홈에서 조회한 값입니다.','village-preview-note'));
+ const map=node('div','','village-map-stage'),svg=buildVillageMap();map.append(svg);mountVillageMovement(svg,map,d);
+ landscape.append(status,map,node('p','방향키로 캐릭터를 움직여 시설 안내를 열 수 있습니다. 게임과 상점 거래는 준비 중입니다. 누적 지급 달란트는 홈에서 조회한 값입니다.','village-preview-note'));
  shell.append(bar,rotate,landscape);d.append(shell);document.body.append(d);d.addEventListener('close',()=>d.remove(),{once:true});d.showModal();
 }
 
