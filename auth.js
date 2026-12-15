@@ -472,6 +472,12 @@ function villageTriduumScene(iso,minute){
 }
 // Optional Korean custom: veil the main crucifix from Lent V to the end of Good Friday's Passion liturgy.
 // 21:00 is a provisional in-game end time, not the parish's published schedule.
+// v0.190: preview dates are local to the current administrator's open church scene.
+function villageChurchPreviewPresets(today){
+ const y=Number(today.slice(0,4)),e0=calEaster(y),ey=calParse(today)>e0?y+1:y,e=calEaster(ey),a=calAdvent(y);
+ const preset=(id,label,d,minute=720)=>({id,label,date:calISO(d),minute});
+ return [preset('lent5','사순 제5주일 · 자색 천',calAdd(e,-14)),preset('palm','주님 수난 성지 주일 · 홍색',calAdd(e,-7)),preset('thursday','성목요일 · 주님 만찬 미사',calAdd(e,-3),1140),preset('stripped','성목요일 · 미사 후',calAdd(e,-3),1290),preset('friday','성금요일 · 주님 수난 예식',calAdd(e,-2),1140),preset('unveiled','성금요일 · 수난 예식 후',calAdd(e,-2),1290),preset('saturday','성토요일 낮',calAdd(e,-1),720),preset('vigil','파스카 성야 · 부활초',calAdd(e,-1),1230),preset('easter','부활 대축일',e),preset('pentecost','성령 강림 대축일',calAdd(e,49)),preset('ordinary','연중 시기 · 녹색',calDate(ey,7,15)),preset('rose','대림 제3주일 · 장미색',calAdd(a,14)),preset('christmas','주님 성탄 대축일 · 백색',calDate(y,12,25))];
+}
 function villageCrossVeiled(iso,minute){const d=calParse(iso),e=calEaster(d.getUTCFullYear()),day=calDiff(d,e);return day>=-14&&(day< -2||(day===-2&&minute<1260));}
 function villageKoreanMinute(now=new Date()){const parts=new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Seoul',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(now);return Number(parts.find(p=>p.type==='hour').value)*60+Number(parts.find(p=>p.type==='minute').value);}
 function villagePriestLiturgy(iso,minute=720){
@@ -873,7 +879,7 @@ function mountOriginalVillage(map,dialog,designFiles,avatarRole,barActions){
  function paintGuide(){const hidden=scene!=='plaza'||interiorTest;if(guideButton.hidden!==hidden)guideButton.hidden=hidden;if(hidden||!guideSpot){setVillageAttr(guideLayer,'visibility','hidden');return;}setVillageAttr(guideLayer,'visibility','visible');setVillageAttr(guideRing,'cx',String(guideSpot[2]));setVillageAttr(guideRing,'cy',String(guideSpot[3]));if(villageNear(x,y)?.[0]===guideSpot[0]){guideLine.setAttribute('points','');guideButton.textContent='도착!';return;}if(!guideOrigin||Math.hypot(x-guideOrigin[0],y-guideOrigin[1])>64){guidePath=villageGuidePath(x,y,guideSpot);guideOrigin=[x,y];}let i=0,dist=Infinity;for(let j=0;j<guidePath.length;j++){const d=Math.hypot(x-guidePath[j][0],y-guidePath[j][1]);if(d<dist){dist=d;i=j;}}guideLine.setAttribute('points',guidePath.length?[[x,y],...guidePath.slice(i+1)].map(p=>p.join(',')).join(' '):'');guideButton.textContent=guidePath.length?'길 안내 중':'시설 찾기';guideButton.title=guidePath.length?'목적지: '+guideSpot[1]:'경로를 찾을 수 없음';}
  function closeGuide(clear=false){guidePanel.hidden=true;if(clear){guideSpot=null;guideOrigin=null;guidePath=[];guideButton.textContent='시설 찾기';}guideLayer.setAttribute('visibility','hidden');}
  const interiorLayer=s('g',{visibility:'hidden','aria-hidden':'true'});svg.insertBefore(interiorLayer,marker);
- let priestNpcState=null,priestNpcCard=null,priestNpcMarker=null,priestPollBusy=false,priestPollTimer=0,priestPollEpoch=0;
+ let priestNpcState=null,priestNpcCard=null,priestNpcMarker=null,priestPollBusy=false,priestPollTimer=0,priestPollEpoch=0,churchPreview=null;
  /* v0.160: illuminated Chi-Rho entrance markers with light particles. */
  function makeVillagePortal(parent,px,py,label,activate,exit=false){
   const g=s('g',{transform:'translate('+px+' '+py+')',class:'village-portal','data-active':'0','data-fx':'still','data-px':px,'data-py':py,role:'button',tabindex:0,'aria-label':label},parent);
@@ -1606,10 +1612,10 @@ function mountOriginalVillage(map,dialog,designFiles,avatarRole,barActions){
   display('[data-architecture="crucifix-veil"]',veiled);display('[data-map-object="altar"]',!state.bare);display('[data-triduum-bare]',state.bare);display('[data-triduum-candle]',state.candle);display('[data-triduum-dim]',state.dim);
   for(const g of stage.querySelectorAll('[data-map-object="flowers"]'))g.setAttribute('display',state.bare?'none':'');
  }
- function renderPriestNpc(){const mode=villagePriestNpcMode(priestNpcState),today=opsToday(),minute=villageKoreanMinute(),decor=villageTriduumScene(today,minute),liturgy=villagePriestLiturgy(today,minute);updateChurchTriduumDecor(decor,villageCrossVeiled(today,minute));const show=dialog.open&&scene==='church'&&interiorTest&&mode==='offline'&&avatarRole!=='priest'&&liturgy.celebrant;if(priestNpcMarker){if(show){const appearance=villageAppearanceNormalize('priest',priestNpcState?.appearance),sig=JSON.stringify([appearance,liturgy.color,liturgy.pose||'host']);if(priestNpcMarker.dataset.appearance!==sig){priestNpcMarker.replaceChildren();drawPriestCelebrant(priestNpcMarker,appearance,liturgy.color,liturgy.pose||'host');priestNpcMarker.dataset.appearance=sig;}}priestNpcMarker.setAttribute('visibility',show?'visible':'hidden');}if(priestNpcCard){const title=mode==='offline'&&avatarRole!=='priest'?'신부님 부재 중':mode==='online'||avatarRole==='priest'?'신부님 접속 중':'신부님 접속 상태 확인 중';priestNpcCard.replaceChildren(node('strong',title));}}
+ function renderPriestNpc(){const mode=villagePriestNpcMode(priestNpcState),preview=adminAllowed&&user?.id===actor?churchPreview:null,today=preview?.date||opsToday(),minute=preview?.minute??villageKoreanMinute(),decor=villageTriduumScene(today,minute),liturgy=villagePriestLiturgy(today,minute);updateChurchTriduumDecor(decor,villageCrossVeiled(today,minute));const show=dialog.open&&scene==='church'&&interiorTest&&mode==='offline'&&avatarRole!=='priest'&&liturgy.celebrant;if(priestNpcMarker){if(show){const appearance=villageAppearanceNormalize('priest',priestNpcState?.appearance),sig=JSON.stringify([appearance,liturgy.color,liturgy.pose||'host']);if(priestNpcMarker.dataset.appearance!==sig){priestNpcMarker.replaceChildren();drawPriestCelebrant(priestNpcMarker,appearance,liturgy.color,liturgy.pose||'host');priestNpcMarker.dataset.appearance=sig;}}priestNpcMarker.setAttribute('visibility',show?'visible':'hidden');}if(priestNpcCard){const title=mode==='offline'&&avatarRole!=='priest'?'신부님 부재 중':mode==='online'||avatarRole==='priest'?'신부님 접속 중':'신부님 접속 상태 확인 중';priestNpcCard.replaceChildren(node('strong',title));}}
  async function pollPriestNpc(){if(priestPollBusy||!dialog.open||scene!=='church'||document.hidden||user?.id!==actor)return;const epoch=priestPollEpoch;priestPollBusy=true;try{const {data,error}=await client.rpc('jp_village_priest_status');if(epoch!==priestPollEpoch||!dialog.open||scene!=='church'||user?.id!==actor)return;if(error||typeof data?.online!=='boolean')throw Error('status');priestNpcState={online:data.online,appearance:data.appearance&&Object.keys(data.appearance).length?villageAppearanceNormalize('priest',data.appearance):{}};renderPriestNpc();}catch{if(epoch===priestPollEpoch&&dialog.open&&scene==='church'){priestNpcState=null;renderPriestNpc();}}finally{if(epoch===priestPollEpoch)priestPollBusy=false;}}
- function stopPriestNpcPoll(){priestPollEpoch++;clearInterval(priestPollTimer);priestPollTimer=0;priestPollBusy=false;priestNpcState=null;priestNpcCard=null;priestNpcMarker=null;document.removeEventListener('visibilitychange',pollPriestNpc);}
- function startPriestNpcPoll(){clearInterval(priestPollTimer);priestPollTimer=setInterval(pollPriestNpc,5000);document.addEventListener('visibilitychange',pollPriestNpc);void pollPriestNpc();}
+ function stopPriestNpcPoll(){clearChurchPreview(false);if(churchPreviewButton)churchPreviewButton.hidden=true;if(churchPreviewExit)churchPreviewExit.hidden=true;priestPollEpoch++;clearInterval(priestPollTimer);priestPollTimer=0;priestPollBusy=false;priestNpcState=null;priestNpcCard=null;priestNpcMarker=null;document.removeEventListener('visibilitychange',pollPriestNpc);}
+ function startPriestNpcPoll(){syncChurchPreviewUi();clearInterval(priestPollTimer);priestPollTimer=setInterval(pollPriestNpc,5000);document.addEventListener('visibilitychange',pollPriestNpc);void pollPriestNpc();}
  dialog.addEventListener('close',stopPriestNpcPoll,{once:true});
  const presenceStatus=node('p','광장 접속 연결 중…','village-presence-status');presenceStatus.setAttribute('role','status');
  const peersLayer=s('g',{});svg.insertBefore(peersLayer,marker);
@@ -1813,6 +1819,31 @@ function mountOriginalVillage(map,dialog,designFiles,avatarRole,barActions){
  function eggRefresh(){if(!eggLive()){eggPanel.hidden=true;eggButton.hidden=true;eggLayer.replaceChildren();eggDrawSignature='';return;}void eggCall();}
  const eggTimer=setInterval(eggRefresh,1400);dialog.addEventListener('close',()=>clearInterval(eggTimer),{once:true});requestAnimationFrame(eggRefresh);
 /* v0.152 compact movement actions; technical status stays available on demand. */
+ // This is a client-only diagnostic control: no writes, presence spoofing or calendar edits.
+ function clearChurchPreview(repaint=true){churchPreview=null;syncChurchPreviewUi();if(repaint&&scene==='church'&&interiorTest)renderPriestNpc();}
+ function syncChurchPreviewUi(){
+  if(!adminAllowed||user?.id!==actor){churchPreview=null;}
+  const inChurch=adminAllowed&&user?.id===actor&&scene==='church'&&interiorTest;
+  if(churchPreviewButton){churchPreviewButton.hidden=!inChurch;churchPreviewButton.textContent=churchPreview?'전례 미리보기 · 적용 중':'전례 연출 미리보기';const menu=barActions.querySelector('.village-admin-menu');if(menu&&inChurch)menu.hidden=false;}
+  if(churchPreviewExit){churchPreviewExit.hidden=!inChurch||!churchPreview;churchPreviewExit.textContent=churchPreview?'미리보기: '+churchPreview.label+' · 종료':'미리보기 종료';}
+ }
+ function openChurchPreview(){
+  if(!adminAllowed||user?.id!==actor||!dialog.open||scene!=='church'||!interiorTest)return;
+  stop();closeChurchPanel(false);const epoch=++churchPanelEpoch;
+  const head=node('div','','village-scene-head'),body=node('div','','village-church-body');
+  head.append(node('strong','전례 연출 미리보기'),actionButton('닫기',()=>closeChurchPanel(),true));
+  facility.classList.remove('village-scene-panel','village-class-overlay');facility.classList.add('village-church-overlay');facility.replaceChildren(head,body);facility.hidden=false;joy.hidden=true;controls.hidden=true;
+  const presets=villageChurchPreviewPresets(opsToday()),select=node('select');select.setAttribute('aria-label','전례 장면 선택');
+  for(const p of presets)select.add(new Option(p.label,p.id));select.value=churchPreview?.id||'lent5';
+  const label=node('label','미리 볼 전례');label.append(select);const hint=node('p','내 화면에서만 적용됩니다. 실제 전례력·일정·출석·다른 회원 화면은 바뀌지 않습니다. 신부님 접속 상태도 그대로 유지됩니다.','hint');
+  const desc=node('p','','hint');const selected=()=>presets.find(p=>p.id===select.value)||presets[0];function refresh(){const p=selected(),hh=String(Math.floor(p.minute/60)).padStart(2,'0'),mm=String(p.minute%60).padStart(2,'0');desc.textContent=p.date+' · '+hh+':'+mm+' (게임 연출 기준)';}select.onchange=refresh;refresh();
+  const live=()=>adminAllowed&&user?.id===actor&&dialog.open&&scene==='church'&&interiorTest&&epoch===churchPanelEpoch&&body.isConnected;
+  const actions=node('div','','actions');actions.append(actionButton('성당에서 보기',()=>{if(!live())return;churchPreview={...selected()};syncChurchPreviewUi();renderPriestNpc();closeChurchPanel();}),actionButton('실제 날짜로 복귀',()=>{if(!live())return;clearChurchPreview();closeChurchPanel();},true));body.append(hint,label,desc,actions);head.querySelector('button')?.focus();
+ }
+ const churchPreviewButton=adminAllowed?actionButton('전례 연출 미리보기',()=>{const menu=barActions.querySelector('.village-admin-menu');if(menu)menu.open=false;openChurchPreview();},true):null;
+ const churchPreviewExit=adminAllowed?actionButton('미리보기 종료',()=>clearChurchPreview(),true):null;
+ if(churchPreviewButton){churchPreviewButton.hidden=true;const menu=barActions.querySelector('.village-admin-menu');menu?.querySelector('.village-admin-menu-body')?.append(churchPreviewButton);}
+ if(churchPreviewExit){churchPreviewExit.hidden=true;Object.assign(churchPreviewExit.style,{position:'absolute',top:'6px',right:'8px',zIndex:'8',maxWidth:'55%',fontSize:'12px',padding:'5px 8px',background:'#FFF5DD',color:'#65416E',border:'1px solid #9874A3',borderRadius:'12px'});map.append(churchPreviewExit);}
  const controlInfo=node('details','','village-control-info'),controlSummary=node('summary','연결 정보'),controlInfoBody=node('div','','village-control-info-body');
  controlInfoBody.append(presenceStatus,assetStatus);
  const standalone=window.navigator.standalone===true||window.matchMedia('(display-mode: standalone)').matches||window.matchMedia('(display-mode: fullscreen)').matches;
