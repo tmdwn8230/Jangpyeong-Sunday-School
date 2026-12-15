@@ -394,7 +394,7 @@ function villageInteriorWalkable(id,x,y){
  return !villageInteriorObjects[id].some(([kind,ox,oy,w,h,solid])=>solid!==false&&x>ox-p&&x<ox+w+p&&y>oy-p&&y<oy+h+p);
 }
 function villageInteriorAtExit(id,x,y){const cfg=villageInteriorTests[id];return !!cfg&&Math.hypot(x-cfg.exit[0],y-cfg.exit[1])<=65;}
-const villageInteriorStations=Object.freeze({church:[['기도하기',768,654,'†','church-prayer'],['미사 안내',220,540,'i','church-info'],['독서대',1004,520,'▤','church-reading']],class:[['교리 이야기',768,600,'…','class-npc'],['교리 자료 열람',555,485,'▤','class-pages'],['교리 영상 보기',1118,540,'▶','class-video'],['게시판',1260,575,'▤','class-notice'],['기도하기',768,710,'†','class-prayer'],['오늘의 교리 주제',768,798,'✎','class-review']],game:[['성 카를로 아쿠티스',790,410,'…','npc'],['성경 OX',425,625,'OX','ox'],['기억력 게임',765,625,'★','memory'],['성경 퍼즐',1105,625,'가','bible-puzzle']],shop:[['성 니콜라오',768,620,'…','npc'],['달란트 상점',768,770,'T']],garden:[['성녀 소화 데레사',380,685,'…','npc'],['기도문',760,745,'✿']],pet:[['아시시의 성 프란치스코',768,710,'…','npc'],['펫 입양',390,735,'♡']],room:[['가구와 펫 배치',768,665,'⌂'],['옷장',835,450,'','room-avatar']],notice:[['공지사항',768,550,'!']]});
+const villageInteriorStations=Object.freeze({church:[['기도하기',768,654,'†','church-prayer'],['미사 안내',220,540,'i','church-info'],['독서대',1004,520,'▤','church-reading']],class:[['교리 이야기',768,600,'…','class-npc'],['교리 자료 열람',555,485,'▤','class-pages'],['교리 영상 보기',947,530,'▶','class-video'],['게시판',1260,575,'▤','class-notice'],['기도하기',768,710,'†','class-prayer'],['오늘의 교리 주제',768,798,'✎','class-review']],game:[['성 카를로 아쿠티스',790,410,'…','npc'],['성경 OX',425,625,'OX','ox'],['기억력 게임',765,625,'★','memory'],['성경 퍼즐',1105,625,'가','bible-puzzle']],shop:[['성 니콜라오',768,620,'…','npc'],['달란트 상점',768,770,'T']],garden:[['성녀 소화 데레사',380,685,'…','npc'],['기도문',760,745,'✿']],pet:[['아시시의 성 프란치스코',768,710,'…','npc'],['펫 입양',390,735,'♡']],room:[['가구와 펫 배치',768,665,'⌂'],['옷장',835,450,'','room-avatar']],notice:[['공지사항',768,550,'!']]});
 function villageInteriorStation(id,x,y){let best=(id==='church'||id==='class')?96:78,found=null;for(const p of villageInteriorStations[id]||[]){const d=Math.hypot(x-p[1],y-p[2]);if(d<=best){best=d;found=p;}}return found;}
 
 /* v0.97: role-based outfit policy and local appearance preferences.
@@ -1433,16 +1433,18 @@ function mountOriginalVillage(map,dialog,designFiles,avatarRole,barActions){
   void applyOriginalProps(id);
   for(const station of villageInteriorStations[id]||[]){const [name,sx,sy,glyph]=station;
    const g=s('g',{transform:'translate('+sx+' '+sy+')',role:'button',tabindex:0,'aria-label':name},interiorLayer);
-   if(id==='church'){
+   if(id==='church'||id==='class'){
     // One compact label per existing interaction. It becomes an action when the player approaches.
     g.setAttribute('data-church-local','1');g.setAttribute('data-near','0');
-    const key=station[4],layout={'church-prayer':[0,26,132],'church-info':[0,-14,150],'church-reading':[0,-151,154]}[key]||[0,-54,132], [lx,ly,w]=layout;
+    const key=station[4],layout={'church-prayer':[0,26,132],'church-info':[0,-14,150],'church-reading':[0,-151,154],'class-npc':[108,-239,144],'class-pages':[-155,-199,160],'class-video':[174,-148,160],'class-notice':[105,-282,116],'class-prayer':[0,24,142],'class-review':[0,16,250]}[key]||[0,-54,132], [lx,ly,w]=layout;
     const pill=s('g',{transform:'translate('+lx+' '+ly+')',class:'village-church-local-pill'},g);
     s('rect',{x:-w/2+2,y:-19+3,width:w,height:38,rx:18,fill:'#4F3448','fill-opacity':.18,'pointer-events':'none'},pill);
     s('rect',{x:-w/2,y:-19,width:w,height:38,rx:18,fill:'#FFF6E7',stroke:'#A27A94','stroke-width':2.5,class:'village-church-local-bg'},pill);
     const icon=s('g',{transform:'translate('+(-w/2+20)+' 0)',stroke:'#88649C','stroke-width':2.4,'stroke-linecap':'round','stroke-linejoin':'round',fill:'none','pointer-events':'none'},pill);
-    if(key==='church-reading'){s('path',{d:'M0 -6 Q-5 -10 -12 -7 L-12 7 Q-5 4 0 9 Q5 4 12 7 L12 -7 Q5 -10 0 -6Z M0 -6 V9',fill:'#EADAF5'},icon);}
-    else if(key==='church-info'){s('rect',{x:-10,y:-8,width:20,height:17,rx:2,fill:'#EADAF5'},icon);s('path',{d:'M-5 -11 V-4 M5 -11 V-4 M-10 -2 H10 M-5 3 H-2 M3 3 H6'},icon);}
+    if(key==='church-reading'||key==='class-pages'||key==='class-review'){s('path',{d:'M0 -6 Q-5 -10 -12 -7 L-12 7 Q-5 4 0 9 Q5 4 12 7 L12 -7 Q5 -10 0 -6Z M0 -6 V9',fill:'#EADAF5'},icon);}
+    else if(key==='class-video'){s('rect',{x:-11,y:-9,width:22,height:18,rx:3,fill:'#EADAF5'},icon);s('path',{d:'M-3 -5 L6 0 -3 5Z',fill:'#88649C'},icon);}
+    else if(key==='class-npc'){s('path',{d:'M-10 -8 H10 V5 H-1 L-7 10 V5 H-10Z',fill:'#EADAF5'},icon);}
+    else if(key==='church-info'||key==='class-notice'){s('rect',{x:-10,y:-8,width:20,height:17,rx:2,fill:'#EADAF5'},icon);s('path',{d:'M-5 -11 V-4 M5 -11 V-4 M-10 -2 H10 M-5 3 H-2 M3 3 H6'},icon);}
     else {s('path',{d:'M-10 9 L-5 -1 -3 -10 Q0 -12 0 -7 L0 3 -3 9Z M10 9 L5 -1 3 -10 Q0 -12 0 -7 L0 3 3 9Z',fill:'#F5D5AB',stroke:'#AD7758'},icon);}
     const t=s('text',{x:9,y:7,'text-anchor':'middle','font-size':20,'font-weight':700,fill:'#60476D','pointer-events':'none',class:'village-church-local-text'},pill);t.textContent=name;
    }else if(id==='class'){
@@ -1455,7 +1457,7 @@ function mountOriginalVillage(map,dialog,designFiles,avatarRole,barActions){
    if(station[4]==='room-avatar'){s('rect',{x:-75,y:-175,width:150,height:164,fill:'transparent','pointer-events':'all'},g);}else{s('rect',{x:-46,y:-70,width:92,height:57,rx:8,fill:palette[1],stroke:'#FFF8ED','stroke-width':4},g);
    const icon=s('text',{x:0,y:-31,'text-anchor':'middle','font-size':33,fill:'#FFF','font-weight':700,'pointer-events':'none'},g);icon.textContent=glyph;
    const text=s('text',{x:0,y:-82,'text-anchor':'middle','font-size':25,fill:'#49385F','font-weight':700,stroke:palette[2],'stroke-width':5,'paint-order':'stroke','pointer-events':'none'},g);text.textContent=name;}}
-   g.setAttribute('data-station',name);g.setAttribute('data-near','0');if(id!=='church'){const prompt=s('g',{class:'village-station-use-prompt',transform:'translate(0 '+(station[4]==='room-avatar'?-175:-112)+')'},g);s('rect',{x:-65,y:-23,width:130,height:46,rx:12,fill:'#7864A3',stroke:'#FFF7E5','stroke-width':3,'pointer-events':'all'},prompt);const promptText=s('text',{x:0,y:8,'text-anchor':'middle','font-size':25,'font-weight':700,fill:'#FFFFFF','pointer-events':'none'},prompt);promptText.textContent=station[4]==='room-avatar'?'옷장 열기':['npc','class-npc'].includes(station[4])?'대화하기':station[4]==='church-reading'?'오늘의 독서':station[4]==='church-info'?'미사 시간표':station[4]==='church-prayer'?'기도하기':'이용하기';}
+   g.setAttribute('data-station',name);g.setAttribute('data-near','0');if(id!=='church'&&id!=='class'){const prompt=s('g',{class:'village-station-use-prompt',transform:'translate(0 '+(station[4]==='room-avatar'?-175:-112)+')'},g);s('rect',{x:-65,y:-23,width:130,height:46,rx:12,fill:'#7864A3',stroke:'#FFF7E5','stroke-width':3,'pointer-events':'all'},prompt);const promptText=s('text',{x:0,y:8,'text-anchor':'middle','font-size':25,'font-weight':700,fill:'#FFFFFF','pointer-events':'none'},prompt);promptText.textContent=station[4]==='room-avatar'?'옷장 열기':['npc','class-npc'].includes(station[4])?'대화하기':station[4]==='church-reading'?'오늘의 독서':station[4]==='church-info'?'미사 시간표':station[4]==='church-prayer'?'기도하기':'이용하기';}
    const activate=()=>{if(interiorTest&&scene===id&&villageInteriorStation(id,x,y)===station)activateInteriorStation(station);};if(id==='church'){const kind={'church-reading':'lectern'}[station[4]];if(kind){const o=villageInteriorObjects.church.find(p=>p[0]===kind);if(o){const [,ox,oy,ow,oh]=o;const hit=s('rect',{x:ox-sx-4,y:oy-sy-60,width:ow+8,height:oh+60,fill:'transparent','pointer-events':'all'},g);g.insertBefore(hit,g.firstChild);}}}g.addEventListener('click',activate);g.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();activate();}});
   }
   const [px,py]=cfg.exit;makeVillagePortal(interiorLayer,px,py,'중앙 광장으로',()=>{if(interiorTest&&villageInteriorAtExit(scene,x,y))returnPlaza();},true).setAttribute('data-exit','1');
@@ -1540,7 +1542,7 @@ function mountOriginalVillage(map,dialog,designFiles,avatarRole,barActions){
  /* v0.174: church interaction panels stay inside the original pixel-art scene. */
  let churchPanelEpoch=0;
  function closeChurchPanel(restore=true){
-  churchPanelEpoch++;if(!facility.classList.contains('village-church-overlay'))return;
+  churchPanelEpoch++;if(!facility.classList.contains('village-church-overlay'))return;for(const video of facility.querySelectorAll('video[data-class-video]')){video.pause();const url=video.getAttribute('src');video.removeAttribute('src');video.load();releaseClassAlbumUrl(url);}
   facility.classList.remove('village-church-overlay','village-class-overlay');facility.hidden=true;facility.replaceChildren();
   if(restore&&dialog.open&&interiorTest){joy.hidden=false;controls.hidden=false;joy.focus();}
  }
@@ -1627,7 +1629,10 @@ function mountOriginalVillage(map,dialog,designFiles,avatarRole,barActions){
   else if(key==='class-pages')void renderClassWords(body,live);
   else if(key==='class-review'){body.append(node('strong','성사란 무엇일까요?'),node('p','시안의 예시 주제 · 기초 교리 복습','hint'));const quiz=node('section');body.append(quiz);renderClassReview(quiz,live);}
   else if(key==='class-prayer')body.append(node('p','성부와 성자와 성령의 이름으로. 아멘.','village-church-prayer'),node('p','주님, 오늘 배울 말씀을 이해하고 사랑을 실천하도록 도와주세요. 아멘.'),actionButton('기도 마치기',()=>closeChurchPanel(),true));
-  else if(key==='class-video')body.append(node('p','교리 영상은 교리반 미니홈피의 앨범에서 확인할 수 있어요. 이 화면의 영상 전용 연결은 아직 준비 중입니다.','hint'));
+  else if(key==='class-video'){
+   body.append(node('p','열람 권한이 있는 교리반 영상 · 선택한 영상만 불러옵니다.','hint'));const list=node('div');body.append(list);list.append(node('p','영상 목록을 불러오는 중…','hint'));
+   void (async()=>{try{const result=await client.from('jp_class_posts').select('id,class_id,title,body,media_path,created_at').eq('kind','video').order('created_at',{ascending:false}).limit(50);if(!live())return;if(result.error)throw result.error;list.replaceChildren();if(!result.data?.length){list.append(node('p','열람할 수 있는 영상이 아직 없습니다.','hint'));return;}for(const post of result.data){const card=node('article','','ops-card');card.append(node('strong',post.title||'교리반 영상'),node('p',(opsClasses[Number(post.class_id)-1]||'교리반')+(post.body?' · '+post.body:''),'hint'));let loading=false;const button=actionButton('영상 보기',async()=>{if(!live()||loading)return;loading=true;button.disabled=true;let url=null;try{url=await privateMedia('jp-class-media',post.media_path,live);if(!url||!live()){releaseClassAlbumUrl(url);return;}for(const old of list.querySelectorAll('video[data-class-video]')){old.pause();const prev=old.getAttribute('src');old.removeAttribute('src');old.load();releaseClassAlbumUrl(prev);old.parentElement?.querySelector('button')?.removeAttribute('disabled');old.remove();}const media=node('video');media.dataset.classVideo='1';media.className='class-photo';media.controls=true;media.playsInline=true;media.preload='metadata';media.src=url;media.style.maxWidth='100%';card.append(media);}catch{releaseClassAlbumUrl(url);if(live()){button.disabled=false;card.append(node('p','영상을 불러오지 못했습니다.','hint'));}}finally{loading=false;}},true);card.append(button);list.append(card);}}catch{if(live())list.replaceChildren(node('p','영상 목록 조회 실패','hint'));}})();
+  }
   else if(key==='class-notice'){body.append(node('p','공지를 불러오는 중…','hint'));void (async()=>{try{const result=await client.from('jp_notices').select('title,body,publish_at,pinned').lte('publish_at',new Date().toISOString()).order('pinned',{ascending:false}).order('publish_at',{ascending:false}).limit(20);if(!live())return;if(result.error)throw result.error;body.replaceChildren();for(const row of result.data||[]){const card=node('article','','ops-card');card.append(node('strong',(row.pinned?'📌 ':'')+row.title),node('p',row.body||''));body.append(card);}if(!result.data?.length)body.append(node('p','등록된 공지가 없습니다.','hint'));}catch{if(live())body.replaceChildren(node('p','공지를 불러오지 못했습니다.','hint'));}})();}
   head.querySelector('button')?.focus();
  }
