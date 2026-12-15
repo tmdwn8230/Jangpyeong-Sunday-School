@@ -1154,9 +1154,116 @@ function mountOriginalVillage(map,dialog,designFiles,avatarRole,barActions){
  }
  function restoreInteriorMarker(){if(marker.parentNode!==svg)svg.append(marker);interiorDepth=null;interiorDepthItems=[];}
  function updateInteriorDepth(){if(!interiorTest||!interiorDepth||marker.parentNode!==interiorDepth)return;const next=interiorDepthItems.find(p=>p.z>y)?.g||null;if(marker.nextSibling!==next)interiorDepth.insertBefore(marker,next);}
+ /* v0.182: preserve actual approved artwork as individual alpha-masked props.
+  * Coordinates are in the original 1672x941 concept art. No complete mockup is drawn.
+  * Occluded props keep their existing placeholder until a clean sprite is available.
+  */
+ const originalPropRecipes=Object.freeze({
+  church:{
+   altar:[[689,376,291,139],'4,45 20,38 20,7 28,0 37,0 40,10 46,9 46,2 54,0 62,8 65,40 132,40 132,10 140,0 148,7 148,40 208,40 216,3 224,0 231,8 238,6 245,0 254,7 258,40 277,44 288,63 288,91 276,92 273,72 264,119 257,125 219,125 214,135 185,136 176,129 128,138 97,131 68,126 40,126 28,116 22,90 16,92 10,85 4,85',1.02],
+   pew:[[1068,700,430,126],'0,0 429,0 429,117 13,123 3,114 0,88',1.0],
+   organ:[[141,455,143,141],'0,17 84,2 91,12 94,30 119,46 126,60 126,77 143,82 142,90 130,92 130,124 124,125 124,97 91,104 88,140 79,141 78,109 23,118 20,139 10,141 10,121 0,119',1.0],
+   font:[[82,682,73,82],'0,8 10,3 59,2 72,11 68,29 52,39 48,53 42,59 39,81 31,81 27,60 20,50 18,40 5,28',1.0],
+   statue:[[384,272,105,220],'29,10 46,0 62,3 77,24 80,66 75,93 93,93 104,109 96,130 92,158 91,215 10,220 13,166 3,152 0,118 9,99 30,91 31,70 26,44',1.0],
+   credence:[[548,378,72,95],'5,29 9,26 9,7 14,0 19,7 19,26 49,26 49,11 54,8 58,12 58,26 69,29 71,39 64,40 64,94 8,94 8,40 0,39',1.0],
+   lectern:[[1031,373,88,127],'25,0 30,1 39,10 39,21 87,21 87,40 63,40 58,55 58,116 82,118 78,125 10,125 3,116 8,112 8,49 0,38 0,30 27,22',1.0]
+  },
+  class:{
+   shelf:[[313,337,251,229],'0,0 248,0 251,224 0,229',1.0],
+   chair:[[1300,703,106,128],'0,4 99,0 104,14 104,53 95,58 95,119 85,123 85,76 20,76 19,125 9,128 8,61 0,56',.98],
+   saint:[[773,365,130,130],'20,24 33,9 51,2 75,2 99,12 109,30 111,52 105,65 119,61 127,68 127,86 118,109 99,129 13,129 1,112 3,90 17,87 18,70 13,54',1.05,'upper'],
+   board:[[580,218,512,141],'0,0 511,0 511,140 0,140',1.0,'panel']
+  },
+  game:{
+   'arcade:ox':[[284,312,139,169],'0,8 15,0 103,2 118,14 117,60 139,116 137,162 111,169 6,169 6,113 19,63 0,57',1.0],
+   'arcade:memory':[[143,307,171,216],'0,10 23,0 135,1 151,12 147,60 168,134 171,164 161,179 155,204 112,216 29,205 20,155 6,142 13,78 0,56',1.0],
+   'arcade:puzzle':[[1255,318,141,164],'24,0 131,0 139,11 132,59 141,113 131,164 7,164 0,128 10,111 20,59 20,13',1.0],
+   saint:[[768,234,151,170],'17,19 34,7 67,0 94,5 122,22 132,45 129,76 119,88 138,82 149,93 145,115 130,155 111,169 20,169 4,150 1,120 15,107 12,86 4,63 4,38',1.15,'upper']
+  },
+  shop:{
+   shelf:[[1419,140,147,420],'0,22 130,0 147,8 147,417 0,420',1.0],
+   saint:[[696,208,260,211],'38,99 55,88 58,55 81,26 109,0 128,0 158,27 179,70 192,79 190,103 205,94 201,55 215,38 239,35 256,50 260,77 247,94 231,98 230,210 206,210 197,151 179,165 181,211 22,211 2,161 0,137 11,121 19,104',1.2,'upper']
+  },
+  garden:{
+   grotto:[[1223,120,351,505],'18,171 38,104 96,58 132,31 186,13 247,3 284,20 318,49 349,105 351,452 331,489 291,505 75,505 20,478 0,450 0,231',1.0],
+   saint:[[83,434,237,250],'21,80 39,29 76,7 121,0 157,10 180,37 194,81 217,114 237,130 223,148 206,148 221,181 237,244 237,250 13,250 0,229 5,184',1.15,'upper']
+  },
+  pet:{
+   saint:[[747,276,228,229],'18,36 38,9 77,0 112,5 143,22 159,47 160,78 184,89 203,81 214,78 228,91 223,111 183,126 166,156 168,229 17,229 0,176 9,134 12,95 9,70',1.1,'upper'],
+   counter:[[1276,172,293,357],'0,121 164,0 191,2 292,77 292,357 31,357 31,155 0,138',1.0]
+  },
+  room:{
+   bed:[[17,380,403,325],'144,16 158,6 174,11 181,26 225,5 274,0 319,12 369,30 379,7 393,7 402,26 402,201 387,233 349,271 295,315 275,325 10,325 0,313 0,188 12,173 31,172 47,187 137,112 137,44',1.0],
+   rug:[[331,592,230,102],'0,55 13,35 32,21 61,8 97,0 128,4 153,10 176,4 202,13 213,31 229,44 222,65 206,83 179,96 122,101 76,96 27,88 8,72',.95],
+   desk:[[1173,412,357,167],'0,30 17,2 336,0 357,26 356,47 344,52 344,165 316,165 316,90 41,90 41,164 14,164 14,49 0,48',1.0],
+   'bench':[[1287,429,117,173],'5,9 19,0 101,0 114,16 117,118 105,124 105,171 93,173 93,127 25,127 25,171 11,171 11,122 0,117 0,24',1.0]
+  }
+ });
+ const originalFloorRecipes={church:[705,586,78,38],class:[695,650,46,80],game:[1320,678,90,54],shop:[1398,660,90,52],room:[620,711,200,64]};
+ const originalSpriteCache=new Map(),originalSpritePending=new Map();
+ let originalSpriteEpoch=0;
+ function maskedOriginalProp(img,recipe){
+  const [box,outline]=recipe,[x,y,w,h]=box,c=document.createElement('canvas');c.width=w;c.height=h;
+  const ctx=c.getContext('2d');if(!ctx)throw Error('sprite canvas');
+  ctx.beginPath();outline.split(' ').forEach((p,i)=>{const [a,b]=p.split(',').map(Number);if(i)ctx.lineTo(a,b);else ctx.moveTo(a,b);});ctx.closePath();ctx.clip();
+  const sx=img.naturalWidth/1672,sy=img.naturalHeight/941;
+  ctx.drawImage(img,x*sx,y*sy,w*sx,h*sy,0,0,w,h);
+  return {src:c.toDataURL('image/png'),w,h,mode:recipe[3]||'prop',scale:recipe[2]||1};
+ }
+ async function buildOriginalSprites(id,url){
+  const img=new Image();img.crossOrigin='anonymous';img.src=url;await img.decode();
+  if(!img.naturalWidth||!img.naturalHeight||Math.abs(img.naturalWidth/img.naturalHeight-1672/941)>.03)throw Error('unexpected concept dimensions');
+  const sprites={};for(const [key,recipe] of Object.entries(originalPropRecipes[id]||{}))sprites[key]=maskedOriginalProp(img,recipe);
+  const floor=originalFloorRecipes[id];if(floor){const [x,y,w,h]=floor;sprites.floor=maskedOriginalProp(img,[floor,'0,0 '+w+',0 '+w+','+h+' 0,'+h,1]);}
+  return sprites;
+ }
+ async function applyOriginalProps(id){
+  const url=designFiles.get(sceneAssets[id]),depth=interiorDepth,epoch=++originalSpriteEpoch;
+  if(!url||!depth||!originalPropRecipes[id])return;
+  const live=()=>dialog.open&&interiorTest&&scene===id&&interiorDepth===depth&&depth.isConnected&&epoch===originalSpriteEpoch;
+  try{
+   let entry=originalSpriteCache.get(id),sprites;
+   if(entry?.url===url)sprites=entry.sprites;else{
+    const key=id+'|'+url;let pending=originalSpritePending.get(key);
+    if(!pending){pending=buildOriginalSprites(id,url);originalSpritePending.set(key,pending);}
+    try{sprites=await pending;}finally{if(originalSpritePending.get(key)===pending)originalSpritePending.delete(key);}
+    if(!live())return;originalSpriteCache.delete(id);originalSpriteCache.set(id,{url,sprites});while(originalSpriteCache.size>2)originalSpriteCache.delete(originalSpriteCache.keys().next().value);
+   }
+   if(!live())return;
+   const objects=villageInteriorObjects[id],groups=[...depth.querySelectorAll('[data-map-object]')];
+   for(const g of groups){const kind=g.getAttribute('data-map-object'),foot=g.getAttribute('data-footprint'),o=objects.find(v=>v[0]===kind&&v.slice(1,5).join(',')===foot);if(!o)continue;
+    const art=sprites[kind+':'+o[6]]||sprites[kind];if(!art)continue;
+    if(g.getAttribute('data-original-prop')===url)continue;
+    const [,x,y,w,h]=o;let aw=w*art.scale,ah=aw*art.h/art.w;
+    if(art.mode==='upper'){
+     ah=Math.min(76,ah);aw=ah*art.w/art.h;
+     g.querySelector('[data-original-sprite]')?.remove();
+     s('image',{x:(w-aw)/2,y:-ah+10,width:aw,height:ah,href:art.src,'data-original-sprite':'1','pointer-events':'none'},g);
+    }else if(art.mode==='panel'){
+     // Keep the actual lesson board frame and replace the writing surface with original artwork.
+     g.querySelector('[data-original-sprite]')?.remove();
+     s('image',{x:5,y:5,width:w-10,height:h-10,href:art.src,preserveAspectRatio:'xMidYMid slice','data-original-sprite':'1','pointer-events':'none'},g);
+    }else{
+     const cap=Math.max(h+72,80);if(ah>cap){ah=cap;aw=ah*art.w/art.h;}
+     const layer=s('g',{'data-original-prop-layer':'1'},g);
+     s('ellipse',{cx:w/2,cy:h-1,rx:Math.min(w*.46,aw*.48),ry:5,fill:'#49342D22'},layer);
+     s('image',{x:(w-aw)/2,y:h-ah,width:aw,height:ah,href:art.src,'data-original-sprite':'1','pointer-events':'none'},layer);
+     // Preserve the object group/footprint and depth; replace only its visible drawing.
+     for(const child of [...g.children])if(child!==layer)child.remove();
+    }
+    g.setAttribute('data-original-prop',url);
+   }
+   if(sprites.floor){const pattern=interiorLayer.querySelector('[id="jp-floor-'+id+'"]');if(pattern&&!pattern.querySelector('[data-original-tile]')){
+    const tile=sprites.floor,tw=64,th=48;
+    s('image',{x:0,y:0,width:tw,height:th,href:tile.src,preserveAspectRatio:'none','data-original-tile':'1'},pattern);
+   }}
+  }catch{/* Existing playable objects remain available if source or sprite conversion fails. */}
+ }
+ dialog.addEventListener('close',()=>{originalSpriteEpoch++;originalSpriteCache.clear();originalSpritePending.clear();},{once:true});
  function drawInteriorTest(id){const cfg=villageInteriorTests[id];restoreInteriorMarker();interiorArtEpoch++;interiorLayer.replaceChildren();
   const palette={church:['#E8DFD3','#C3AD92','#F6F0E6'],class:['#F3E5C7','#B78D66','#FFF4D9'],game:['#DCD5F1','#9380C0','#F3EFFC'],shop:['#F3DFC5','#BA8B65','#FFF2D9'],garden:['#DCE9C6','#87A775','#F3F6DE'],pet:['#E4EBCF','#9AAE80','#F6F4E4'],room:['#EAD8DF','#B78CA5','#FAEEF2'],notice:['#E7E1D1','#AB9478','#F8F2E5']}[id];
   drawPlayableInterior(id,interiorLayer,palette);
+  void applyOriginalProps(id);
   for(const station of villageInteriorStations[id]||[]){const [name,sx,sy,glyph]=station;
    const g=s('g',{transform:'translate('+sx+' '+sy+')',role:'button',tabindex:0,'aria-label':name},interiorLayer);
    if(id==='church'||id==='class'){
@@ -1347,7 +1454,7 @@ function mountOriginalVillage(map,dialog,designFiles,avatarRole,barActions){
  if(['student','guardian','teacher','priest'].includes(avatarRole)&&['shop','room','pet'].includes(scene)){const walletPanel=node('section','','village-wallet-panel'),openedScene=scene;body.append(walletPanel);void renderVillageShop(walletPanel,()=>dialog.open&&user?.id===actor&&scene===openedScene&&walletPanel.isConnected,scene==='room',scene==='pet'?'pet':scene==='shop'?'shop':null);}
  if(scene==='game'){const history=node('section','','village-wallet-panel'),menu=node('section','','village-game-menu'),teaser=node('article','','village-game-teaser');menu.append(node('h3','미니게임 선택'));for(const [id,icon,name,desc] of [['ox','○ ×','성경 OX 퀴즈','5문제 · 문항당 20초'],['memory','✿ ★','기억력 게임','6쌍 · 90초'],['bible-puzzle','가 나','성경 퍼즐','5문제 · 문항당 10초']]){const tile=node('button','','village-game-tile');tile.type='button';const info=node('div');info.append(node('strong',name),node('small',desc));tile.append(node('span',icon,'village-game-icon'),info,node('span','플레이 ›','village-game-enter'));tile.onclick=()=>social.openGame(id);menu.append(tile);}teaser.append(node('strong','🔒 성가 리듬 게임'),node('span','준비 중'),node('p','다음 업데이트를 기대해 주세요!','hint'));menu.append(teaser);body.append(menu,actionButton('1:1 대결 목록',()=>social.openDuels(),true),history);void mountVillageHistory(history,()=>dialog.open&&user?.id===actor&&scene==='game'&&history.isConnected);}
  if(scene==='garden'){renderPrayerReader(body);body.append(node('p','나의 기도 지향은 개인 기록 기능 구현 전까지 보류합니다.','hint'));}
- else {body.append(node('p',spot[4]),node('p','시설 내부 이동 시험판 · 바닥과 가구는 독립 게임 오브젝트입니다. 기존 시안은 참고용입니다.','hint'));}
+ else {body.append(node('p',spot[4]),node('p','시설 내부 이동 시험판 · 원본 시안에서 분리한 개별 리소스와 충돌 오브젝트를 사용합니다. 아직 분리하지 못한 소품은 임시 그래픽입니다.','hint'));}
  facility.append(body);facility.hidden=false;head.querySelector('button')?.focus();}
  function paint(){if(scene==='plaza'||interiorTest){const aspect=svg.clientWidth&&svg.clientHeight?svg.clientWidth/svg.clientHeight:16/9;const view=villageCameraView(x,y,aspect,interiorTest?864:villageWorldH),viewText=view.join(' ');if(svg.getAttribute('viewBox')!==viewText)svg.setAttribute('viewBox',viewText);updatePortalEffects(view);}const avatarHidden=interiorTest||!avatarRole;if(avatarButton.hidden!==avatarHidden)avatarButton.hidden=avatarHidden;setVillageAttr(marker,'transform','translate('+x+' '+y+')');updateInteriorDepth();paintSprite();paintGuide();parkFit();if(interiorTest){const atExit=villageInteriorAtExit(scene,x,y);const exitPortal=interiorLayer.querySelector('[data-exit="1"]');if(exitPortal)setVillageAttr(exitPortal,'data-active',atExit?'1':'0');const station=villageInteriorStation(scene,x,y),status=scene+':'+(atExit?'exit':station?station[0]:'walk');if(readout.dataset.ready!==status){readout.dataset.ready=status;readout.textContent=atExit?'광장으로 이동 가능':station?station[0]+' 앞':'시설 안을 이동하세요';enter.textContent=atExit?'중앙 광장으로':station?(['npc','class-npc'].includes(station[4])?'이야기하기':station[0]+' 이용'):'상호작용';enter.disabled=!atExit&&!station;for(const g of interiorLayer.querySelectorAll('[data-station]'))setVillageAttr(g,'data-near',!atExit&&g.dataset.station===station?.[0]?'1':'0');}return;}const n=villageNear(x,y);if(n?.[0]!==nearby?.[0]||!readout.dataset.ready){for(const [id,g] of portals){const active=n?.[0]===id;g.setAttribute('data-active',active?'1':'0');}nearby=n;const usable=n&&n[0]!=='plaza';readout.textContent=usable?n[1]+' 앞':guideSpot?'목적지: '+guideSpot[1]:'시설 가까이 이동';enter.textContent=usable?n[1]+' 입장':'시설 입장';enter.disabled=!usable;readout.dataset.ready='1';}}
  function move(dx,dy,dt){if(!dialog.open||facility.classList.contains('village-church-overlay')||(scene!=='plaza'&&!interiorTest))return;const len=Math.hypot(dx,dy);if(len<.08){if(walking){walking=false;walkDistance=0;paintSprite();const v=svg.viewBox.baseVal;updatePortalEffects([v.x,v.y,v.width,v.height],true);}return;}const scale=Math.min(1,len)/len;dx*=scale;dy*=scale;face=Math.abs(dx)>Math.abs(dy)?(dx<0?'left':'right'):(dy<0?'up':'down');const oldX=x,oldY=y,walkable=interiorTest?(a,b)=>villageInteriorWalkable(scene,a,b):villageWalkable,travel=320*Math.max(0,Math.min(dt,.1)),steps=Math.max(1,Math.ceil(travel/8));for(let i=0;i<steps;i++){const nx=x+dx*travel/steps,ny=y+dy*travel/steps;if(walkable(nx,ny)){x=nx;y=ny;}else{if(walkable(nx,y))x=nx;if(walkable(x,ny))y=ny;}}const traveled=Math.hypot(x-oldX,y-oldY),wasWalking=walking;walking=traveled>.01;walkDistance=walking?walkDistance+traveled:0;if(walking||wasWalking)paint();else paintSprite();}
@@ -1360,7 +1467,7 @@ function mountOriginalVillage(map,dialog,designFiles,avatarRole,barActions){
  for(const name of ['pointerup','pointercancel','lostpointercapture'])joy.addEventListener(name,release);
  dialog.addEventListener('keydown',e=>{if(facility.classList.contains('village-church-overlay')||e.target?.closest?.('input,textarea,select,button,.village-social-panel'))return;if((scene==='plaza'||interiorTest)&&['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();keys.add(e.key);start();}});
  dialog.addEventListener('keyup',e=>keys.delete(e.key));dialog.addEventListener('focusout',e=>{if(!dialog.contains(e.relatedTarget))stop();});dialog.addEventListener('close',stop,{once:true});dialog.addEventListener('village-notice-open',stop);
- dialog.addEventListener('village-design-change',()=>{stop();const mapFile=designFiles.get('village-map.webp');if(mapFile&&source.getAttribute('data-url')!==mapFile)void loadVillageMapArt(mapFile);loadAvatar();void loadParkAtlas();void loadSeasonAtlas();void loadCostumeAtlas();assetMessage();if(interiorTest){terrain.setAttribute('display','none');if(scene==='church')renderPriestNpc();}else if(scene!=='plaza'&&scene!=='avatar-editor'&&!roomGuest){const current=villageDestinations.find(p=>p[0]===scene);if(current)openScene(current);}});
+ dialog.addEventListener('village-design-change',()=>{stop();const mapFile=designFiles.get('village-map.webp');if(mapFile&&source.getAttribute('data-url')!==mapFile)void loadVillageMapArt(mapFile);loadAvatar();void loadParkAtlas();void loadSeasonAtlas();void loadCostumeAtlas();assetMessage();if(interiorTest){terrain.setAttribute('display','none');void applyOriginalProps(scene);if(scene==='church')renderPriestNpc();}else if(scene!=='plaza'&&scene!=='avatar-editor'&&!roomGuest){const current=villageDestinations.find(p=>p[0]===scene);if(current)openScene(current);}});
  const avatarButton=actionButton('캐릭터 설정',()=>{if(scene!=='plaza'||!avatarRole||villageAvatarRole(villageMembership)!==avatarRole)return;closeGuide(true);plazaPosition=[x,y];stop();scene='avatar-editor';interiorTest=false;presenceTransition();svg.style.visibility='hidden';joy.hidden=true;controls.hidden=true;facility.classList.add('village-scene-panel');villageAppearanceEditor(facility,avatarRole,user.id,returnPlaza,loadAvatar);},true);avatarButton.hidden=!avatarRole;
  function renderPriestNpc(){const mode=villagePriestNpcMode(priestNpcState);if(priestNpcMarker){priestNpcMarker.setAttribute('visibility',scene==='church'&&interiorTest&&mode==='offline'?'visible':'hidden');const art=priestNpcMarker.querySelector('[data-priest-art]'),url=designFiles.get('village-avatar-priest.webp');if(art&&url&&art.dataset.url!==url){art.dataset.url=url;art.setAttribute('visibility','hidden');const test=new Image();test.src=url;test.decode().then(()=>{if(!art.isConnected||art.dataset.url!==url||test.naturalWidth!==576||![248,1240].includes(test.naturalHeight))return;const im=art.firstElementChild;im.setAttribute('height',String(test.naturalHeight));im.setAttribute('href',url);art.setAttribute('visibility','visible');}).catch(()=>{});}}if(priestNpcCard){const title=mode==='offline'?'† 미사 집전 NPC · 오프라인':mode==='online'?'신부님 접속 중 · NPC 숨김':'신부님 접속 상태 확인 중';const detail=mode==='offline'?'제대 NPC 표시 상태입니다. 실제 미사 기록과 무관하며 도트 집전 모션은 리소스 연결 전입니다.':mode==='online'?'오프라인용 NPC는 나타나지 않습니다.':'상태를 확인할 수 없으면 NPC를 숨깁니다.';priestNpcCard.replaceChildren(node('strong',title),node('p',detail,'hint'));if(mode==='offline'&&Object.keys(priestNpcState?.appearance||{}).length)priestNpcCard.append(node('small','마지막으로 저장한 신부님 외모 설정 확인 완료 · 도트 합성 연결 전'));}}
  async function pollPriestNpc(){if(priestPollBusy||!dialog.open||scene!=='church'||document.hidden||user?.id!==actor)return;const epoch=priestPollEpoch;priestPollBusy=true;try{const {data,error}=await client.rpc('jp_village_priest_status');if(epoch!==priestPollEpoch||!dialog.open||scene!=='church'||user?.id!==actor)return;if(error||typeof data?.online!=='boolean')throw Error('status');priestNpcState={online:data.online,appearance:data.appearance&&Object.keys(data.appearance).length?villageAppearanceNormalize('priest',data.appearance):{}};renderPriestNpc();}catch{if(epoch===priestPollEpoch&&dialog.open&&scene==='church'){priestNpcState=null;renderPriestNpc();}}finally{if(epoch===priestPollEpoch)priestPollBusy=false;}}
