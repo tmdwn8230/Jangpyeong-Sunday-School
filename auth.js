@@ -378,7 +378,7 @@ function villageNear(x,y){let best=null,dist=64;for(const spot of villageDestina
 /* v0.179: actual interior maps. Each object owns its ground footprint and drawing.
    Original concept illustrations are reference material only. */
 const villageInteriorObjects=Object.freeze({
- church:[['altar',590,355,356,98],['sanctuary',550,305,436,148,true],['credence',1000,330,78,52],['confessional',1270,320,125,115],['flowers',480,370,50,55],['flowers',1010,405,50,55],['lectern',1125,365,96,75],['organ',125,350,150,100],['font',120,690,64,65],['notice',135,485,100,52],['statue',365,325,90,75],['rail',1170,190,250,42,false],...Array.from({length:4},(_,i)=>[['pew',315,510+i*65,320,34],['pew',901,510+i*65,320,34]]).flat()],
+ church:[['sanctuary',340,305,788,190,true],['prep-door',350,295,88,44,true],['confessional',1100,295,88,44,true],['altar',630,365,276,102],['credence',486,385,45,54],['credence',540,385,45,54],['credence',590,385,40,54],['credence',908,385,38,54],['lectern',963,373,82,91],['commentary-lectern',1153,448,76,83],['organ',130,425,143,91],['font',120,680,66,65],['flowers',118,759,50,42],...Array.from({length:4},(_,i)=>[['pew',245,550+i*65,375,38],['pew',910,550+i*65,425,38]]).flat()],
  class:[['board',505,156,526,115,false,'class'],['teacherdesk',535,353,225,78],['saint',806,350,54,38,true,'class'],['shelf',145,320,178,92,true,'class'],['shelf',1210,320,178,92,true,'class'],['classdisplay',1010,330,140,66],['plant',140,465,55,45],['plant',1340,465,55,45],['rug',661,440,214,330,false],...Array.from({length:3},(_,i)=>[300,475,935,1110].flatMap(x=>[['desk',x,488+i*102,122,40,true,'class'],['chair',x+39,542+i*102,44,28]])).flat()],
  game:[['arcade',350,475,150,105,true,'ox'],['arcade',690,475,150,105,true,'memory'],['arcade',1030,475,150,105,true,'puzzle'],['desk',700,310,180,74],['saint',756,250,48,36,false,'game'],['plant',180,345,60,48],['plant',1300,345,60,48]],
  shop:[['shelf',180,325,106,100],['shelf',470,325,106,100],['shelf',850,325,106,100],['shelf',1140,325,106,100],['counter',650,505,236,90],['saint',744,455,48,36,false,'shop'],['rug',490,635,560,140,false]],
@@ -394,7 +394,7 @@ function villageInteriorWalkable(id,x,y){
  return !villageInteriorObjects[id].some(([kind,ox,oy,w,h,solid])=>solid!==false&&x>ox-p&&x<ox+w+p&&y>oy-p&&y<oy+h+p);
 }
 function villageInteriorAtExit(id,x,y){const cfg=villageInteriorTests[id];return !!cfg&&Math.hypot(x-cfg.exit[0],y-cfg.exit[1])<=65;}
-const villageInteriorStations=Object.freeze({church:[['기도하기',768,654,'†','church-prayer'],['성수대',210,740,'♢','church-water-prayer'],['미사 안내',270,530,'i','church-info'],['독서대',1173,467,'▤','church-reading']],class:[['성 토마스 아퀴나스',833,418,'…','class-npc'],['우리 반 말씀',1080,420,'▤','class-pages'],['교리 복습',768,469,'✎','class-review']],game:[['성 카를로 아쿠티스',790,410,'…','npc'],['성경 OX',425,625,'OX','ox'],['기억력 게임',765,625,'★','memory'],['성경 퍼즐',1105,625,'가','bible-puzzle']],shop:[['성 니콜라오',768,620,'…','npc'],['달란트 상점',768,770,'T']],garden:[['성녀 소화 데레사',380,685,'…','npc'],['기도문',760,745,'✿']],pet:[['아시시의 성 프란치스코',768,710,'…','npc'],['펫 입양',390,735,'♡']],room:[['가구와 펫 배치',768,665,'⌂'],['옷장',835,450,'','room-avatar']],notice:[['공지사항',768,550,'!']]});
+const villageInteriorStations=Object.freeze({church:[['기도하기',768,654,'†','church-prayer'],['성수대',220,740,'♢','church-water-prayer'],['미사 안내',220,540,'i','church-info'],['독서대',1004,520,'▤','church-reading']],class:[['성 토마스 아퀴나스',833,418,'…','class-npc'],['우리 반 말씀',1080,420,'▤','class-pages'],['교리 복습',768,469,'✎','class-review']],game:[['성 카를로 아쿠티스',790,410,'…','npc'],['성경 OX',425,625,'OX','ox'],['기억력 게임',765,625,'★','memory'],['성경 퍼즐',1105,625,'가','bible-puzzle']],shop:[['성 니콜라오',768,620,'…','npc'],['달란트 상점',768,770,'T']],garden:[['성녀 소화 데레사',380,685,'…','npc'],['기도문',760,745,'✿']],pet:[['아시시의 성 프란치스코',768,710,'…','npc'],['펫 입양',390,735,'♡']],room:[['가구와 펫 배치',768,665,'⌂'],['옷장',835,450,'','room-avatar']],notice:[['공지사항',768,550,'!']]});
 function villageInteriorStation(id,x,y){let best=78,found=null;for(const p of villageInteriorStations[id]||[]){const d=Math.hypot(x-p[1],y-p[2]);if(d<=best){best=d;found=p;}}return found;}
 
 /* v0.97: role-based outfit policy and local appearance preferences.
@@ -500,7 +500,7 @@ function canReadVillageReports(){return villageMembership?.role==='teacher'&&['A
 function stopVillageReportNotifications(){villageReportEpoch++;clearInterval(villageReportTimer);villageReportTimer=0;villageReportActor=null;villageReportBusy=false;document.removeEventListener('visibilitychange',pollVillageReportCount);const b=el('opsVillageReports');if(b){b.hidden=true;b.textContent='학생 신고함';}}
 async function pollVillageReportCount(){const actor=villageReportActor,epoch=villageReportEpoch;if(!actor||user?.id!==actor||!canReadVillageReports()||document.hidden||villageReportBusy)return;villageReportBusy=true;try{const {data,error}=await client.rpc('jp_village_student_report',{p_action:'count'});if(epoch!==villageReportEpoch||user?.id!==actor||!canReadVillageReports())return;if(error||!Number.isFinite(Number(data?.unread)))throw Error('count');const b=el('opsVillageReports'),count=Math.max(0,Number(data.unread));if(b){b.hidden=false;b.textContent=count?'🔔 학생 신고함 · 미확인 '+count+'건':'학생 신고함';b.classList.toggle('report-unread',count>0);}}catch{if(epoch===villageReportEpoch){const b=el('opsVillageReports');if(b){b.hidden=false;b.textContent='학생 신고함 · 연결 확인';b.classList.remove('report-unread');}}}finally{if(epoch===villageReportEpoch)villageReportBusy=false;}}
 function startVillageReportNotifications(actor){stopVillageReportNotifications();if(!canReadVillageReports())return;villageReportActor=actor;const b=el('opsVillageReports');if(b)b.hidden=false;document.addEventListener('visibilitychange',pollVillageReportCount);villageReportTimer=setInterval(pollVillageReportCount,10000);void pollVillageReportCount();}
-async function renderVillageStudentReports(seq){const root=el('opsContent'),actor=user?.id;const live=()=>!!actor&&user?.id===actor&&adminAllowed&&canReadVillageReports()&&opsTab==='student-reports'&&opsSeq===seq;root.replaceChildren();opsMessage('');const head=node('div','','actions'),refresh=actionButton('새로고침',()=>renderVillageStudentReports(seq),true);head.append(refresh);root.append(head,node('p','우리 반 학생에 대한 신고만 표시됩니다. 신고는 사실 확정이 아니므로 내용을 확인한 뒤 학생에게 직접 지도해 주세요.','hint'));const list=node('div','','village-report-inbox');root.append(list);list.append(node('p','신고 확인 중…','hint'));try{const {data,error}=await client.rpc('jp_village_student_report',{p_action:'list'});if(!live())return;if(error||!Array.isArray(data?.reports))throw Error('list');list.replaceChildren(node('p','미확인 '+Number(data.unread||0)+'건','hint'));const scenes={plaza:'중앙 광장',church:'성전',class:'교리실',game:'미니게임 센터',shop:'달란트 상점',garden:'기도 정원',pet:'펫 입양소',room:'개인 방',notice:'게시판',other:'기타'};for(const item of data.reports){const card=node('article','','member-entry village-report-card');card.append(node('h3',item.student+(item.baptism?' ('+item.baptism+')':'')),node('p',(item.reviewed_at?'확인 완료':'미확인')+' · '+new Date(item.created_at).toLocaleString('ko-KR',{timeZone:'Asia/Seoul'})+' · '+(scenes[item.scene]||'마을'),'hint'),node('p',item.reason,'village-report-reason'));if(!item.reviewed_at){const mark=actionButton('확인 완료',async()=>{if(!live()||mark.disabled)return;mark.disabled=true;try{const {error}=await client.rpc('jp_village_student_report',{p_action:'review',p_id:item.id});if(error)throw error;if(live()){void pollVillageReportCount();await renderVillageStudentReports(seq);}}catch{if(live())opsMessage('확인 처리 실패 · 다시 시도해 주세요.',true);}finally{mark.disabled=false;}},true);card.append(mark);}if(Array.isArray(item.evidence)&&item.evidence.length){const evidence=node('details','','village-report-evidence'),summary=node('summary',(item.source_kind==='whisper'?'귓속말':'마을 채팅')+' 증거 기록 · '+item.evidence.length+'개'),records=node('div');evidence.append(summary,node('p','신고된 메시지 및 접수 당시 서버에 남아 있던 앞뒤 대화 일부입니다. 다른 참여자의 내용과 신원은 공개하지 않습니다.','hint'),records);for(const msg of item.evidence){const row=node('div','','village-evidence-row'+(msg.reported?' village-evidence-reported':''));row.append(node('strong',(msg.reported?'신고된 메시지 · ':'')+(msg.author||'참여자')),node('small',new Date(msg.time).toLocaleString('ko-KR',{timeZone:'Asia/Seoul'})),node('p',msg.body||'','village-report-reason'));records.append(row);}card.append(evidence);}mountVillageSanctionEditor(card,item,live);list.append(card);}if(!data.reports.length)list.append(node('p','접수된 신고가 없습니다.','hint'));}catch{if(live())list.replaceChildren(node('p','신고함을 불러올 수 없습니다.','hint'));}}
+async function renderVillageStudentReports(seq){const root=el('opsContent'),actor=user?.id;const live=()=>!!actor&&user?.id===actor&&adminAllowed&&canReadVillageReports()&&opsTab==='student-reports'&&opsSeq===seq;root.replaceChildren();opsMessage('');const head=node('div','','actions'),refresh=actionButton('새로고침',()=>renderVillageStudentReports(seq),true);head.append(refresh);root.append(head,node('p','우리 반 학생에 대한 신고만 표시됩니다. 신고는 사실 확정이 아니므로 내용을 확인한 뒤 학생에게 직접 지도해 주세요.','hint'));const list=node('div','','village-report-inbox');root.append(list);list.append(node('p','신고 확인 중…','hint'));try{const {data,error}=await client.rpc('jp_village_student_report',{p_action:'list'});if(!live())return;if(error||!Array.isArray(data?.reports))throw Error('list');list.replaceChildren(node('p','미확인 '+Number(data.unread||0)+'건','hint'));const scenes={plaza:'중앙 광장',church:'성당',class:'교리실',game:'미니게임 센터',shop:'달란트 상점',garden:'기도 정원',pet:'펫 입양소',room:'개인 방',notice:'게시판',other:'기타'};for(const item of data.reports){const card=node('article','','member-entry village-report-card');card.append(node('h3',item.student+(item.baptism?' ('+item.baptism+')':'')),node('p',(item.reviewed_at?'확인 완료':'미확인')+' · '+new Date(item.created_at).toLocaleString('ko-KR',{timeZone:'Asia/Seoul'})+' · '+(scenes[item.scene]||'마을'),'hint'),node('p',item.reason,'village-report-reason'));if(!item.reviewed_at){const mark=actionButton('확인 완료',async()=>{if(!live()||mark.disabled)return;mark.disabled=true;try{const {error}=await client.rpc('jp_village_student_report',{p_action:'review',p_id:item.id});if(error)throw error;if(live()){void pollVillageReportCount();await renderVillageStudentReports(seq);}}catch{if(live())opsMessage('확인 처리 실패 · 다시 시도해 주세요.',true);}finally{mark.disabled=false;}},true);card.append(mark);}if(Array.isArray(item.evidence)&&item.evidence.length){const evidence=node('details','','village-report-evidence'),summary=node('summary',(item.source_kind==='whisper'?'귓속말':'마을 채팅')+' 증거 기록 · '+item.evidence.length+'개'),records=node('div');evidence.append(summary,node('p','신고된 메시지 및 접수 당시 서버에 남아 있던 앞뒤 대화 일부입니다. 다른 참여자의 내용과 신원은 공개하지 않습니다.','hint'),records);for(const msg of item.evidence){const row=node('div','','village-evidence-row'+(msg.reported?' village-evidence-reported':''));row.append(node('strong',(msg.reported?'신고된 메시지 · ':'')+(msg.author||'참여자')),node('small',new Date(msg.time).toLocaleString('ko-KR',{timeZone:'Asia/Seoul'})),node('p',msg.body||'','village-report-reason'));records.append(row);}card.append(evidence);}mountVillageSanctionEditor(card,item,live);list.append(card);}if(!data.reports.length)list.append(node('p','접수된 신고가 없습니다.','hint'));}catch{if(live())list.replaceChildren(node('p','신고함을 불러올 수 없습니다.','hint'));}}
 /* v0.125: local practice games. Never submit simulated outcomes to the duel or wallet server. */
 const villagePracticeBible={
  ox:[
@@ -540,7 +540,7 @@ async function shareVillageInvite(){const url='https://tmdwn8230.github.io/Jangp
 function mountVillageInteractions(map,dialog,actor,session,live,stopMovement,onOpen,roomCall,onVisit,onDuelUpdate){
  let mode='contacts',selected=null,thread=null,contactData=null,busy=false,closed=false,rev=0,timer=0,signature='',notice='',duels=[],duelBusy=false,reportEligibility=null,reportCheckBusy=false,reportTarget=null,reportDraft='',reportSending=false,oxData=null,oxBusy=false,oxTimer=0,memoryData=null,memoryBusy=false,memoryPending=null,oxPending=null,duelPending=null,puzzleData=null,puzzleBusy=false,puzzlePending=null,puzzleRound=0,puzzlePicks=[],rhythmData=null,rhythmClock=0,rhythmPollBusy=false,rhythmActionBusy=false,rhythmSent=new Set(),practiceRoot=null;
  const games={'bible-puzzle':'성경 퍼즐','memory':'기억력 게임','ox':'성경 OX 퀴즈','rhythm':'성가 리듬 게임'};
- const labels={plaza:'중앙 광장',church:'성전',class:'교리실',game:'미니게임 센터',shop:'달란트 상점',garden:'기도 정원',pet:'펫 입양소',room:'개인 방',notice:'게시판',other:'캐릭터 설정'};
+ const labels={plaza:'중앙 광장',church:'성당',class:'교리실',game:'미니게임 센터',shop:'달란트 상점',garden:'기도 정원',pet:'펫 입양소',room:'개인 방',notice:'게시판',other:'캐릭터 설정'};
  const panel=node('section','','village-social-panel village-interaction-panel');panel.hidden=true;panel.setAttribute('aria-label','캐릭터 상호작용');
  const head=node('div','','village-social-head'),title=node('strong','친구와 상호작용'),closeBtn=actionButton('닫기',()=>{closeWhisperComposer(false,true);panel.hidden=true;rev++;clearInterval(oxTimer);oxTimer=0;},true);head.append(title,closeBtn);
  const nav=node('div','','village-social-tools'),contactsBtn=actionButton('친구',()=>open('contacts'),true),inboxBtn=actionButton('귓속말',()=>open('inbox'),true),privacyBtn=actionButton('방 설정',()=>open('privacy'),true),modBtn=actionButton('신고 관리',()=>open('moderate'),true);const duelBtn=actionButton('1:1 대결',()=>open('duels'),true);nav.append(contactsBtn,inboxBtn,duelBtn,privacyBtn,modBtn);
@@ -610,7 +610,7 @@ function mountVillageInteractions(map,dialog,actor,session,live,stopMovement,onO
  return {open,close:()=>{closeWhisperComposer(false,true);panel.hidden=true;rev++;clearInterval(oxTimer);oxTimer=0;},refresh};
 }
 function mountVillageSocial(map,dialog,barActions,actor,getScene,stopMovement,onVisit){
- const allowedScenes=['plaza','church','class','game','shop','garden','pet','room','notice','other'],labels={plaza:'중앙 광장',church:'성전',class:'교리실',game:'미니게임 센터',shop:'달란트 상점',garden:'기도 정원',pet:'펫 입양소',room:'개인 방',notice:'게시판',other:'캐릭터 설정'};
+ const allowedScenes=['plaza','church','class','game','shop','garden','pet','room','notice','other'],labels={plaza:'중앙 광장',church:'성당',class:'교리실',game:'미니게임 센터',shop:'달란트 상점',garden:'기도 정원',pet:'펫 입양소',room:'개인 방',notice:'게시판',other:'캐릭터 설정'};
  const session=crypto.randomUUID(),key='jp-village-join-notice:'+actor;
  let notices=true;try{notices=localStorage.getItem(key)!=='off';}catch{}
  let closed=false,busy=false,joined=false,pending=null,epoch=0,mode='chat',scope='all',lastData=null,timer=0,chatCollapsed=false,chatToolsOpen=false,chatSignature='',previousScene='plaza',plazaChatCollapsed=false,chatSessionStart=null;
@@ -866,7 +866,7 @@ function mountOriginalVillage(map,dialog,designFiles,avatarRole,barActions){
    s('path',{d:'M0 '+(-r*2)+'L'+r+' 0L0 '+(r*2)+'L'+(-r)+' 0Z',fill:i%2?'#FFF9E6':'#FFE097',stroke:'#D9AD59','stroke-width':.6},q);
   }
   const arrow=s('g',{class:'village-portal-arrow'},art);s('path',{d:'M-6 -63L0 -56L6 -63',fill:'none',stroke:'#FFFAE8','stroke-width':5,'stroke-linejoin':'round','stroke-linecap':'round'},arrow);s('path',{d:'M-6 -63L0 -56L6 -63',fill:'none',stroke:'#BA8D46','stroke-width':2.5,'stroke-linejoin':'round','stroke-linecap':'round'},arrow);
-  const prompt=s('g',{class:'village-portal-enter-prompt',transform:'translate(0 -100)'},g);s('rect',{x:-65,y:-23,width:130,height:46,rx:12,fill:'#7864A3',stroke:'#FFF7E5','stroke-width':3,'pointer-events':'all'},prompt);const promptText=s('text',{x:0,y:8,'text-anchor':'middle','font-size':25,'font-weight':700,fill:'#FFFFFF','pointer-events':'none'},prompt);promptText.textContent=exit?'나가기':'들어가기';
+  const prompt=s('g',{class:'village-portal-enter-prompt',transform:'translate(0 -100)'},g);s('rect',{x:-65,y:-23,width:130,height:46,rx:12,fill:'#7864A3',stroke:'#FFF7E5','stroke-width':3,'pointer-events':'all'},prompt);const promptText=s('text',{x:0,y:8,'text-anchor':'middle','font-size':25,'font-weight':700,fill:'#FFFFFF','pointer-events':'none'},prompt);promptText.textContent=exit?'광장으로':'들어가기';
    g.addEventListener('click',activate);g.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();e.stopPropagation();activate();}});
   return g;
  }
@@ -1043,32 +1043,51 @@ function mountOriginalVillage(map,dialog,designFiles,avatarRole,barActions){
   const cross=(g,x,y,n=1,c='#9D694A')=>{rect(g,x-5*n,y,10*n,46*n,c);rect(g,x-18*n,y+13*n,36*n,10*n,c);};
   function windowAt(g,x,y,w=112,h=125){rect(g,x-5,y-5,w+10,h+10,trim);rect(g,x,y,w,h,'#D4EAF0');for(const [a,b,c] of [[0,0,'#E9C08B'],[.5,0,'#91BACD'],[0,.5,'#9FC5C4'],[.5,.5,'#D4B4D7']])rect(g,x+a*w+5,y+b*h+5,w/2-10,h/2-10,c);rect(g,x+w/2-3,y,6,h,trim);rect(g,x,y+h/2-3,w,6,trim);rect(g,x-8,y+h,w+16,9,trim);}
   if(church){
-   // Modular wall architecture: a warm nave, leaded stained glass and a raised sanctuary.
-   rect(root,110,95,1316,185,'#EBC4AD');
-   rect(root,110,96,1316,9,'#F4D8BF');rect(root,110,268,1316,12,'#AD7D68');
-   for(const x of [120,310,500,1016,1206,1400]){rect(root,x,105,19,166,'#C9967E');rect(root,x+3,105,7,166,'#F7DBBD');rect(root,x-4,105,27,11,'#B88470');rect(root,x-4,260,27,11,'#B88470');}
-   const glass=['#E3AF76','#DA9D9D','#87B1BE','#9FAECF','#BB91B1','#ACBF91'];
-   for(const [i,x] of [167,357,1083,1273].entries()){
-    const g=s('g',{transform:'translate('+x+' 111)','data-architecture':'stained-glass'},root),w=86,h=139;
-    const outline='0,139 0,35 9,18 24,5 43,0 62,5 77,18 86,35 86,139';
-    poly(g,outline,'#986C5A');poly(g,'7,132 7,39 15,23 29,12 43,7 57,12 71,23 79,39 79,132','#4C5865');
-    for(let row=0;row<5;row++)for(let col=0;col<3;col++){const xx=9+col*23,yy=40+row*18;rect(g,xx,yy,21,16,glass[(row*3+col+i)%glass.length]);rect(g,xx+2,yy+2,17,3,'#FFFFFF50');}
-    poly(g,'12,34 27,17 42,10 42,37',glass[(i+2)%6]);poly(g,'44,10 60,17 74,34 44,37',glass[(i+4)%6]);
-    poly(g,'43,45 55,68 43,91 31,68','#F5D897');rect(g,40,54,6,25,'#9B7150');rect(g,35,61,16,5,'#9B7150');
-    rect(g,40,93,6,38,'#6C6970');rect(g,-5,h,w+10,9,'#B5826A');
-    poly(root,(x+9)+',300 '+(x+w-7)+',300 '+(x+w+112)+',449 '+(x+28)+',449','#EBCB9540');
+
+   // v0.184: separate architecture and furniture, following the approved church reference.
+   const architecture=(name)=>s('g',{'data-architecture':name,'pointer-events':'none'},root);
+   const walls=architecture('brick-walls');
+   rect(walls,0,0,1536,497,'#E7B8A0');rect(walls,0,0,1536,497,'url(#'+wallId+')');
+   poly(walls,'0,0 337,92 337,398 0,570','#F1CBB6');poly(walls,'1536,0 1199,92 1199,398 1536,570','#E9BDA8');
+   for(let yy=110;yy<420;yy+=16)rect(walls,337,yy,862,1,'#B9887360');
+   for(let yy=112;yy<400;yy+=16)for(let xx=342+(yy%32?0:27);xx<1195;xx+=54)rect(walls,xx,yy,1,15,'#BB8C7450');
+   const ceiling=architecture('wooden-ceiling');
+   poly(ceiling,'0,0 1536,0 1199,96 337,96','#F5D4B4');
+   for(let i=0;i<11;i++){const x=50+i*145,ex=347+i*84;poly(ceiling,x+',0 '+(x+40)+',0 '+(ex+17)+',105 '+ex+',105','#805039');poly(ceiling,(x+4)+',0 '+(x+18)+',0 '+(ex+6)+',100 '+ex+',100','#BC8251');}
+   const floorGroup=architecture('polished-tile-floor');
+   poly(floorGroup,'0,570 337,398 1199,398 1536,570 1536,864 0,864','url(#'+floorId+')');
+   for(let yy=514;yy<864;yy+=42){rect(floorGroup,0,yy,1536,2,'#BA8D6A70');}
+   for(const [i,x] of [28,119,210,1265,1356,1447].entries()){
+    const g=architecture('stained-glass-'+i),y=i<3?305-i*33:239+(i-3)*33;
+    rect(g,x-5,y-5,63,165,'#B07859');rect(g,x,y,53,153,'#E8B477');
+    for(let row=0;row<6;row++){rect(g,x+4,y+row*24+4,21,21,row%2?'#B9D5DA':'#F3D792');rect(g,x+28,y+row*24+4,21,21,row%2?'#E9A5A5':'#9EC3D4');}
+    for(let row=0;row<4;row++){const cy=y+23+row*35;poly(g,(x+26)+','+(cy-15)+' '+(x+37)+','+cy+' '+(x+26)+','+(cy+15)+' '+(x+15)+','+cy,'#FFF0A6');}
+    rect(g,x+25,y,3,153,'#9B6B54');rect(g,x-7,y+153,67,7,'#E1AE88');
    }
-   const apse=s('g',{'data-architecture':'sanctuary-wall'},root);
-   poly(apse,'608,280 608,159 632,122 680,101 856,101 904,122 928,159 928,280','#B88463');
-   poly(apse,'622,270 622,162 644,134 684,114 852,114 892,134 914,162 914,270','#EBD2AA');
-   rect(apse,638,159,260,111,'#D9B98F');rect(apse,645,166,246,104,'#F3DFB5');
-   cross(apse,768,118,2.6,'#83523B');rect(apse,764,142,8,78,'#F6D2A6');rect(apse,729,150,78,5,'#B18154');
-   rect(apse,744,235,48,37,'#A67648');rect(apse,749,239,38,30,'#E7BC60');rect(apse,754,244,28,20,'#F6D991');cross(apse,768,247,.33,'#A87B43');
-   rect(root,550,305,436,137,'#E4BC90');rect(root,558,308,420,116,'#F1D3AA');rect(root,550,425,436,17,'#BD926E');rect(root,540,442,456,11,'#F0D1AB');rect(root,540,450,456,5,'#A77D60');
-   // Floor-level runner with woven edging; no invisible collision on the aisle.
-   rect(root,659,464,218,354,'#AD786C');rect(root,669,468,198,346,'#C08F80');rect(root,681,472,174,338,'#CDA394');
-   for(let yy=486;yy<810;yy+=30){rect(root,674,yy,6,12,'#E8C0A0');rect(root,856,yy,6,12,'#E8C0A0');rect(root,679,yy+5,3,3,'#F4D8B8');rect(root,853,yy+5,3,3,'#F4D8B8');}
-   for(let i=0;i<7;i++){const x=118+i*65;const y=286;for(const xx of [x,1418-(x-118)-26]){rect(root,xx,y-30,26,29,'#9C7258');rect(root,xx+3,y-27,20,23,'#E3C6A5');cross(root,xx+13,y-23,.34,'#9C7258');}}
+   const shrine=architecture('golden-sanctuary-wall');
+   rect(shrine,690,78,156,267,'#A97845');rect(shrine,696,84,144,259,'#F4C969');rect(shrine,703,90,130,251,'#FFDE88');rect(shrine,710,97,116,238,'#F5D790');
+   const crucifix=architecture('crucifix');
+   rect(crucifix,756,110,24,147,'#75442C');rect(crucifix,718,137,100,18,'#75442C');rect(crucifix,759,111,17,143,'#9D653D');rect(crucifix,720,139,95,10,'#B98550');
+   rect(crucifix,757,119,22,10,'#FBE1BB');text(crucifix,768,127,'INRI',7,'#7C5439');
+   s('ellipse',{cx:768,cy:153,rx:10,ry:12,fill:'#DCAD8C'},crucifix);
+   poly(crucifix,'759,163 744,155 727,150 722,154 748,169 759,178 756,199 768,211 779,198 776,178 790,166 813,154 809,150 789,156 777,163','#F3D1AB');
+   poly(crucifix,'756,194 780,195 777,208 769,214 755,206','#FFF4D9');
+   poly(crucifix,'761,209 769,209 773,228 768,240 764,236 766,226','#E8BD97');
+   const tabernacle=architecture('tabernacle');
+   rect(tabernacle,741,281,54,48,'#85522F');rect(tabernacle,745,284,46,41,'#DEA847');rect(tabernacle,750,288,36,33,'#FFDA7A');s('circle',{cx:768,cy:304,r:10,fill:'#DFA83F',stroke:'#FFF2B4','stroke-width':2},tabernacle);cross(tabernacle,768,297,.27,'#9D642C');
+   for(const [side,x] of [['left',447],['right',850]]){const frieze=architecture('saint-frieze-'+side);rect(frieze,x,198,239,76,'#664635');rect(frieze,x+5,203,229,64,'#886447');
+    for(let n=0;n<11;n++){const xx=x+12+n*20,yy=215+(n%3)*4;s('circle',{cx:xx+7,cy:yy,r:8,fill:'#F0CC7E'},frieze);s('circle',{cx:xx+7,cy:yy+2,r:5,fill:'#E2B58B'},frieze);poly(frieze,xx+','+(yy+9)+' '+(xx+14)+','+(yy+9)+' '+(xx+18)+',264 '+(xx-3)+',264',n%2?'#BB8B54':'#D5A86A');}}
+   const platform=architecture('sanctuary-steps');
+   poly(platform,'352,305 1116,305 1170,465 296,465','#D6AA8C');poly(platform,'296,465 1170,465 1147,477 319,477','#725346');poly(platform,'319,477 1147,477 1160,487 306,487','#B59276');poly(platform,'306,487 1160,487 1167,497 299,497','#654B43');
+   for(const [i,x] of [380,468,1068,1156].entries()){const lamp=architecture('pendant-lamp-'+i),y=i===0||i===3?76:137;rect(lamp,x-2,0,4,y,'#795E47');rect(lamp,x-19,y,38,69,'#94602F');rect(lamp,x-15,y+5,30,58,'#FFDA85');rect(lamp,x-9,y+8,9,50,'#FFF0BF');rect(lamp,x+7,y+8,3,50,'#CE9352');rect(lamp,x-22,y+64,44,6,'#9D6536');}
+   const loft=architecture('choir-loft');
+   poly(loft,'1160,190 1536,105 1536,263 1160,285','#AC754A');poly(loft,'1160,206 1536,126 1536,246 1160,267','#D6A477');
+   for(let i=0;i<9;i++){const xx=1170+i*42,yy=201-i*9;rect(loft,xx,yy,7,70,'#784D34');rect(loft,xx+2,yy,3,65,'#E1AE70');}
+   poly(loft,'1154,199 1536,111 1536,122 1154,212','#855333');poly(loft,'1154,254 1536,168 1536,177 1154,265','#98633D');text(loft,1347,253,'성가대석 (2층)',21,'#FFF3DE');
+   const stations=architecture('fourteen-stations-of-the-cross');
+   for(let i=0;i<7;i++)for(const right of [false,true]){const xx=right?1210+i*43:32+i*43,yy=right?285-i*6:196+i*10,n=right?i+1:8+i;
+    rect(stations,xx,yy,34,68,'#78533C');rect(stations,xx+4,yy+5,26,45,'#DBAA70');rect(stations,xx+7,yy+8,20,39,'#EFC591');cross(stations,xx+17,yy+13,.43,'#A36D45');rect(stations,xx,yy+48,34,20,'#795039');text(stations,xx+17,yy+63,n+'처',13,'#FFF5DE');}
+
   }
   else if(id==='class'){
    rect(root,110,95,1316,185,'#E9D9C1');rect(root,110,95,1316,8,'#FAEEDB');
@@ -1103,7 +1122,7 @@ function mountOriginalVillage(map,dialog,designFiles,avatarRole,barActions){
     for(let i=0;i<9;i++)rect(g,24+i*(w-48)/9,20,7,4,'#D7B986');
     for(const a of [24,57,w-65,w-32]){rect(g,a-3,-19,15,4,'#C1964D');rect(g,a,-40,9,21,'#FFEFCC');rect(g,a+1,-39,2,19,'#DBBF91');rect(g,a+3,-46,3,6,'#F5BA57');rect(g,a+4,-44,2,3,'#FFF2B4');}
     rect(g,w/2-17,-23,34,8,'#B88743');rect(g,w/2-12,-25,24,8,'#E7C479');
-   }else if(kind==='lectern'){
+   }else if(kind==='lectern'||kind==='commentary-lectern'){
     wood(g,w,h,'#B9875D','#79513E');rect(g,8,15,w-16,h-24,'#A97954');rect(g,14,21,w-28,h-37,'#C39769');cross(g,w/2,24,.7,'#E7C18A');
     poly(g,'-6,-9 10,-24 '+(w-10)+',-24 '+(w+6)+',-9 '+(w+2)+',7 -2,7','#7E5541');
     rect(g,7,-18,w-14,12,'#D8AB7F');rect(g,23,-19,w-46,13,'#FFF2D8');rect(g,w/2,-18,2,11,'#AC9274');for(let i=0;i<3;i++){rect(g,25,-16+i*3,16,1,'#9B8B74');rect(g,w/2+4,-16+i*3,16,1,'#9B8B74');}
@@ -1118,7 +1137,7 @@ function mountOriginalVillage(map,dialog,designFiles,avatarRole,barActions){
     rect(g,3,h-10,w-6,10,'#AF957C');rect(g,9,h-17,w-18,13,'#D7C0A5');rect(g,18,12,w-36,h-25,'#EDE4D2');poly(g,'17,44 25,-20 '+(w-25)+',-20 '+(w-17)+',44','#9EB6CC');poly(g,'30,44 35,-17 '+(w-35)+',-17 '+(w-30)+',44','#EAE3D8');
     s('circle',{cx:w/2,cy:-28,r:18,fill:'#E6C87D'},g);s('circle',{cx:w/2,cy:-26,r:12,fill:'#EED1B4'},g);rect(g,w/2-10,-34,20,5,'#E7E0D3');rect(g,w/2-8,-27,3,3,'#856C64');rect(g,w/2+5,-27,3,3,'#856C64');rect(g,w/2-5,3,10,14,'#EFD2B5');
    }else if(kind==='credence'){wood(g,w,h,'#B78D67');rect(g,8,6,w-16,12,'#F8EFE0');rect(g,16,-7,12,15,'#D4AB60');rect(g,43,-5,16,13,'#C1D6D8');}
-   else if(kind==='confessional'){rect(g,0,-20,w,h+20,'#79523F');rect(g,5,-15,w-10,9,'#B78861');for(let a=6;a<w-10;a+=w/3){rect(g,a,0,w/3-7,h-10,'#A97550');rect(g,a+4,7,w/3-15,h-24,'#BD9067');rect(g,a+4,7,w/3-15,34,'#8B644D');for(let k=7;k<31;k+=6)rect(g,a+k,10,2,28,'#C4A17B');}cross(g,w/2,-13,.48,'#F0D2A4');}
+   else if(kind==='confessional'||kind==='prep-door'){rect(g,-5,-99,w+10,h+99,'#9B6645');rect(g,0,-94,w,h+94,'#B58054');rect(g,6,-88,w-12,h+82,'#9A603D');rect(g,11,-82,w-22,h+70,'#B37A4D');rect(g,14,-79,w-28,h+64,'#B98254');rect(g,w-19,-24,4,14,'#F6C67B');rect(g,w-23,-21,12,5,'#DEB473');rect(g,-10,-131,w+20,28,'#765143',{rx:6,stroke:'#FFF0D7','stroke-width':2});text(g,w/2,-111,kind==='prep-door'?'제대 준비실':'고해실',17,'#FFF5E8');}
    else if(kind==='flowers'){rect(g,12,25,w-24,h-25,'#B58D6F');rect(g,9,23,w-18,7,'#D2AE8C');for(const [a,b,c] of [[12,2,'#F2D8A6'],[30,-6,'#F2E2CB'],[23,9,'#DCA3AF'],[8,-9,'#F5E5C7'],[36,9,'#E8BE93']]){rect(g,a+4,b+6,3,28,'#74915F');rect(g,a,b,12,10,c);rect(g,a+4,b+3,4,4,'#D6AD62');}}
    else if(kind==='rail'){rect(g,0,0,w,h,'#C28E68');rect(g,0,0,w,7,'#F0C69E');for(let a=12;a<w;a+=25)rect(g,a,-20,6,25,'#8F654E');}
    else if(kind==='board'){
@@ -1281,11 +1300,11 @@ function mountOriginalVillage(map,dialog,designFiles,avatarRole,barActions){
    if(station[4]==='room-avatar'){s('rect',{x:-75,y:-175,width:150,height:164,fill:'transparent','pointer-events':'all'},g);}else{s('rect',{x:-46,y:-70,width:92,height:57,rx:8,fill:palette[1],stroke:'#FFF8ED','stroke-width':4},g);
    const icon=s('text',{x:0,y:-31,'text-anchor':'middle','font-size':33,fill:'#FFF','font-weight':700,'pointer-events':'none'},g);icon.textContent=glyph;
    const text=s('text',{x:0,y:-82,'text-anchor':'middle','font-size':25,fill:'#49385F','font-weight':700,stroke:palette[2],'stroke-width':5,'paint-order':'stroke','pointer-events':'none'},g);text.textContent=name;}}
-   g.setAttribute('data-station',name);g.setAttribute('data-near','0');const prompt=s('g',{class:'village-station-use-prompt',transform:'translate(0 '+(station[4]==='room-avatar'?-175:-112)+')'},g);s('rect',{x:-65,y:-23,width:130,height:46,rx:12,fill:'#7864A3',stroke:'#FFF7E5','stroke-width':3,'pointer-events':'all'},prompt);const promptText=s('text',{x:0,y:8,'text-anchor':'middle','font-size':25,'font-weight':700,fill:'#FFFFFF','pointer-events':'none'},prompt);promptText.textContent=station[4]==='room-avatar'?'옷장 열기':['npc','class-npc'].includes(station[4])?'대화하기':'이용하기';
-   const activate=()=>{if(interiorTest&&scene===id&&villageInteriorStation(id,x,y)===station)activateInteriorStation(station);};g.addEventListener('click',activate);g.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();activate();}});
+   g.setAttribute('data-station',name);g.setAttribute('data-near','0');const prompt=s('g',{class:'village-station-use-prompt',transform:'translate(0 '+(station[4]==='room-avatar'?-175:-112)+')'},g);s('rect',{x:-65,y:-23,width:130,height:46,rx:12,fill:'#7864A3',stroke:'#FFF7E5','stroke-width':3,'pointer-events':'all'},prompt);const promptText=s('text',{x:0,y:8,'text-anchor':'middle','font-size':25,'font-weight':700,fill:'#FFFFFF','pointer-events':'none'},prompt);promptText.textContent=station[4]==='room-avatar'?'옷장 열기':['npc','class-npc'].includes(station[4])?'대화하기':station[4]==='church-water-prayer'?'성수 기도':station[4]==='church-reading'?'오늘의 독서':station[4]==='church-info'?'미사 시간표':station[4]==='church-prayer'?'기도하기':'이용하기';
+   const activate=()=>{if(interiorTest&&scene===id&&villageInteriorStation(id,x,y)===station)activateInteriorStation(station);};if(id==='church'){const kind={'church-water-prayer':'font','church-info':'organ','church-reading':'lectern'}[station[4]];if(kind){const o=villageInteriorObjects.church.find(p=>p[0]===kind);if(o){const [,ox,oy,ow,oh]=o;const hit=s('rect',{x:ox-sx-4,y:oy-sy-60,width:ow+8,height:oh+60,fill:'transparent','pointer-events':'all'},g);g.insertBefore(hit,g.firstChild);}}}g.addEventListener('click',activate);g.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();activate();}});
   }
   const [px,py]=cfg.exit;makeVillagePortal(interiorLayer,px,py,'중앙 광장으로',()=>{if(interiorTest&&villageInteriorAtExit(scene,x,y))returnPlaza();},true).setAttribute('data-exit','1');
-  const label=s('text',{x:px-8,y:py-82,'text-anchor':'middle','font-size':26,fill:'#604877'},interiorLayer);label.textContent='중앙 광장 포탈';
+  const label=s('text',{x:px,y:py+38,'text-anchor':'middle','font-size':19,fill:'#604877','font-weight':700,stroke:'#FFF5DF','stroke-width':4,'paint-order':'stroke','pointer-events':'none'},interiorLayer);label.textContent='중앙 광장';
  priestNpcMarker=null;if(id==='church'){priestNpcMarker=s('g',{visibility:'hidden',transform:'translate(768 346)'},interiorLayer);s('ellipse',{cx:0,cy:0,rx:32,ry:10,fill:'#B9A5C8'},priestNpcMarker);const npcLabel=s('text',{x:0,y:-20,'text-anchor':'middle','font-size':25,fill:'#604877','font-weight':700},priestNpcMarker);npcLabel.textContent='미사 집전 NPC';const npcSprite=s('svg',{x:-30,y:-103,width:60,height:103,viewBox:'0 0 144 248',overflow:'hidden',visibility:'hidden','data-priest-art':'1'},priestNpcMarker);s('image',{x:0,y:0,width:576,height:248,preserveAspectRatio:'none'},npcSprite);renderPriestNpc();}
  }
  /* v0.162: only the nearest portal plays its aura animation. Off-camera effects are not rendered. */
