@@ -1,0 +1,16 @@
+insert into storage.buckets(id,name,public,file_size_limit,allowed_mime_types) values('jp-village-art','jp-village-art',false,8388608,array['image/webp']);
+create table jp_private.village_art_editors(user_id uuid primary key references auth.users(id) on delete cascade);
+alter table jp_private.village_art_editors enable row level security;
+revoke all on jp_private.village_art_editors from public,anon,authenticated;
+insert into jp_private.village_art_editors(user_id) select m.user_id from public.jp_memberships m where m.role='teacher' and m.active and m.teacher_slot in ('A','B','C','D','E','F','G');
+create function jp_private.village_art_can_edit() returns boolean language sql stable security definer set search_path='' as $$
+select coalesce(auth.jwt()->>'is_anonymous','false')='false' and exists(select 1 from jp_private.chat_member(auth.uid()) m where m.role='teacher' and (m.teacher_slot in ('priest','vice') or exists(select 1 from jp_private.village_art_editors e where e.user_id=m.uid)))
+$$;
+revoke all on function jp_private.village_art_can_edit() from public,anon,authenticated;
+grant execute on function jp_private.village_art_can_edit() to authenticated;
+create function public.jp_village_art_can_edit() returns boolean language sql stable security invoker set search_path='' as $$select jp_private.village_art_can_edit()$$;
+revoke all on function public.jp_village_art_can_edit() from public,anon,authenticated;
+grant execute on function public.jp_village_art_can_edit() to authenticated;
+create policy jp_village_art_read on storage.objects for select to authenticated using(bucket_id='jp-village-art' and (select jp_private.is_member()) and name in ('village-map.webp','village-avatar-basic.webp','village-avatar-skirt.webp','village-avatar-teacher.webp','village-avatar-priest.webp','village-church.webp','village-class.webp','village-game.webp','village-shop.webp','village-garden.webp','village-pet.webp','village-room.webp'));
+create policy jp_village_art_insert on storage.objects for insert to authenticated with check(bucket_id='jp-village-art' and (select jp_private.village_art_can_edit()) and name in ('village-map.webp','village-avatar-basic.webp','village-avatar-skirt.webp','village-avatar-teacher.webp','village-avatar-priest.webp','village-church.webp','village-class.webp','village-game.webp','village-shop.webp','village-garden.webp','village-pet.webp','village-room.webp'));
+create policy jp_village_art_update on storage.objects for update to authenticated using(bucket_id='jp-village-art' and (select jp_private.village_art_can_edit()) and name in ('village-map.webp','village-avatar-basic.webp','village-avatar-skirt.webp','village-avatar-teacher.webp','village-avatar-priest.webp','village-church.webp','village-class.webp','village-game.webp','village-shop.webp','village-garden.webp','village-pet.webp','village-room.webp')) with check(bucket_id='jp-village-art' and (select jp_private.village_art_can_edit()) and name in ('village-map.webp','village-avatar-basic.webp','village-avatar-skirt.webp','village-avatar-teacher.webp','village-avatar-priest.webp','village-church.webp','village-class.webp','village-game.webp','village-shop.webp','village-garden.webp','village-pet.webp','village-room.webp'));
