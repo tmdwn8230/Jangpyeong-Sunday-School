@@ -378,7 +378,7 @@ function villageNear(x,y){let best=null,dist=64;for(const spot of villageDestina
 /* v0.179: actual interior maps. Each object owns its ground footprint and drawing.
    Original concept illustrations are reference material only. */
 const villageInteriorObjects=Object.freeze({
- church:[['sanctuary',340,305,788,190,true],['prep-door',350,295,88,44,true],['confessional',1100,295,88,44,true],['altar',630,365,276,102],['credence',486,270,45,54],['credence',540,270,45,54],['credence',590,270,40,54],['credence',908,270,38,54],['lectern',963,373,82,91],['commentary-lectern',1153,448,76,83],['organ',130,425,143,91],...Array.from({length:4},(_,i)=>[['pew',270-i*23,550+i*65,370+i*12,38],['pew',896+i*11,550+i*65,370+i*12,38]]).flat()],
+ church:[['sanctuary',340,305,788,190,true],['prep-door',350,295,88,44,true],['confessional',1100,295,88,44,true],['altar',630,325,276,102],['credence',486,270,45,54],['credence',540,270,45,54],['credence',590,270,40,54],['credence',908,270,38,54],['lectern',963,373,82,91],['commentary-lectern',1153,448,76,83],['organ',130,425,143,91],...Array.from({length:4},(_,i)=>[['pew',270-i*23,550+i*65,370+i*12,38],['pew',896+i*11,550+i*65,370+i*12,38]]).flat()],
  class:[['board',505,156,526,115,false,'class'],['teacherdesk',535,353,225,78],['saint',806,350,54,38,true,'class'],['shelf',145,320,178,92,true,'class'],['shelf',1210,320,178,92,true,'class'],['classdisplay',1010,330,140,66],['plant',140,465,55,45],['plant',1340,465,55,45],['rug',661,440,214,330,false],...Array.from({length:3},(_,i)=>[300,475,935,1110].flatMap(x=>[['desk',x,488+i*102,122,40,true,'class'],['chair',x+39,542+i*102,44,28]])).flat()],
  game:[['arcade',350,475,150,105,true,'ox'],['arcade',690,475,150,105,true,'memory'],['arcade',1030,475,150,105,true,'puzzle'],['desk',700,310,180,74],['saint',756,250,48,36,false,'game'],['plant',180,345,60,48],['plant',1300,345,60,48]],
  shop:[['shelf',180,325,106,100],['shelf',470,325,106,100],['shelf',850,325,106,100],['shelf',1140,325,106,100],['counter',650,505,236,90],['saint',744,455,48,36,false,'shop'],['rug',490,635,560,140,false]],
@@ -1435,7 +1435,7 @@ function mountOriginalVillage(map,dialog,designFiles,avatarRole,barActions){
   }
   const [px,py]=cfg.exit;makeVillagePortal(interiorLayer,px,py,'중앙 광장으로',()=>{if(interiorTest&&villageInteriorAtExit(scene,x,y))returnPlaza();},true).setAttribute('data-exit','1');
   const label=s('text',{x:px,y:py+38,'text-anchor':'middle','font-size':19,fill:'#604877','font-weight':700,stroke:'#FFF5DF','stroke-width':4,'paint-order':'stroke','pointer-events':'none'},interiorLayer);label.textContent='중앙 광장';
- priestNpcMarker=null;if(id==='church'){mountChurchTriduumDecor();const altar=interiorDepth?.querySelector('[data-map-object="altar"]');priestNpcMarker=s('g',{visibility:'hidden',transform:'translate(768 390)','pointer-events':'none','aria-hidden':'true','data-priest-celebrant':'1'},interiorDepth||interiorLayer);if(altar)interiorDepth.insertBefore(priestNpcMarker,altar);renderPriestNpc();}
+ priestNpcMarker=null;if(id==='church'){mountChurchTriduumDecor();const altar=interiorDepth?.querySelector('[data-map-object="altar"]');priestNpcMarker=s('g',{visibility:'hidden',transform:'translate(768 350)','pointer-events':'none','aria-hidden':'true','data-priest-celebrant':'1'},interiorDepth||interiorLayer);if(altar)interiorDepth.insertBefore(priestNpcMarker,altar);renderPriestNpc();}
  }
  /* v0.162: only the nearest portal plays its aura animation. Off-camera effects are not rendered. */
  let portalFxLast=-Infinity;
@@ -1682,8 +1682,9 @@ function drawPriestCelebrant(root,color='white',pose='host'){
  }
  // Independently rendered decorations, placed on the non-walkable sanctuary platform.
  function mountChurchChristmasDecor(altar){
-  const wreath=s('g',{'data-church-advent-wreath':'1',transform:'translate(440 429)',display:'none','pointer-events':'none','aria-hidden':'true'},interiorDepth);
-  interiorDepth.insertBefore(wreath,altar);
+  const wreath=s('g',{'data-church-advent-wreath':'1',transform:'translate(768 445)',display:'none','pointer-events':'none','aria-hidden':'true'},interiorDepth);
+  // v0.204: center the wreath in front of the altar with foreground depth.
+  const next=interiorDepthItems.find(p=>p.z>445)?.g||null;interiorDepth.insertBefore(wreath,next);
   const R=(g,x,y,width,height,fill,extra={})=>s('rect',{x,y,width,height,fill,...extra},g);
   const P=(g,d,fill,stroke='none',sw=1)=>s('path',{d,fill,stroke,'stroke-width':sw,'stroke-linejoin':'round','stroke-linecap':'round'},g);
   const E=(g,cx,cy,rx,ry,fill,extra={})=>s('ellipse',{cx,cy,rx,ry,fill,...extra},g);
