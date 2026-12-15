@@ -1160,13 +1160,13 @@ function mountOriginalVillage(map,dialog,designFiles,avatarRole,barActions){
   */
  const originalPropRecipes=Object.freeze({
   church:{
-   altar:[[689,376,291,139],'4,45 20,38 20,7 28,0 37,0 40,10 46,9 46,2 54,0 62,8 65,40 132,40 132,10 140,0 148,7 148,40 208,40 216,3 224,0 231,8 238,6 245,0 254,7 258,40 277,44 288,63 288,91 276,92 273,72 264,119 257,125 219,125 214,135 185,136 176,129 128,138 97,131 68,126 40,126 28,116 22,90 16,92 10,85 4,85',1.02],
+   altar:[[689,376,291,139],'4,45 20,38 20,7 28,0 37,0 40,10 46,9 46,2 54,0 62,8 65,40 132,40 148,40 208,40 216,3 224,0 231,8 238,6 245,0 254,7 258,40 277,44 288,63 288,91 276,92 273,72 264,119 257,125 219,125 214,135 185,136 176,129 128,138 97,131 68,126 40,126 28,116 22,90 16,92 10,85 4,85',1.02],
    pew:[[1068,700,430,126],'0,0 429,0 429,117 13,123 3,114 0,88',1.0],
    organ:[[141,455,143,141],'0,17 84,2 91,12 94,30 119,46 126,60 126,77 143,82 142,90 130,92 130,124 124,125 124,97 91,104 88,140 79,141 78,109 23,118 20,139 10,141 10,121 0,119',1.0],
    font:[[82,682,73,82],'0,8 10,3 59,2 72,11 68,29 52,39 48,53 42,59 39,81 31,81 27,60 20,50 18,40 5,28',1.0],
    statue:[[384,272,105,220],'29,10 46,0 62,3 77,24 80,66 75,93 93,93 104,109 96,130 92,158 91,215 10,220 13,166 3,152 0,118 9,99 30,91 31,70 26,44',1.0],
    credence:[[548,378,72,95],'5,29 9,26 9,7 14,0 19,7 19,26 49,26 49,11 54,8 58,12 58,26 69,29 71,39 64,40 64,94 8,94 8,40 0,39',1.0],
-   lectern:[[1031,373,88,127],'25,0 30,1 39,10 39,21 87,21 87,40 63,40 58,55 58,116 82,118 78,125 10,125 3,116 8,112 8,49 0,38 0,30 27,22',1.0]
+   lectern:[[1031,373,88,124],'25,0 30,1 39,10 39,21 87,21 87,40 63,40 58,55 58,116 62,116 59,123 10,123 3,116 8,112 8,49 0,38 0,30 27,22',1.0]
   },
   class:{
    shelf:[[313,337,251,229],'0,0 248,0 251,224 0,229',1.0],
@@ -1211,11 +1211,12 @@ function mountOriginalVillage(map,dialog,designFiles,avatarRole,barActions){
   return {src:c.toDataURL('image/png'),w,h,mode:recipe[3]||'prop',scale:recipe[2]||1};
  }
  async function buildOriginalSprites(id,url){
-  const img=new Image();img.crossOrigin='anonymous';img.src=url;await img.decode();
+  const response=await fetch(url,{credentials:'omit',referrerPolicy:'no-referrer'});if(!response.ok)throw Error('concept fetch');const blobUrl=URL.createObjectURL(await response.blob());
+  try{const img=new Image();img.src=blobUrl;await img.decode();
   if(!img.naturalWidth||!img.naturalHeight||Math.abs(img.naturalWidth/img.naturalHeight-1672/941)>.03)throw Error('unexpected concept dimensions');
   const sprites={};for(const [key,recipe] of Object.entries(originalPropRecipes[id]||{}))sprites[key]=maskedOriginalProp(img,recipe);
   const floor=originalFloorRecipes[id];if(floor){const [x,y,w,h]=floor;sprites.floor=maskedOriginalProp(img,[floor,'0,0 '+w+',0 '+w+','+h+' 0,'+h,1]);}
-  return sprites;
+  return sprites;}finally{URL.revokeObjectURL(blobUrl);}
  }
  async function applyOriginalProps(id){
   const url=designFiles.get(sceneAssets[id]),depth=interiorDepth,epoch=++originalSpriteEpoch;
@@ -1238,7 +1239,9 @@ function mountOriginalVillage(map,dialog,designFiles,avatarRole,barActions){
     if(art.mode==='upper'){
      ah=Math.min(76,ah);aw=ah*art.w/art.h;
      g.querySelector('[data-original-sprite]')?.remove();
-     s('image',{x:(w-aw)/2,y:-ah+10,width:aw,height:ah,href:art.src,'data-original-sprite':'1','pointer-events':'none'},g);
+     // The concept character's lower half is hidden by furniture. Retain only the stand-in lower robe/feet.
+     if(!g.querySelector('[data-original-lower]')){const old=[...g.children],lower=s('svg',{x:0,y:10,width:w,height:Math.max(1,h-10),viewBox:'0 10 '+w+' '+Math.max(1,h-10),overflow:'hidden','data-original-lower':'1'},g);for(const child of old)lower.append(child);}
+     s('image',{x:(w-aw)/2,y:10-ah,width:aw,height:ah,href:art.src,'data-original-sprite':'1','pointer-events':'none'},g);
     }else if(art.mode==='panel'){
      // Keep the actual lesson board frame and replace the writing surface with original artwork.
      g.querySelector('[data-original-sprite]')?.remove();
@@ -1253,8 +1256,8 @@ function mountOriginalVillage(map,dialog,designFiles,avatarRole,barActions){
     }
     g.setAttribute('data-original-prop',url);
    }
-   if(sprites.floor){const pattern=interiorLayer.querySelector('[id="jp-floor-'+id+'"]');if(pattern&&!pattern.querySelector('[data-original-tile]')){
-    const tile=sprites.floor,tw=64,th=48;
+   if(sprites.floor){const pattern=interiorLayer.querySelector('[id="'+(id==='class'?'jp-class-planks':'jp-floor-'+id)+'"]');if(pattern){const prior=pattern.querySelector('[data-original-tile]');if(prior)prior.remove();
+    const tile=sprites.floor,tw=Number(pattern.getAttribute('width'))||64,th=Number(pattern.getAttribute('height'))||48;
     s('image',{x:0,y:0,width:tw,height:th,href:tile.src,preserveAspectRatio:'none','data-original-tile':'1'},pattern);
    }}
   }catch{/* Existing playable objects remain available if source or sprite conversion fails. */}
