@@ -762,7 +762,54 @@ function mountOriginalVillage(map,dialog,designFiles,avatarRole,barActions){
  function presenceTransition(){presenceEpoch++;refreshPresence();social?.transition();}
  presenceTimer=setInterval(refreshPresence,1200);document.addEventListener('visibilitychange',presenceTransition);
  dialog.addEventListener('close',()=>{presenceClosed=true;clearInterval(presenceTimer);document.removeEventListener('visibilitychange',presenceTransition);presenceTransition();},{once:true});
- controls.append(readout,enter,sceneMenu,guideButton,avatarButton,presenceStatus,assetStatus);map.append(controls,joy,facility,guidePanel);const social=mountVillageSocial(map,dialog,barActions,actor,()=>scene,stop,openFriendRoom);dialog.addEventListener('close',clearRoomVisit,{once:true});const cameraObserver=typeof ResizeObserver==='function'?new ResizeObserver(()=>{if(dialog.open&&(scene==='plaza'||interiorTest))paint();}):null;cameraObserver?.observe(svg);dialog.addEventListener('close',()=>cameraObserver?.disconnect(),{once:true});paint();requestAnimationFrame(()=>{if(dialog.open){paint();if(!source.getAttribute('data-url'))void loadVillageMapArt(designFiles.get('village-map.webp')||'village-map.webp?v=091');loadAvatar();refreshPresence();}});
+ 
+ /* v0.138: separate Easter matches and draw only the accepted player's eggs. */
+ const eggLayer=s('g',{'aria-label':'부활 달걀'},svg);svg.insertBefore(eggLayer,marker);
+ const eggPanel=node('section','','village-egg-panel');eggPanel.hidden=true;eggPanel.setAttribute('aria-label','부활 달걀 대결');
+ const eggHead=node('div','','village-guide-head'),eggBody=node('div','','village-egg-body'),eggStatus=node('p','','hint');
+ const eggButton=actionButton('🥚 부활 달걀 대결',()=>{stop();eggPanel.hidden=!eggPanel.hidden;if(!eggPanel.hidden)void eggCall('state');},true);eggButton.hidden=true;
+ eggHead.append(node('strong','🥚 부활 달걀 쟁탈전'),actionButton('닫기',()=>{eggPanel.hidden=true;},true));eggPanel.append(eggHead,eggStatus,eggBody);map.append(eggPanel);barActions.insertBefore(eggButton,barActions.lastElementChild);
+ let eggState=null,eggBusy=false,eggSignature='',eggDrawSignature='',eggDismissed=null;
+ const eggLive=()=>dialog.open&&dialog.isConnected&&user?.id===actor&&scene==='plaza'&&!interiorTest&&!document.hidden;
+ function eggModeName(m){return m==='class'?'관리자 단체전':m==='duel'?'1:1 대결':'팀 대결';}
+ async function eggCall(action='state',extra={}){
+  if(eggBusy||!eggLive())return;eggBusy=true;
+  try{const {data,error}=await client.rpc('jp_village_egg_match',{p_action:action,...extra});if(error)throw error;if(!eggLive())return;eggState=data;eggStatus.textContent='';renderEgg();}
+  catch(e){if(eggLive()&&action!=='state')eggStatus.textContent=e?.code==='42501'?'이 대결에는 참여할 수 없어요.':e?.code==='55000'?'이미 참가 중이거나 대결 정원이 찼어요.':'참가 인원과 접속 상태를 확인해 주세요.';}
+  finally{eggBusy=false;}
+ }
+ function renderEgg(){
+  const d=eggState;if(!d)return;eggButton.hidden=!d.enabled;
+  if(!d.enabled){eggPanel.hidden=true;eggLayer.replaceChildren();return;}
+  const invitations=(d.matches||[]).filter(g=>g.phase==='waiting'&&!g.accepted);
+  eggButton.textContent=d.phase==='playing'?'🥚 '+d.remaining+'초 · '+((d.board||[]).find(b=>b.mine)?.score||0)+'개':d.phase==='countdown'?'🥚 시작 '+d.remaining+'초':invitations.length?'🥚 대결 신청 '+invitations.length:'🥚 부활 달걀 대결';
+  if(d.phase==='playing'&&eggDismissed!==d.id){eggPanel.hidden=true;eggDismissed=d.id;}
+  const sig=JSON.stringify([d.id,d.eggs,d.phase]);if(sig!==eggDrawSignature){eggDrawSignature=sig;eggLayer.replaceChildren();
+   if(d.phase==='playing')for(const egg of d.eggs||[]){if(!villageWalkable(egg.x,egg.y))continue;const g=s('g',{transform:'translate('+egg.x+' '+egg.y+')',role:'button','aria-label':'부활 달걀 줍기',tabindex:0},eggLayer);g.style.cursor='pointer';s('ellipse',{cx:0,cy:0,rx:15,ry:5,fill:'#49385F33'},g);s('ellipse',{cx:0,cy:-12,rx:11,ry:15,fill:['#F5C5D6','#C6B6EE','#FBE0A3','#B9DDBA'][egg.id%4],stroke:'#FFF5E5','stroke-width':2},g);s('path',{d:'M-9 -13 Q0 -5 9 -13',stroke:'#FFF8EF','stroke-width':3,fill:'none'},g);const pick=()=>{if(Math.hypot(x-egg.x,y-egg.y)>65){eggStatus.textContent='달걀 가까이 이동해 주세요.';return;}void eggCall('egg',{p_match:d.id,p_egg:egg.id});};g.addEventListener('click',pick);g.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();pick();}});}
+  }
+  const bodySig=JSON.stringify([d.matches,d.id,d.mode,d.phase,d.board,d.contacts,d.remaining]);if(bodySig===eggSignature)return;eggSignature=bodySig;const scroll=eggBody.scrollTop;eggBody.replaceChildren();
+  const add=(label,action,extra={},secondary=false)=>eggBody.append(actionButton(label,()=>void eggCall(action,extra),secondary));
+  eggBody.append(node('p',d.special?'부활 전야 · 부활 대축일: 관리자 주관 단체전':'부활 시즌: 1:1 또는 팀 대결','hint'));
+  if(!d.id||d.phase==='finished'){
+   if(d.special&&d.admin)add('교리용 단체전 열기','create',{p_mode:'class'});
+   if(!d.special){add('1:1 대결 신청','create',{p_mode:'duel'});add('다:다 팀 대결 열기','create',{p_mode:'team'});}
+  }
+  for(const g of invitations){eggBody.append(node('p',g.label+' · '+eggModeName(g.mode)+' · '+g.count+'명'));add(g.invited?'수락':'참가',''+(g.invited?'accept':'join'),{p_match:g.id});if(g.invited)add('거절','decline',{p_match:g.id},true);}
+  if(d.id){eggBody.append(node('strong',eggModeName(d.mode)+' · '+({waiting:'대기 중',countdown:'시작 '+d.remaining+'초 전',playing:'남은 시간 '+d.remaining+'초',finished:'경기 종료'}[d.phase]||'')));
+   if(d.phase==='waiting'){
+    eggBody.append(node('p','수락한 참가자 '+(d.board||[]).length+'명'));
+    if(d.host){for(const c of d.contacts||[])add(c.label+' 초대','invite',{p_match:d.id,p_peer:c.id},true);add('3분 대결 시작','start',{p_match:d.id});add('대결 취소','cancel',{p_match:d.id},true);}
+    else add('참가 취소','decline',{p_match:d.id},true);
+   }
+   if(d.mode==='team'&&d.phase!=='waiting'){const a=(d.board||[]).filter(b=>b.team===1).reduce((n,b)=>n+b.score,0),b=(d.board||[]).filter(b=>b.team===2).reduce((n,b)=>n+b.score,0);eggBody.append(node('p','A팀 '+a+'개 · B팀 '+b+'개'+(d.phase==='finished'?' · '+(a===b?'무승부':a>b?'A팀 승리':'B팀 승리'):'')));}
+   for(const b of d.board||[])eggBody.append(node('p',(b.mine?'나 · ':'')+(b.team?'팀 '+b.team+' · ':'')+b.label+' '+b.score+'개'));
+   if(d.phase==='playing')eggBody.append(actionButton('광장에서 달걀 줍기',()=>{eggPanel.hidden=true;},true));
+  }
+  eggBody.scrollTop=scroll;
+ }
+ function eggRefresh(){if(!eggLive()){eggPanel.hidden=true;eggButton.hidden=true;eggLayer.replaceChildren();eggDrawSignature='';return;}void eggCall();}
+ const eggTimer=setInterval(eggRefresh,1400);dialog.addEventListener('close',()=>clearInterval(eggTimer),{once:true});requestAnimationFrame(eggRefresh);
+controls.append(readout,enter,sceneMenu,guideButton,avatarButton,presenceStatus,assetStatus);map.append(controls,joy,facility,guidePanel);const social=mountVillageSocial(map,dialog,barActions,actor,()=>scene,stop,openFriendRoom);dialog.addEventListener('close',clearRoomVisit,{once:true});const cameraObserver=typeof ResizeObserver==='function'?new ResizeObserver(()=>{if(dialog.open&&(scene==='plaza'||interiorTest))paint();}):null;cameraObserver?.observe(svg);dialog.addEventListener('close',()=>cameraObserver?.disconnect(),{once:true});paint();requestAnimationFrame(()=>{if(dialog.open){paint();if(!source.getAttribute('data-url'))void loadVillageMapArt(designFiles.get('village-map.webp')||'village-map.webp?v=091');loadAvatar();refreshPresence();}});
 }
 
 /* v0.132: fit the village to the visible mobile viewport, not a fixed aspect ratio. */
