@@ -135,6 +135,46 @@ async function dashboardRead(table,fields,dateField,keys,period,live){
  const result=await q.range(i*pageSize,(i+1)*pageSize-1);if(!live())return null;if(result.error)throw result.error;const rows=result.data||[];out.push(...rows);if(rows.length<pageSize)return out;}
  throw Error('기간 기록이 너무 많습니다. 기간을 줄여 다시 조회하세요.');
 }
+
+let dashStudentClass='',dashStudentId='',dashStudentSearch='';
+function dashboardStudentIndex(roster,attendance,liturgy,legion){
+ const index=new Map(roster.filter(s=>s.active).map(s=>[s.id,{student:s,days:new Map(),catechism:0,catechismAbsent:0,mass:0,massAbsent:0,liturgy:0,legion:0}]));
+ const dayAt=(v,date)=>{if(!v.days.has(date))v.days.set(date,{date,catechism:null,mass:null,liturgy:[],legion:false});return v.days.get(date);};
+ const seen=new Set();
+ for(const r of attendance){const v=index.get(r.student_id);if(!v||!r.session_date||!['catechism','mass'].includes(r.kind))continue;const key=r.session_date+'|'+r.student_id+'|'+r.kind;if(seen.has(key))continue;seen.add(key);dayAt(v,r.session_date)[r.kind]=r.status;
+ if(r.status==='present')v[r.kind]++;else if(r.status==='absent')v[r.kind+'Absent']++;}
+ for(const r of liturgy){const who=r.status==='봉사 완료'?r.assigned:r.status==='대타 봉사 완료'?r.substitute:null;
+ if(typeof who!=='string'||!who.startsWith('s:'))continue;const v=index.get(who.slice(2));if(!v||!r.service_date)continue;v.liturgy++;dayAt(v,r.service_date).liturgy.push([r.role,r.slot,r.status==='대타 봉사 완료'?'대타':null].filter(Boolean).join(' '));}
+ for(const r of legion){const v=index.get(r.student_id);if(!v||!r.meeting_date||r.status!=='present')continue;const day=dayAt(v,r.meeting_date);if(!day.legion){day.legion=true;v.legion++;}}
+ return index;
+}
+function dashboardConfirmedRate(present,absent){return present+absent?Math.round(present/(present+absent)*1000)/10:null;}
+function renderDashboardStudents(root,period,attendance,liturgy,legion,live){
+ const section=node('section','','dash-student-section');root.append(section);
+ section.append(node('h3','학생별 통계'),node('p','위에서 조회한 기간의 학생별 출결과 봉사 기록입니다.','hint'));
+ const index=dashboardStudentIndex(opsRoster,attendance,liturgy,legion),all=[...index.values()].sort((a,b)=>a.student.class_id-b.student.class_id||String(a.student.name).localeCompare(String(b.student.name),'ko'));
+ if(!all.length){section.append(node('p','등록된 학생이 없습니다. 학생 관리에서 학생을 등록해 주세요.','hint'));return;}
+ const filters=node('div','','dash-student-filters');section.append(filters);
+ const classPick=opsField(filters,'소속 반','select',dashStudentClass,[['','전체 반'],...opsClasses.map((label,i)=>[String(i+1),label])]);
+ const search=opsField(filters,'학생 검색','input',dashStudentSearch);search.type='search';search.placeholder='이름 또는 세례명';
+ const picker=opsField(section,'학생 선택','select','',[]),body=node('div','','dash-student-detail');section.append(body);
+ const overview=node('details','','dash-date-details');overview.append(node('summary','학생별 출결 비교'));const ow=node('div','','dash-table-scroll');overview.append(ow);section.append(overview);
+ const labelFor=v=>[v.student.name,v.student.baptism_name].filter(Boolean).join(' ');
+ const formatRate=v=>v===null?'—':v.toFixed(1).replace(/\.0$/,'')+'%';
+ function rateText(v){return formatRate(dashboardConfirmedRate(v.mass,v.massAbsent));}
+ function candidates(){const q=search.value.trim().toLocaleLowerCase('ko').replace(/\s+/g,'');return all.filter(v=>(!classPick.value||String(v.student.class_id)===classPick.value)&&(!q||labelFor(v).toLocaleLowerCase('ko').replace(/\s+/g,'').includes(q)));}
+ function renderOverview(rows){ow.replaceChildren();if(!rows.length){ow.append(node('p','검색 조건에 맞는 학생이 없습니다.','hint'));return;}
+ const t=node('table','','dash-table dash-student-table'),head=node('tr');for(const label of ['학생','교리 출석','미사 출석','미사 결석','미사 출석률'])head.append(node('th',label));t.append(head);
+ for(const v of rows){const tr=node('tr'),name=node('td');name.append(actionButton(labelFor(v),()=>{if(!live())return;picker.value=v.student.id;select();},true));tr.append(name);for(const value of [v.catechism,v.mass,v.massAbsent,rateText(v)])tr.append(node('td',String(value)));t.append(tr);}ow.append(t);}
+ function select(){if(!live())return;dashStudentId=picker.value;body.replaceChildren();const v=index.get(picker.value);if(!v){body.append(node('p','학생을 선택하면 개인별 통계가 표시됩니다.','hint'));return;}
+ body.append(node('h4',labelFor(v)+' · '+(opsClasses[Number(v.student.class_id)-1]||v.student.grade||'')),node('p',period.start===period.end?period.start:period.start+' ~ '+period.end,'hint'));
+ const grid=node('div','','dash-grid');for(const [title,value] of [['교리 출석',v.catechism+'회'],['교리 결석',v.catechismAbsent+'회'],['미사 출석',v.mass+'회'],['미사 결석',v.massAbsent+'회'],['교리 출석률',formatRate(dashboardConfirmedRate(v.catechism,v.catechismAbsent))],['미사 출석률',rateText(v)],['전례 봉사 완료',v.liturgy+'건'],['레지오 출석',v.legion+'회']]){const c=node('div','','dash-card');c.append(node('small',title),node('strong',value));grid.append(c);}body.append(grid,node('p','출석률 = 출석 ÷ (출석 + 결석). 미기록 및 판정이 확정되지 않은 기록은 제외하며, 확정 기록이 없으면 —로 표시합니다.','hint'));
+ const detail=node('details','','dash-date-details');detail.append(node('summary','학생의 날짜별 상세 기록'));const list=[...v.days.values()].sort((a,b)=>b.date.localeCompare(a.date));if(!list.length){detail.append(node('p','이 기간에 저장된 기록이 없습니다.','hint'));}else{const dt=node('table','','dash-table'),head=node('tr');for(const name of ['날짜','교리','미사','전례 봉사','레지오'])head.append(node('th',name));dt.append(head);const status=k=>opsStates.find(x=>x[0]===k)?.[1]||'—';for(const r of list){const tr=node('tr');for(const value of [r.date,status(r.catechism),status(r.mass),r.liturgy.join(' · ')||'—',r.legion?'출석':'—'])tr.append(node('td',value));dt.append(tr);}const dw=node('div','','dash-table-scroll');dw.append(dt);detail.append(dw);}body.append(detail);
+ }
+ function refresh(){if(!live())return;dashStudentClass=classPick.value;dashStudentSearch=search.value;const rows=candidates(),keep=dashStudentId;picker.replaceChildren();picker.add(new Option(rows.length?'학생을 선택하세요':'검색 결과 없음',''));for(const v of rows)picker.add(new Option(labelFor(v)+' · '+(opsClasses[Number(v.student.class_id)-1]||''),v.student.id));picker.value=rows.some(v=>v.student.id===keep)?keep:'';picker.disabled=!rows.length;select();renderOverview(rows);}
+ classPick.onchange=refresh;search.oninput=refresh;picker.onchange=select;refresh();
+}
+
 async function renderServerDashboard(seq){
  const root=el('opsContent');root.replaceChildren();const today=opsToday();dashDate=dashDate||today;dashFrom=dashFrom||today.slice(0,7)+'-01';dashTo=dashTo||today;
  const live=()=>seq===opsSeq&&adminAllowed&&opsTab==='dashboard'&&root.isConnected;
@@ -153,7 +193,7 @@ async function renderServerDashboard(seq){
  try{
  const [a,l,g]=await Promise.all([
  dashboardRead('jp_attendance','session_date,student_id,kind,status','session_date',['student_id','kind'],period,live),
- dashboardRead('jp_liturgy','service_date,mass,role,slot,status','service_date',['mass','role','slot'],period,live),
+ dashboardRead('jp_liturgy','service_date,mass,role,slot,status,assigned,substitute','service_date',['mass','role','slot'],period,live),
  dashboardRead('jp_legion','meeting_date,group_id,student_id,status','meeting_date',['group_id','student_id'],period,live)]);
  if(!live()||!a||!l||!g)return;
  const {counts,days}=dashboardCounts(opsRoster,a),sum=k=>counts.reduce((n,x)=>n+x[k],0),ensure=date=>{if(!days.has(date))days.set(date,{date,catechism:0,mass:0,absent:0,liturgy:0,legion:0});return days.get(date);};
@@ -164,6 +204,7 @@ async function renderServerDashboard(seq){
  for(const [label,value] of [['등록 학생',sum('students')+'명'],['교리 출석',sum('catechism')+unit],['미사 출석',sum('mass')+unit],['미사 결석',sum('absent')+unit],['전례 봉사 완료',liturgy+'건'],['레지오 출석',legionKeys.size+unit]]){const c=node('div','','dash-card');c.append(node('small',label),node('strong',value));grid.append(c);}
  result.append(grid,node('p',one?'선택 날짜의 출결 기록입니다.':'명·회는 기간 중 누적 인원입니다. 예: 10명이 4번 출석하면 40명·회입니다. 등록 학생은 현재 인원입니다.','hint'),node('h3','반별 출결 집계'));
  const table=node('table','','dash-table'),head=node('tr');for(const k of ['소속 반','등록 학생','교리','미사','결석'])head.append(node('th',k));table.append(head);for(const r of counts){const tr=node('tr');for(const x of [r.label,r.students,r.catechism,r.mass,r.absent])tr.append(node('td',String(x)));table.append(tr);}const wrap=node('div','','dash-table-scroll');wrap.append(table);result.append(wrap);
+ renderDashboardStudents(result,period,a,l,g,live);
  if(!one){const detail=node('details','','dash-date-details');detail.append(node('summary','날짜별 출결·봉사 집계'));const dt=node('table','','dash-table'),th=node('tr');for(const k of ['날짜','교리','미사','결석','봉사','레지오'])th.append(node('th',k));dt.append(th);
  for(const r of [...days.values()].sort((a,b)=>b.date.localeCompare(a.date))){const tr=node('tr');for(const x of [r.date,r.catechism,r.mass,r.absent,r.liturgy,r.legion])tr.append(node('td',String(x)));dt.append(tr);}const dw=node('div','','dash-table-scroll');dw.append(dt);detail.append(dw);if(!days.size)detail.append(node('p','이 기간에 저장된 기록이 없습니다.','hint'));result.append(detail);}
  if(!a.length&&!l.length&&!g.length)result.append(node('p','이 기간에 저장된 출결·봉사 기록이 없습니다.','hint'));
