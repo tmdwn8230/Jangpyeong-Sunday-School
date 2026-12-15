@@ -92,11 +92,61 @@ const eventCategories=['교리','미사','전례','레지오','행사','휴교',
 function koreaDateTime(iso){if(!iso)return '';const d=new Date(iso);return Number.isNaN(d.getTime())?'':new Date(d.getTime()+9*3600000).toISOString().slice(0,16);}
 function dateText(iso){return new Date(iso).toLocaleString('ko-KR',{timeZone:'Asia/Seoul'});}
 function contentStatus(root,t){root.append(node('p',t,'hint'));}
-async function renderContent(kind,root,seq,admin){if(kind==='event')return renderServerCalendar(root,seq,admin);const table=kind==='notice'?'jp_notices':'jp_events',isNotice=kind==='notice';root.replaceChildren();const result=await client.from(table).select('*').order(isNotice?'pinned':'event_date',{ascending:!isNotice}).order(isNotice?'publish_at':'created_at',{ascending:!isNotice}).limit(101);if(admin?(seq!==opsSeq||!adminAllowed):seq!==requestVersion)return;if(result.error){contentStatus(root,'조회 실패');return;}const rows=result.data||[];if(admin)root.append(actionButton(isNotice?'공지 작성':'활동 등록',()=>openContentForm(kind,null)));
-if(rows.length>100){contentStatus(root,'최근 100건까지만 표시합니다.');}
-if(!rows.length)contentStatus(root,'등록된 '+(isNotice?'공지사항':'활동 일정')+'이 없습니다.');
-for(const r of rows.slice(0,100)){const c=node('article','','ops-card');c.append(node('div',(r.pinned?'📌 ':'')+r.title,'ops-title'));if(isNotice){c.append(node('p',(r.audience==='all'?'전체':r.audience==='teachers'?'교사':opsClasses[r.class_id-1])+' · '+dateText(r.publish_at)+(new Date(r.publish_at)>new Date()?' · 예약':'')),node('p',r.body));if(new Date(r.publish_at)<=new Date()){const actions=node('div','','actions');actions.append(actionButton('읽음 표시',()=>noticeReceipt(r,false,admin),true));if(r.require_confirm)actions.append(actionButton('확인 완료',()=>noticeReceipt(r,true,admin)));c.append(actions);if(admin)c.append(actionButton('읽음·확인 현황',async()=>{const res=await client.from('jp_notice_receipts').select('confirmed_at').eq('notice_id',r.id).limit(1000);if(res.error)return message('조회 실패',true);const a=res.data||[];message('읽음 '+a.length+'명 · 확인 '+a.filter(x=>x.confirmed_at).length+'명');},true));}if(r.allow_comments)c.append(node('p','댓글 서버 저장은 준비됐으며, 신고·관리 화면 연결 전에는 입력을 열지 않습니다.','hint'));}else{c.append(node('p',r.event_date+' · '+r.category+(r.event_time?' · '+r.event_time.slice(0,5):'')),node('p',r.place||''),node('p',r.details||''));}
-if(admin){const buttons=node('div','','actions');buttons.append(actionButton('수정',()=>openContentForm(kind,r),true),actionButton('삭제',async()=>{if(busy||!adminAllowed||!confirm('이 항목을 삭제할까요? 공지는 읽음 기록과 댓글도 삭제됩니다.'))return;setBusy(true);try{const {error}=await client.rpc('jp_content_delete',{p_entity:kind,p_id:r.id,p_revision:r.revision});if(error)throw error;await loadOps();opsMessage('삭제 완료');}catch(e){opsMessage(opsError(e),true);}finally{setBusy(false);}},true));c.append(buttons);}root.append(c);}}
+async function renderContent(kind,root,seq,admin){
+ if(kind==='event')return renderServerCalendar(root,seq,admin);
+ root.replaceChildren(node('p','공지사항을 불러오는 중…','hint'));
+ const live=()=>root.isConnected&&(admin?seq===opsSeq&&adminAllowed&&opsTab==='notices':seq===requestVersion);
+ const result=await client.from('jp_notices').select('*').order('pinned',{ascending:false}).order('publish_at',{ascending:false}).order('id',{ascending:false}).limit(101);
+ if(!live())return;
+ root.replaceChildren();
+ if(result.error){contentStatus(root,'조회 실패');return;}
+ const rows=(result.data||[]).slice(0,100),limited=(result.data||[]).length>100;
+ const pinned=rows.filter(r=>r.pinned),ordinary=rows.filter(r=>!r.pinned);
+ const numbers=new Map(ordinary.map((r,i)=>[r.id,ordinary.length-i]));
+ const day=iso=>koreaDateTime(iso).slice(0,10).replaceAll('-','.');
+ const audience=r=>r.audience==='all'?'전체':r.audience==='teachers'?'교사':opsClasses[r.class_id-1]||'반별';
+ const pageSize=10;let page=0,search='',listScroll=0,focusId=null;
+ function draw(){
+  if(!live())return;root.replaceChildren();
+  const toolbar=node('div','','notice-board-toolbar');
+  const input=node('input');input.type='search';input.placeholder='공지 제목 검색';input.value=search;input.setAttribute('aria-label','공지 제목 검색');
+  const tools=node('div','','notice-board-tools');tools.append(input);if(admin)tools.append(actionButton('공지 작성',()=>openContentForm('notice',null)));toolbar.append(tools);root.append(toolbar);
+  const board=node('div','','notice-board'),head=node('div','','notice-board-head');head.append(node('span','번호'),node('span','제목'),node('span','작성일'));board.append(head);
+  const body=node('div','','notice-board-body'),pager=node('div','','notice-board-pager'),count=node('p','','notice-board-count');root.append(board,count,pager);board.append(body);
+  function update(){
+   if(!live())return;body.replaceChildren();pager.replaceChildren();
+   const match=r=>String(r.title||'').toLocaleLowerCase('ko-KR').includes(search.trim().toLocaleLowerCase('ko-KR'));
+   const pins=pinned.filter(match),items=ordinary.filter(match),pages=Math.max(1,Math.ceil(items.length/pageSize));page=Math.max(0,Math.min(page,pages-1));
+   function add(r,pin){const row=node('button','','notice-board-row'+(pin?' is-pinned':''));row.type='button';row.dataset.noticeId=r.id;
+    const number=node('span',pin?'공지':String(numbers.get(r.id)),'notice-board-number'),title=node('span',r.title,'notice-board-title'),date=node('span',day(r.created_at||r.publish_at),'notice-board-date');
+    if(new Date(r.publish_at)>new Date())title.append(node('small','예약','notice-board-scheduled'));
+    row.append(number,title,date);row.onclick=()=>{focusId=r.id;listScroll=window.scrollY;detail(r);};body.append(row);}
+   if(page===0)pins.forEach(r=>add(r,true));items.slice(page*pageSize,(page+1)*pageSize).forEach(r=>add(r,false));
+   if(!pins.length&&!items.length)body.append(node('p',search.trim()?'검색 결과가 없습니다.':'등록된 공지사항이 없습니다.','notice-board-empty'));
+   count.textContent='전체 '+(pins.length+items.length)+'건'+(limited?' · 최근 100건 기준':'');
+   if(pages>1){const prev=actionButton('‹',()=>{page--;update();},true);prev.disabled=page===0;prev.setAttribute('aria-label','이전 페이지');pager.append(prev);for(let i=0;i<pages;i++){const b=actionButton(String(i+1),()=>{page=i;update();},i!==page);if(i===page)b.setAttribute('aria-current','page');pager.append(b);}const next=actionButton('›',()=>{page++;update();},true);next.disabled=page===pages-1;next.setAttribute('aria-label','다음 페이지');pager.append(next);}
+  }
+  input.oninput=()=>{search=input.value;page=0;update();};update();
+ }
+ function detail(r){
+  if(!live())return;root.replaceChildren();
+  const back=actionButton('← 목록',()=>{draw();const row=[...root.querySelectorAll('[data-notice-id]')].find(x=>x.dataset.noticeId===String(focusId));row?.focus({preventScroll:true});window.scrollTo(0,listScroll);},true);
+  back.classList.add('notice-board-back');root.append(back);
+  const article=node('article','','notice-board-detail'),heading=node('header','','notice-board-detail-heading');
+  if(r.pinned)heading.append(node('span','중요 공지','notice-board-pin-label'));
+  heading.append(node('h3',r.title),node('p','작성일 '+day(r.created_at||r.publish_at)+' · '+audience(r),'notice-board-meta'),node('p','공개 '+dateText(r.publish_at)+(new Date(r.publish_at)>new Date()?' · 예약':''),'notice-board-meta'));
+  article.append(heading,node('div',r.body||'','notice-board-content'));root.append(article);
+  const actions=node('div','','actions');
+  if(new Date(r.publish_at)<=new Date()){
+   actions.append(actionButton('읽음 표시',()=>noticeReceipt(r,false,admin),true));if(r.require_confirm)actions.append(actionButton('확인 완료',()=>noticeReceipt(r,true,admin)));
+   if(admin)actions.append(actionButton('읽음·확인 현황',async()=>{const res=await client.from('jp_notice_receipts').select('confirmed_at').eq('notice_id',r.id).limit(1000);if(!live())return;if(res.error)return message('조회 실패',true);const a=res.data||[];message('읽음 '+a.length+'명 · 확인 '+a.filter(x=>x.confirmed_at).length+'명');},true));
+  }
+  if(r.allow_comments)article.append(node('p','댓글 서버 저장은 준비됐으며, 신고·관리 화면 연결 전에는 입력을 열지 않습니다.','hint'));
+  if(admin){actions.append(actionButton('수정',()=>openContentForm('notice',r),true),actionButton('삭제',async()=>{if(busy||!adminAllowed||!confirm('이 공지를 삭제할까요? 읽음 기록과 댓글도 삭제됩니다.'))return;setBusy(true);try{const {error}=await client.rpc('jp_content_delete',{p_entity:'notice',p_id:r.id,p_revision:r.revision});if(error)throw error;await loadOps();opsMessage('삭제 완료');}catch(e){opsMessage(opsError(e),true);}finally{setBusy(false);}},true));}
+  if(actions.childElementCount)root.append(actions);window.scrollTo(0,0);back.focus({preventScroll:true});
+ }
+ draw();
+}
 async function noticeReceipt(r,checked,admin){if(busy||!user)return;setBusy(true);try{const {error}=await client.rpc('jp_notice_read',{p_id:r.id,p_confirm:checked});if(error)throw error;message(checked?'공지 확인 완료':'읽음 기록 저장');}catch(e){message('공지 상태를 저장하지 못했습니다.',true);}finally{setBusy(false);}}
 function openContentForm(kind,r,selectedDate=null){if(busy||!adminAllowed)return;opsDirty=true;const root=el('opsContent'),notice=kind==='notice';root.replaceChildren();root.append(node('h3',r?'내용 수정':notice?'공지 작성':'활동 등록'));
 const title=opsField(root,'제목','input',r?.title||'');title.maxLength=120;
