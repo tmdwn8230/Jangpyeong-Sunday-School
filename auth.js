@@ -388,7 +388,7 @@ const villageInteriorTests=Object.freeze({
 function villageInteriorWalkable(id,x,y){const cfg=villageInteriorTests[id];return !!cfg&&cfg.paths.some(([l,t,r,b])=>x>=l&&x<=r&&y>=t&&y<=b);}
 function villageInteriorAtExit(id,x,y){const cfg=villageInteriorTests[id];return !!cfg&&Math.hypot(x-cfg.exit[0],y-cfg.exit[1])<=65;}
 /* v0.164: playable interior routing; reference illustrations remain separate from live scenery. */
-const villageInteriorStations=Object.freeze({church:[['성전 안내',768,575,'†']],class:[['우리 반 교리실',768,600,'✎']],game:[['성경 OX',270,760,'OX','ox'],['기억력 게임',768,760,'★','memory'],['성경 퍼즐',1240,760,'가','bible-puzzle']],shop:[['달란트 상점',768,760,'T']],garden:[['기도문',380,720,'✿']],pet:[['펫 입양',300,790,'♡']],room:[['가구와 펫 배치',768,590,'⌂']],notice:[['공지사항',768,610,'!']]});
+const villageInteriorStations=Object.freeze({church:[['성전 안내',768,680,'†']],class:[['우리 반 교리실',768,600,'✎']],game:[['성경 OX',425,760,'OX','ox'],['기억력 게임',765,760,'★','memory'],['성경 퍼즐',1105,760,'가','bible-puzzle']],shop:[['달란트 상점',768,760,'T']],garden:[['기도문',380,720,'✿']],pet:[['펫 입양',300,790,'♡']],room:[['가구와 펫 배치',768,590,'⌂']],notice:[['공지사항',768,610,'!']]});
 function villageInteriorStation(id,x,y){return (villageInteriorStations[id]||[]).find(p=>Math.hypot(x-p[1],y-p[2])<=78)||null;}
 
 /* v0.97: role-based outfit policy and local appearance preferences.
@@ -864,7 +864,7 @@ function mountOriginalVillage(map,dialog,designFiles,avatarRole,barActions){
   return g;
  }
  /* v0.166: static, lightweight interior scenery. Approved references are not overwritten.
-    All furniture below is decorative and outside the existing walkable lanes. */
+    Furniture is decorative; movement continues to use the existing walkable lanes. */
  function drawInteriorScenery(id,parent,palette){
   const g=s('g',{'pointer-events':'none','aria-hidden':'true','shape-rendering':'crispEdges'},parent);
   const rect=(x,y,w,h,fill)=>s('rect',{x,y,width:w,height:h,fill},g);
