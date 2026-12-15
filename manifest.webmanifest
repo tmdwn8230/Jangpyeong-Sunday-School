@@ -1,0 +1,12 @@
+{
+  "id": "./auth.html",
+  "name": "장평성당 주일학교",
+  "short_name": "장평 주일학교",
+  "lang": "ko",
+  "start_url": "./auth.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#F5EFF9",
+  "theme_color": "#7864A3"
+}
