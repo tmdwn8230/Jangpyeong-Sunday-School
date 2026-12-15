@@ -381,10 +381,10 @@ const villageInteriorObjects=Object.freeze({
  church:[['altar',590,355,356,98],['sanctuary',550,305,436,148,true],['credence',1000,330,78,52],['confessional',1270,320,125,115],['flowers',480,370,50,55],['flowers',1010,405,50,55],['lectern',1125,365,96,75],['organ',125,350,150,100],['font',120,690,64,65],['notice',135,485,100,52],['statue',365,325,90,75],['rail',1170,190,250,42,false],...Array.from({length:4},(_,i)=>[['pew',315,510+i*65,320,34],['pew',901,510+i*65,320,34]]).flat()],
  class:[['board',505,156,526,115,false,'class'],['teacherdesk',535,353,225,78],['saint',806,350,54,38,true,'class'],['shelf',145,320,178,92,true,'class'],['shelf',1210,320,178,92,true,'class'],['classdisplay',1010,330,140,66],['plant',140,465,55,45],['plant',1340,465,55,45],['rug',661,440,214,330,false],...Array.from({length:3},(_,i)=>[300,475,935,1110].flatMap(x=>[['desk',x,488+i*102,122,40,true,'class'],['chair',x+39,542+i*102,44,28]])).flat()],
  game:[['arcade',350,475,150,105,true,'ox'],['arcade',690,475,150,105,true,'memory'],['arcade',1030,475,150,105,true,'puzzle'],['desk',700,310,180,74],['saint',756,250,48,36,false,'game'],['plant',180,345,60,48],['plant',1300,345,60,48]],
- shop:[['shelf',180,325,220,100],['shelf',470,325,220,100],['shelf',850,325,220,100],['shelf',1140,325,220,100],['counter',650,505,236,90],['saint',744,455,48,36,false,'shop'],['rug',490,635,560,140,false]],
+ shop:[['shelf',180,325,106,100],['shelf',470,325,106,100],['shelf',850,325,106,100],['shelf',1140,325,106,100],['counter',650,505,236,90],['saint',744,455,48,36,false,'shop'],['rug',490,635,560,140,false]],
  garden:[['grotto',1090,300,240,145],['bedflowers',150,360,275,200],['bedflowers',440,340,220,145],['bedflowers',875,510,260,145],['bench',245,585,165,55],['bench',1190,530,165,55],['saint',356,625,48,36,false,'garden'],['rug',610,520,210,250,false]],
  pet:[['pen',165,345,280,240,true,'cat'],['pen',625,345,280,240,true,'dog'],['pen',1080,345,280,240,true,'rabbit'],['saint',744,650,48,36,false,'pet'],['counter',190,650,175,76],['plant',1300,635,60,48]],
- room:[['bed',220,350,230,165],['shelf',1200,315,170,110],['desk',1110,480,200,80],['plant',490,345,55,48],['rug',550,505,430,255,false],['bench',200,565,150,55]],
+ room:[['bed',220,350,230,165],['shelf',1200,315,170,110],['desk',1110,480,200,80],['plant',490,345,55,48],['rug',550,505,430,255,false],['chair',1172,585,76,45]],
  notice:[['notice',510,355,516,150],['plant',350,425,70,58],['plant',1120,425,70,58],['bench',205,590,180,50],['bench',1150,590,180,50]]
 });
 const villageInteriorTests=Object.freeze(Object.fromEntries(Object.keys(villageInteriorObjects).map(id=>[id,{spawn:[768,792],exit:[1380,790],bounds:[118,305,1418,830]}])));
@@ -1195,8 +1195,8 @@ function mountOriginalVillage(map,dialog,designFiles,avatarRole,barActions){
   room:{
    bed:[[17,380,403,325],'144,16 158,6 174,11 181,26 225,5 274,0 319,12 369,30 379,7 393,7 402,26 402,201 387,233 349,271 295,315 275,325 10,325 0,313 0,188 12,173 31,172 47,187 137,112 137,44',1.0],
    rug:[[331,592,230,102],'0,55 13,35 32,21 61,8 97,0 128,4 153,10 176,4 202,13 213,31 229,44 222,65 206,83 179,96 122,101 76,96 27,88 8,72',.95],
-   desk:[[1173,412,357,167],'0,30 17,2 336,0 357,26 356,47 344,52 344,165 316,165 316,90 41,90 41,164 14,164 14,49 0,48',1.0],
-   'bench':[[1287,429,117,173],'5,9 19,0 101,0 114,16 117,118 105,124 105,171 93,173 93,127 25,127 25,171 11,171 11,122 0,117 0,24',1.0]
+   desk:[[1173,412,357,167],'0,30 17,2 336,0 357,26 356,47 344,52 344,165 316,165 316,90 232,90 230,37 215,21 199,16 164,16 141,22 121,39 119,90 41,90 41,164 14,164 14,49 0,48',1.0],
+   chair:[[1287,429,117,173],'5,9 19,0 101,0 114,16 117,118 105,124 105,171 93,173 93,127 25,127 25,171 11,171 11,122 0,117 0,24',1.0]
   }
  });
  const originalFloorRecipes={church:[705,586,78,38],class:[695,650,46,80],game:[1320,678,90,54],shop:[1398,660,90,52],room:[620,711,200,64]};
@@ -1247,7 +1247,7 @@ function mountOriginalVillage(map,dialog,designFiles,avatarRole,barActions){
      g.querySelector('[data-original-sprite]')?.remove();
      s('image',{x:5,y:5,width:w-10,height:h-10,href:art.src,preserveAspectRatio:'xMidYMid slice','data-original-sprite':'1','pointer-events':'none'},g);
     }else{
-     const cap=Math.max(h+72,80);if(ah>cap){ah=cap;aw=ah*art.w/art.h;}
+     const cap=Math.min(y+h-80,Math.max(h+180,80));if(ah>cap){ah=cap;aw=ah*art.w/art.h;}
      const layer=s('g',{'data-original-prop-layer':'1'},g);
      s('ellipse',{cx:w/2,cy:h-1,rx:Math.min(w*.46,aw*.48),ry:5,fill:'#49342D22'},layer);
      s('image',{x:(w-aw)/2,y:h-ah,width:aw,height:ah,href:art.src,'data-original-sprite':'1','pointer-events':'none'},layer);
@@ -1346,7 +1346,7 @@ function mountOriginalVillage(map,dialog,designFiles,avatarRole,barActions){
   const [theme,crop,hello,topics]=data,box=node('section','','village-quest-card village-angel-dialogue village-facility-npc'),intro=node('div','','village-quest-intro'),copy=node('div'),url=designFiles.get(sceneAssets[id]);
   if(id==='class'){
    const liveNpc=interiorLayer.querySelector('[data-map-object="saint"]');
-   if(liveNpc){const portrait=document.createElementNS(ns,'svg');portrait.setAttribute('viewBox','0 -60 54 100');portrait.setAttribute('aria-hidden','true');portrait.classList.add('village-quest-portrait');const figure=liveNpc.cloneNode(true);figure.removeAttribute('transform');figure.removeAttribute('data-map-object');figure.removeAttribute('data-footprint');portrait.append(figure);intro.append(portrait);}
+   if(liveNpc){const portrait=document.createElementNS(ns,'svg');portrait.setAttribute('viewBox','0 -60 54 100');portrait.setAttribute('aria-hidden','true');portrait.classList.add('village-quest-portrait');const figure=liveNpc.cloneNode(true);figure.removeAttribute('transform');figure.removeAttribute('data-map-object');figure.removeAttribute('data-footprint');figure.removeAttribute('data-original-prop');portrait.append(figure);intro.append(portrait);}
    else {const icon=node('span','✦','village-quest-portrait');icon.setAttribute('aria-hidden','true');intro.append(icon);}
   }else if(url){const portrait=document.createElementNS(ns,'svg');portrait.setAttribute('viewBox',crop.join(' '));portrait.setAttribute('preserveAspectRatio','xMidYMid slice');portrait.setAttribute('aria-hidden','true');portrait.classList.add('village-quest-portrait');s('image',{x:0,y:0,width:1672,height:941,href:url,preserveAspectRatio:'none'},portrait);intro.append(portrait);}
   copy.append(node('strong',npc[id]),node('p',theme,'hint'));intro.append(copy);box.append(intro);
