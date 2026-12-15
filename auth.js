@@ -388,7 +388,7 @@ const villageInteriorTests=Object.freeze({
 function villageInteriorWalkable(id,x,y){const cfg=villageInteriorTests[id];return !!cfg&&cfg.paths.some(([l,t,r,b])=>x>=l&&x<=r&&y>=t&&y<=b);}
 function villageInteriorAtExit(id,x,y){const cfg=villageInteriorTests[id];return !!cfg&&Math.hypot(x-cfg.exit[0],y-cfg.exit[1])<=65;}
 /* v0.164: playable interior routing; reference illustrations remain separate from live scenery. */
-const villageInteriorStations=Object.freeze({church:[['기도하기',768,680,'†','church-prayer'],['성수대',250,790,'♢','church-water'],['미사 안내',260,605,'i','church-info'],['독서대',1210,575,'▤','church-reading'],['성가대석',1290,695,'♪','church-choir']],class:[['성 토마스 아퀴나스',768,600,'…','npc'],['우리 반 교리실',768,790,'✎']],game:[['성 카를로 아쿠티스',935,760,'…','npc'],['성경 OX',425,760,'OX','ox'],['기억력 게임',765,760,'★','memory'],['성경 퍼즐',1105,760,'가','bible-puzzle']],shop:[['성 니콜라오',580,760,'…','npc'],['달란트 상점',768,760,'T']],garden:[['성녀 소화 데레사',380,720,'…','npc'],['기도문',760,775,'✿']],pet:[['아시시의 성 프란치스코',768,790,'…','npc'],['펫 입양',300,790,'♡']],room:[['가구와 펫 배치',768,590,'⌂']],notice:[['공지사항',768,610,'!']]});
+const villageInteriorStations=Object.freeze({church:[['기도하기',768,680,'†','church-prayer'],['미사 안내',260,605,'i','church-info'],['독서대',1210,575,'▤','church-reading']],class:[['성 토마스 아퀴나스',768,600,'…','npc'],['우리 반 교리실',768,790,'✎']],game:[['성 카를로 아쿠티스',935,760,'…','npc'],['성경 OX',425,760,'OX','ox'],['기억력 게임',765,760,'★','memory'],['성경 퍼즐',1105,760,'가','bible-puzzle']],shop:[['성 니콜라오',580,760,'…','npc'],['달란트 상점',768,760,'T']],garden:[['성녀 소화 데레사',380,720,'…','npc'],['기도문',760,775,'✿']],pet:[['아시시의 성 프란치스코',768,790,'…','npc'],['펫 입양',300,790,'♡']],room:[['가구와 펫 배치',768,590,'⌂']],notice:[['공지사항',768,610,'!']]});
 function villageInteriorStation(id,x,y){return (villageInteriorStations[id]||[]).find(p=>Math.hypot(x-p[1],y-p[2])<=78)||null;}
 
 /* v0.97: role-based outfit policy and local appearance preferences.
@@ -1116,23 +1116,10 @@ function mountOriginalVillage(map,dialog,designFiles,avatarRole,barActions){
   facility.classList.remove('village-church-overlay');facility.hidden=true;facility.replaceChildren();
   if(restore&&dialog.open&&interiorTest&&scene==='church'){joy.hidden=false;controls.hidden=false;joy.focus();}
  }
- async function renderChurchHymns(root,live){
-  root.append(node('p','주일학교 성가표를 불러오는 중…','hint'));
-  try{
-   const today=opsToday(),res=await client.from('jp_hymn_sets').select('*').eq('mass','주일학교 미사').gte('service_date',today).order('service_date').limit(1);
-   if(!live())return;if(res.error)throw res.error;const row=res.data?.[0];root.replaceChildren();
-   if(!row){root.append(node('p','오늘 이후 등록된 주일학교 미사 성가표가 없습니다.','hint'));return;}
-   const ids=[...new Set(hymnKeysServer.map(k=>row[k]).filter(Boolean))];
-   let all=[];if(ids.length){const q=await client.from('jp_hymns').select('id,number,title,active').in('id',ids);if(!live())return;if(q.error)throw q.error;all=q.data||[];}
-   const byId=new Map(all.map(h=>[h.id,h])),byNumber=hymnNumberLookup(all);
-   root.append(node('strong',row.service_date+' · 주일학교 미사'));
-   for(const [i,k] of hymnKeysServer.entries()){const cell=resolveHymnCell(row,k,byId,byNumber),line=node('div','','village-church-hymn-row');line.append(node('span',hymnRolesServer[i]),node('strong',cell.hymn?hymnDisplay(cell.hymn):cell.number?cell.number+'번':'미지정'));root.append(line);}
-  }catch{if(live())root.replaceChildren(node('p','성가표를 불러올 수 없습니다. 잠시 후 다시 열어 주세요.','hint'));}
- }
  function openChurchPanel(key){
   if(!dialog.open||!interiorTest||scene!=='church'||user?.id!==actor)return;
   stop();closeChurchPanel(false);const epoch=++churchPanelEpoch;
-  const titles={'church-prayer':'기도하기','church-water':'성수대','church-info':'미사 안내','church-reading':'독서대','church-choir':'성가대석'};
+  const titles={'church-prayer':'기도하기','church-info':'미사 안내','church-reading':'독서대'};
   if(!titles[key])return;
   facility.classList.remove('village-scene-panel');facility.classList.add('village-church-overlay');facility.replaceChildren();
   const head=node('div','','village-scene-head'),body=node('div','','village-church-body');head.append(node('strong',titles[key]),actionButton('닫기',()=>closeChurchPanel(),true));facility.append(head,body);
@@ -1142,14 +1129,10 @@ function mountOriginalVillage(map,dialog,designFiles,avatarRole,barActions){
   if(key==='church-prayer'){
    body.append(node('p','잠시 조용히 마음을 모아 하느님께 기도해 보세요.'),node('p','주님, 오늘도 저와 함께해 주세요. 사랑하는 사람들을 지켜 주시고, 제가 작은 일에도 사랑을 실천하게 도와주세요. 아멘.','village-church-prayer'));
    body.append(node('p','자유 기도 예시 · 출석이나 달란트 보상에 반영되지 않습니다.','hint'),serverCalLink('가톨릭 굿뉴스 기도문 ↗','https://app.catholic.or.kr/web/prayer/'));
-  }else if(key==='church-water'){
-   body.append(node('p','성수는 세례의 은총을 기억하게 하는 준성사입니다. 실제 성당에 들어갈 때 성수를 찍어 성호를 긋는 전통이 있어요.'),node('p','게임 속 성수대는 신앙 교육용이며 실제 준성사를 대신하지 않습니다.','hint'));
-   const status=node('p','','hint'),b=actionButton('성호경 묵상',()=>{status.textContent='성부와 성자와 성령의 이름으로. 아멘.';b.disabled=true;});body.append(b,status);
   }else if(key==='church-info'||key==='church-reading'){
    const day=liturgicalDay(today);body.append(node('strong',today+' · '+(day.title||day.season)),node('p',key==='church-reading'?'오늘의 독서와 복음은 한국천주교주교회의 공식 매일미사에서 확인할 수 있습니다.':'전례 시기: '+day.season+' · 전례력 계산 결과이며 본당 미사 시간은 별도로 확인해 주세요.','hint'),serverCalLink('오늘의 매일미사 · 독서와 복음 ↗',day.url));
-   if(key==='church-info'){for(const [id,label] of [['church-reading','독서대'],['church-choir','성가대석'],['church-prayer','기도하기'],['church-water','성수대']])body.append(actionButton(label,()=>openChurchPanel(id),true));}
-  }else if(key==='church-choir'){
-   body.append(node('p','다음 등록된 주일학교 미사의 성가표입니다. 실제 2층 이동이나 연주는 아직 준비 중입니다.','hint'));const list=node('div','','village-church-hymns');body.append(list);void renderChurchHymns(list,live);
+   if(key==='church-info'){for(const [id,label] of [['church-reading','독서대'],['church-prayer','기도하기']])body.append(actionButton(label,()=>openChurchPanel(id),true));}
+
   }
   head.querySelector('button')?.focus();
  }
