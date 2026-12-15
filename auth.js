@@ -819,7 +819,22 @@ function mountOriginalVillage(map,dialog,designFiles,avatarRole,barActions){
   const g=s('g',{transform:'translate('+px+' '+py+')',class:'village-portal','data-active':'0',role:'button',tabindex:0,'aria-label':label},parent);
   s('rect',{x:-38,y:-36,width:76,height:64,fill:'transparent','pointer-events':'all'},g);
   const art=s('g',{'pointer-events':'none','aria-hidden':'true'},g);
-  // v0.160: Chi-Rho (ΧΡ) Christogram and rising light particles, with no ritual circle.
+  // v0.161: luminous white-gold aura, drawn behind the Chi-Rho emblem.
+  const aura=s('g',{class:'village-portal-aura','pointer-events':'none'},art);
+  const auraId='jp-portal-aura-'+px+'-'+py,localDefs=s('defs',{},aura);
+  const halo=s('radialGradient',{id:auraId+'-halo'},localDefs);
+  for(const [offset,color,opacity] of [['0%','#FFFFEF',.86],['44%','#FFE3A1',.46],['100%','#FFD789',0]])s('stop',{offset,'stop-color':color,'stop-opacity':opacity},halo);
+  const flame=s('linearGradient',{id:auraId+'-flame',x1:'0%',y1:'100%',x2:'0%',y2:'0%'},localDefs);
+  for(const [offset,color,opacity] of [['0%','#FFFDF0',.90],['40%','#FFE7AB',.82],['75%','#FFF4CF',.42],['100%','#FFFDF4',0]])s('stop',{offset,'stop-color':color,'stop-opacity':opacity},flame);
+  s('ellipse',{cx:0,cy:8,rx:44,ry:22,fill:'url(#'+auraId+'-halo)',class:'village-aura-halo'},aura);
+  const tongues=[
+   [-25,5,1.05,'M-9 0C-18 -15 -5 -23 -10 -37C-13 -46 -4 -50 -2 -63C6 -49 1 -41 8 -32C18 -17 12 -6 9 0Z'],
+   [25,5,.93,'M-9 0C-12 -13 3 -24 -2 -35C-6 -45 4 -49 5 -65C13 -50 6 -39 12 -29C21 -15 12 -4 8 0Z'],
+   [-13,-2,.82,'M-7 0C-15 -16 -4 -29 -9 -39C-11 -47 -3 -55 0 -76C9 -60 1 -45 10 -32C17 -18 7 -8 8 0Z'],
+   [13,-2,.75,'M-8 0C-16 -15 -3 -27 -8 -38C-10 -46 1 -52 3 -73C10 -57 6 -44 12 -31C18 -17 8 -4 8 0Z']
+  ];
+  for(const [i,[ax,ay,scale,d]] of tongues.entries()){const placement=s('g',{transform:'translate('+ax+' '+ay+') scale('+scale+')'},aura);const wisp=s('g',{class:'village-aura-wisp','data-phase':i},placement);s('path',{d,fill:'url(#'+auraId+'-flame)'},wisp);s('path',{d:'M-2 -4C-8 -17 5 -27 0 -41C-2 -47 2 -53 2 -58',fill:'none',stroke:'#FFFDF1','stroke-width':2.2,'stroke-opacity':.6,'stroke-linecap':'round'},wisp);}
+
   const ground=s('g',{transform:'translate(0 5) scale(1 .64)'},art);
   const monogram='M0 29V-32 M0 -32H10Q24 -32 24 -19Q24 -6 10 -6H0 M-22 -17L22 23 M22 -17L-22 23';
   s('path',{d:monogram,fill:'none',stroke:'#FFE6A1','stroke-width':15,'stroke-linecap':'round','stroke-linejoin':'round',class:'village-portal-glow'},ground);
