@@ -1352,7 +1352,20 @@ function mountOriginalVillage(map,dialog,designFiles,avatarRole,barActions){
   void applyOriginalProps(id);
   for(const station of villageInteriorStations[id]||[]){const [name,sx,sy,glyph]=station;
    const g=s('g',{transform:'translate('+sx+' '+sy+')',role:'button',tabindex:0,'aria-label':name},interiorLayer);
-   if(id==='church'||id==='class'){
+   if(id==='church'){
+    // One compact label per existing interaction. It becomes an action when the player approaches.
+    g.setAttribute('data-church-local','1');g.setAttribute('data-near','0');
+    const key=station[4],layout={'church-prayer':[0,26,132],'church-water-prayer':[38,-61,142],'church-info':[0,-87,150],'church-reading':[0,-151,154]}[key]||[0,-54,132], [lx,ly,w]=layout;
+    const pill=s('g',{transform:'translate('+lx+' '+ly+')',class:'village-church-local-pill'},g);
+    s('rect',{x:-w/2+2,y:-19+3,width:w,height:38,rx:18,fill:'#4F3448','fill-opacity':.18,'pointer-events':'none'},pill);
+    s('rect',{x:-w/2,y:-19,width:w,height:38,rx:18,fill:'#FFF6E7',stroke:'#A27A94','stroke-width':2.5,class:'village-church-local-bg'},pill);
+    const icon=s('g',{transform:'translate('+(-w/2+20)+' 0)',stroke:'#88649C','stroke-width':2.4,'stroke-linecap':'round','stroke-linejoin':'round',fill:'none','pointer-events':'none'},pill);
+    if(key==='church-water-prayer'){s('path',{d:'M0 -11 Q-10 0 -7 6 Q0 13 7 6 Q10 0 0 -11Z',fill:'#D5EAF9',stroke:'#5683AE'},icon);s('path',{d:'M-3 0 Q-5 4 -2 6',stroke:'#FFFFFF'},icon);}
+    else if(key==='church-reading'){s('path',{d:'M0 -6 Q-5 -10 -12 -7 L-12 7 Q-5 4 0 9 Q5 4 12 7 L12 -7 Q5 -10 0 -6Z M0 -6 V9',fill:'#EADAF5'},icon);}
+    else if(key==='church-info'){s('rect',{x:-10,y:-8,width:20,height:17,rx:2,fill:'#EADAF5'},icon);s('path',{d:'M-5 -11 V-4 M5 -11 V-4 M-10 -2 H10 M-5 3 H-2 M3 3 H6'},icon);}
+    else {s('path',{d:'M-10 9 L-5 -1 -3 -10 Q0 -12 0 -7 L0 3 -3 9Z M10 9 L5 -1 3 -10 Q0 -12 0 -7 L0 3 3 9Z',fill:'#F5D5AB',stroke:'#AD7758'},icon);}
+    const t=s('text',{x:9,y:7,'text-anchor':'middle','font-size':20,'font-weight':700,fill:'#60476D','pointer-events':'none',class:'village-church-local-text'},pill);t.textContent=name;
+   }else if(id==='class'){
     g.setAttribute('data-church-station','1');g.setAttribute('data-near','0');
     s('rect',{x:-40,y:-53,width:80,height:62,fill:'transparent','pointer-events':'all'},g);
     s('circle',{cx:0,cy:-20,r:12,fill:'#F9E8BB',stroke:'#AA805A','stroke-width':2,'pointer-events':'none',class:'village-church-pin'},g);
@@ -1362,7 +1375,7 @@ function mountOriginalVillage(map,dialog,designFiles,avatarRole,barActions){
    if(station[4]==='room-avatar'){s('rect',{x:-75,y:-175,width:150,height:164,fill:'transparent','pointer-events':'all'},g);}else{s('rect',{x:-46,y:-70,width:92,height:57,rx:8,fill:palette[1],stroke:'#FFF8ED','stroke-width':4},g);
    const icon=s('text',{x:0,y:-31,'text-anchor':'middle','font-size':33,fill:'#FFF','font-weight':700,'pointer-events':'none'},g);icon.textContent=glyph;
    const text=s('text',{x:0,y:-82,'text-anchor':'middle','font-size':25,fill:'#49385F','font-weight':700,stroke:palette[2],'stroke-width':5,'paint-order':'stroke','pointer-events':'none'},g);text.textContent=name;}}
-   g.setAttribute('data-station',name);g.setAttribute('data-near','0');const prompt=s('g',{class:'village-station-use-prompt',transform:'translate(0 '+(station[4]==='room-avatar'?-175:-112)+')'},g);s('rect',{x:-65,y:-23,width:130,height:46,rx:12,fill:'#7864A3',stroke:'#FFF7E5','stroke-width':3,'pointer-events':'all'},prompt);const promptText=s('text',{x:0,y:8,'text-anchor':'middle','font-size':25,'font-weight':700,fill:'#FFFFFF','pointer-events':'none'},prompt);promptText.textContent=station[4]==='room-avatar'?'옷장 열기':['npc','class-npc'].includes(station[4])?'대화하기':station[4]==='church-water-prayer'?'성수 기도':station[4]==='church-reading'?'오늘의 독서':station[4]==='church-info'?'미사 시간표':station[4]==='church-prayer'?'기도하기':'이용하기';
+   g.setAttribute('data-station',name);g.setAttribute('data-near','0');if(id!=='church'){const prompt=s('g',{class:'village-station-use-prompt',transform:'translate(0 '+(station[4]==='room-avatar'?-175:-112)+')'},g);s('rect',{x:-65,y:-23,width:130,height:46,rx:12,fill:'#7864A3',stroke:'#FFF7E5','stroke-width':3,'pointer-events':'all'},prompt);const promptText=s('text',{x:0,y:8,'text-anchor':'middle','font-size':25,'font-weight':700,fill:'#FFFFFF','pointer-events':'none'},prompt);promptText.textContent=station[4]==='room-avatar'?'옷장 열기':['npc','class-npc'].includes(station[4])?'대화하기':station[4]==='church-water-prayer'?'성수 기도':station[4]==='church-reading'?'오늘의 독서':station[4]==='church-info'?'미사 시간표':station[4]==='church-prayer'?'기도하기':'이용하기';}
    const activate=()=>{if(interiorTest&&scene===id&&villageInteriorStation(id,x,y)===station)activateInteriorStation(station);};if(id==='church'){const kind={'church-water-prayer':'font','church-info':'organ','church-reading':'lectern'}[station[4]];if(kind){const o=villageInteriorObjects.church.find(p=>p[0]===kind);if(o){const [,ox,oy,ow,oh]=o;const hit=s('rect',{x:ox-sx-4,y:oy-sy-60,width:ow+8,height:oh+60,fill:'transparent','pointer-events':'all'},g);g.insertBefore(hit,g.firstChild);}}}g.addEventListener('click',activate);g.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();activate();}});
   }
   const [px,py]=cfg.exit;makeVillagePortal(interiorLayer,px,py,'중앙 광장으로',()=>{if(interiorTest&&villageInteriorAtExit(scene,x,y))returnPlaza();},true).setAttribute('data-exit','1');
@@ -1461,6 +1474,13 @@ function mountOriginalVillage(map,dialog,designFiles,avatarRole,barActions){
   facility.hidden=false;joy.hidden=true;controls.hidden=true;
   const live=()=>dialog.open&&interiorTest&&scene==='church'&&user?.id===actor&&epoch===churchPanelEpoch&&body.isConnected&&!facility.hidden;
   const today=opsToday();
+  function appendTodayLiturgy(){
+   const day=liturgicalDay(today),lit=villagePriestLiturgy(today,villageKoreanMinute()),names={white:'백색',green:'녹색',purple:'자색',red:'홍색',rose:'장미색'},color=names[lit.color]||'백색',pal=villageChasublePalettes[lit.color]||villageChasublePalettes.white;
+   const card=node('div','','village-today-liturgy'),swatch=node('span','','village-liturgy-swatch'),copy=node('div','','village-liturgy-copy');
+   swatch.style.background=pal.main;swatch.style.borderColor=pal.edge;swatch.setAttribute('aria-hidden','true');
+   copy.append(node('strong',day.special||day.title||day.season),node('small',today+' · '+day.season+' · '+(day.color||color)));
+   card.append(swatch,copy);body.append(card);
+  }
   if(key==='church-water-prayer'){
    body.append(node('p','주님, 이 성수로 저의 죄를 씻어 주시고\n마귀를 몰아내시며 악의 유혹을 물리쳐 주소서. 아멘.','village-church-prayer'),serverCalLink('출처: 가톨릭 기도서 · 굿뉴스','https://m.catholic.or.kr/web/prayer/?flag=3&ingId=34'));
   }else if(key==='church-prayer'){
@@ -1468,15 +1488,15 @@ function mountOriginalVillage(map,dialog,designFiles,avatarRole,barActions){
    body.append(node('p','자유 기도 예시 · 출석이나 달란트 보상에 반영되지 않습니다.','hint'),serverCalLink('가톨릭 굿뉴스 기도문 ↗','https://app.catholic.or.kr/web/prayer/'));
   }else if(key==='church-info'){
    const schedule=[['월요일','06:30'],['화요일','19:30'],['수요일','10:00'],['목요일','19:30'],['금요일','10:00'],['토요일','18:00 · 19:30 (영어 미사)'],['주일','10:30 (교중 미사) · 19:30']];
-   body.append(node('strong','장평성당 미사 시간표'));
+   appendTodayLiturgy();body.append(node('strong','장평성당 미사 시간표'));
    const table=node('table','','village-mass-schedule'),thead=node('thead'),header=node('tr');for(const title of ['요일','미사 시간']){const th=node('th',title);th.scope='col';header.append(th);}thead.append(header);table.append(thead);
    const tbody=node('tbody'),weekday=['주일','월요일','화요일','수요일','목요일','금요일','토요일'][new Date(today+'T12:00:00+09:00').getUTCDay()];
    for(const [day,time] of schedule){const tr=node('tr'),th=node('th',day);th.scope='row';tr.append(th,node('td',time));if(day===weekday){tr.className='village-mass-today';th.append(node('small',' 오늘'));}tbody.append(tr);}
    table.append(tbody);body.append(table,node('p','성탄·부활 등 특별 전례일에는 미사 시간이 변경될 수 있습니다. 본당 공지를 확인해 주세요.','hint'));
   }else if(key==='church-reading'){
-   const day=liturgicalDay(today);body.append(node('strong',today+' · '+(day.title||day.season)),node('p','오늘의 독서와 복음은 한국천주교주교회의 공식 매일미사에서 확인할 수 있습니다.','hint'),serverCalLink('오늘의 매일미사 · 독서와 복음 ↗',day.url));
+   const day=liturgicalDay(today);appendTodayLiturgy();body.append(node('p','오늘의 독서와 복음은 한국천주교주교회의 공식 매일미사에서 확인할 수 있습니다.','hint'),serverCalLink('오늘의 매일미사 · 독서와 복음 ↗',day.url));
   }
-  head.querySelector('button')?.focus();
+  if(key==='church-info'||key==='church-reading')body.append(node('p','전례 표시는 앱의 계산값입니다. 모든 기념일·본당 고유 전례는 공식 매일미사를 확인해 주세요.','hint'));head.querySelector('button')?.focus();
  }
  /* v0.178: classroom learning and conversations without replacing the game scene. */
  const classReviewQuestions=Object.freeze([
