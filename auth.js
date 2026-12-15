@@ -158,6 +158,11 @@ function dashboardStudentIndex(roster,attendance,liturgy,legion){
 }
 function dashboardConfirmedRate(present,absent){return present+absent?Math.round(present/(present+absent)*1000)/10:null;}
 function dashboardStudentLabel(s){return [String(s.grade||'').trim()||'학년 미등록',s.name||'이름 미등록',s.baptism_name||'세례명 미등록'].join(' · ');}
+function dashboardGradeMassMetrics(index,gradeList=grades){
+ const rows=gradeList.map(label=>({label,male:0,female:0,unclassified:0})),byGrade=new Map(rows.map(r=>[r.label,r]));let unclassified=0;
+ for(const v of index.values()){const row=byGrade.get(v.student.grade);if(!row){unclassified+=v.mass;continue;}const key=v.student.gender==='남'?'male':v.student.gender==='여'?'female':'unclassified';row[key]+=v.mass;}
+ return {rows,unclassified:unclassified+rows.reduce((n,r)=>n+r.unclassified,0)};
+}
 function dashboardClassMetrics(index,classId){
  const totals={students:0,catechism:0,catechismAbsent:0,mass:0,massAbsent:0,liturgy:0,legion:0};
  for(const v of index.values())if(String(v.student.class_id)===String(classId)){totals.students++;for(const k of ['catechism','catechismAbsent','mass','massAbsent','liturgy','legion'])totals[k]+=v[k];}
@@ -231,11 +236,11 @@ async function renderServerDashboard(seq){
  for(const [label,value] of [['등록 학생',sum('students')+'명'],['교리 출석',sum('catechism')+unit],['미사 출석',sum('mass')+unit],['미사 결석',sum('absent')+unit],['전례 봉사 완료',liturgy+'건'],['레지오 출석',legionKeys.size+unit]]){const c=node('div','','dash-card');c.append(node('small',label),node('strong',value));grid.append(c);}
  periodPanel.append(grid,node('p',one?'선택 날짜의 출결 기록입니다.':'명·회는 기간 중 누적 인원입니다. 예: 10명이 4번 출석하면 40명·회입니다. 등록 학생은 현재 인원입니다.','hint'));
  const studentIndex=dashboardStudentIndex(opsRoster,a,l,g);
-  periodPanel.append(node('h3','전체 반별 교리·미사 출석'),node('p','선택 기간의 모든 반을 비교합니다. '+(one?'출결 단위: 명':'출결 단위: 명·회') ,'hint'));
-  const allClassWrap=node('div','','dash-table-scroll dash-all-class-scroll'),allClassTable=node('table','','dash-table dash-all-class-table');allClassTable.setAttribute('aria-label','선택 기간 전체 반별 통계');
-  const classFields=[['catechism','교리 출석'],['mass','미사 출석']];
-  const allHead=node('thead'),allHeadRow=node('tr');for(const label of ['소속 반',...classFields.map(x=>x[1])]){const th=node('th',label);th.scope='col';allHeadRow.append(th);}allHead.append(allHeadRow);allClassTable.append(allHead);
-  const allBody=node('tbody');for(const [i,label] of opsClasses.entries()){const metrics=dashboardClassMetrics(studentIndex,i+1),tr=node('tr'),th=node('th',label);th.scope='row';tr.append(th);for(const [key] of classFields)tr.append(node('td',String(metrics[key])));allBody.append(tr);}allClassTable.append(allBody);allClassWrap.append(allClassTable);periodPanel.append(allClassWrap);
+  periodPanel.append(node('h3','학년별 미사 출석'),node('p',one?'미사 출석 인원 (명)':'선택 기간의 미사 누적 출석 인원 (명·회)','hint'));
+  const allClassWrap=node('div','','dash-table-scroll dash-all-class-scroll'),allClassTable=node('table','','dash-table dash-all-class-table');allClassTable.setAttribute('aria-label','학년별 남녀 미사 출석');
+  const allHead=node('thead'),allHeadRow=node('tr');for(const label of ['학년','남','여']){const th=node('th',label);th.scope='col';allHeadRow.append(th);}allHead.append(allHeadRow);allClassTable.append(allHead);
+  const gradeMass=dashboardGradeMassMetrics(studentIndex),allBody=node('tbody');for(const row of gradeMass.rows){const tr=node('tr'),th=node('th',row.label);th.scope='row';tr.append(th,node('td',String(row.male)),node('td',String(row.female)));allBody.append(tr);}allClassTable.append(allBody);
+  const allFoot=node('tfoot'),totalRow=node('tr'),totalLabel=node('th','합계');totalLabel.scope='row';totalRow.append(totalLabel,node('td',String(gradeMass.rows.reduce((n,r)=>n+r.male,0))),node('td',String(gradeMass.rows.reduce((n,r)=>n+r.female,0))));allFoot.append(totalRow);allClassTable.append(allFoot);allClassWrap.append(allClassTable);periodPanel.append(allClassWrap);if(gradeMass.unclassified)periodPanel.append(node('p','학년 또는 성별 미등록 출석 '+gradeMass.unclassified+(one?'명':'명·회')+'은 남녀 집계에서 제외됩니다.','hint'));
 
  const classDetail=node('div','','dash-class-detail');classPanel.append(classDetail);
  function drawClassDetail(){if(!live())return;classDetail.replaceChildren();dashClassId=classSelect.value;const id=Number(dashClassId);if(!Number.isInteger(id)||id<1||id>opsClasses.length){classDetail.append(node('p','위에서 반을 선택하면 해당 반의 통계만 표시됩니다.','hint'));return;}
