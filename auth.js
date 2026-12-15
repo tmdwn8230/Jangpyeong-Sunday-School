@@ -1305,7 +1305,7 @@ function mountOriginalVillage(map,dialog,designFiles,avatarRole,barActions){
   }
   const [px,py]=cfg.exit;makeVillagePortal(interiorLayer,px,py,'중앙 광장으로',()=>{if(interiorTest&&villageInteriorAtExit(scene,x,y))returnPlaza();},true).setAttribute('data-exit','1');
   const label=s('text',{x:px,y:py+38,'text-anchor':'middle','font-size':19,fill:'#604877','font-weight':700,stroke:'#FFF5DF','stroke-width':4,'paint-order':'stroke','pointer-events':'none'},interiorLayer);label.textContent='중앙 광장';
- priestNpcMarker=null;if(id==='church'){priestNpcMarker=s('g',{visibility:'hidden',transform:'translate(768 346)'},interiorLayer);s('ellipse',{cx:0,cy:0,rx:32,ry:10,fill:'#B9A5C8'},priestNpcMarker);const npcLabel=s('text',{x:0,y:-20,'text-anchor':'middle','font-size':25,fill:'#604877','font-weight':700},priestNpcMarker);npcLabel.textContent='미사 집전 NPC';const npcSprite=s('svg',{x:-30,y:-103,width:60,height:103,viewBox:'0 0 144 248',overflow:'hidden',visibility:'hidden','data-priest-art':'1'},priestNpcMarker);s('image',{x:0,y:0,width:576,height:248,preserveAspectRatio:'none'},npcSprite);renderPriestNpc();}
+ priestNpcMarker=null;if(id==='church'){const altar=interiorDepth?.querySelector('[data-map-object="altar"]');priestNpcMarker=s('g',{visibility:'hidden',transform:'translate(768 390)','pointer-events':'none','aria-hidden':'true','data-priest-celebrant':'1'},interiorDepth||interiorLayer);if(altar)interiorDepth.insertBefore(priestNpcMarker,altar);renderPriestNpc();}
  }
  /* v0.162: only the nearest portal plays its aura animation. Off-camera effects are not rendered. */
  let portalFxLast=-Infinity;
@@ -1493,7 +1493,43 @@ function mountOriginalVillage(map,dialog,designFiles,avatarRole,barActions){
  dialog.addEventListener('keyup',e=>keys.delete(e.key));dialog.addEventListener('focusout',e=>{if(!dialog.contains(e.relatedTarget))stop();});dialog.addEventListener('close',stop,{once:true});dialog.addEventListener('village-notice-open',stop);
  dialog.addEventListener('village-design-change',()=>{stop();const mapFile=designFiles.get('village-map.webp');if(mapFile&&source.getAttribute('data-url')!==mapFile)void loadVillageMapArt(mapFile);loadAvatar();void loadParkAtlas();void loadSeasonAtlas();void loadCostumeAtlas();assetMessage();if(interiorTest){terrain.setAttribute('display','none');void applyOriginalProps(scene);if(scene==='church')renderPriestNpc();}else if(scene!=='plaza'&&scene!=='avatar-editor'&&!roomGuest){const current=villageDestinations.find(p=>p[0]===scene);if(current)openScene(current);}});
  function openRoomAvatar(){if(!dialog.open||scene!=='room'||!interiorTest||roomGuest||!avatarRole||user?.id!==actor||villageAvatarRole(villageMembership)!==avatarRole)return;interiorPosition={id:'room',xy:[x,y]};stop();scene='avatar-editor';interiorTest=false;presenceTransition();svg.style.visibility='hidden';joy.hidden=true;controls.hidden=true;facility.classList.add('village-scene-panel');villageAppearanceEditor(facility,avatarRole,actor,()=>startInteriorTest('room'),loadAvatar);}
- function renderPriestNpc(){const mode=villagePriestNpcMode(priestNpcState);if(priestNpcMarker){const art=priestNpcMarker.querySelector('[data-priest-art]'),url=designFiles.get('village-avatar-priest.webp');priestNpcMarker.setAttribute('visibility',scene==='church'&&interiorTest&&mode==='offline'&&art?.getAttribute('visibility')==='visible'?'visible':'hidden');if(art&&url&&art.dataset.url!==url){art.dataset.url=url;art.setAttribute('visibility','hidden');const test=new Image();test.src=url;test.decode().then(()=>{if(!art.isConnected||art.dataset.url!==url||test.naturalWidth!==576||![248,1240].includes(test.naturalHeight))return;const im=art.firstElementChild;im.setAttribute('height',String(test.naturalHeight));im.setAttribute('href',url);art.setAttribute('visibility','visible');if(scene==='church'&&interiorTest&&villagePriestNpcMode(priestNpcState)==='offline')priestNpcMarker?.setAttribute('visibility','visible');}).catch(()=>{});}}if(priestNpcCard){const title=mode==='offline'?'† 미사 집전 NPC · 오프라인':mode==='online'?'신부님 접속 중 · NPC 숨김':'신부님 접속 상태 확인 중';const detail=mode==='offline'?'제대 NPC 표시 상태입니다. 실제 미사 기록과 무관하며 도트 집전 모션은 리소스 연결 전입니다.':mode==='online'?'오프라인용 NPC는 나타나지 않습니다.':'상태를 확인할 수 없으면 NPC를 숨깁니다.';priestNpcCard.replaceChildren(node('strong',title),node('p',detail,'hint'));if(mode==='offline'&&Object.keys(priestNpcState?.appearance||{}).length)priestNpcCard.append(node('small','마지막으로 저장한 신부님 외모 설정 확인 완료 · 도트 합성 연결 전'));}}
+ /* v0.186: the offline priest is a separate celebrant sprite. At the invitation to Communion,
+    both hands hold the single Host; no label, shadow, chat prompt or simulated sacramental action. */
+ function drawPriestCelebrant(root,appearance){
+  const a=villageAppearanceNormalize('priest',appearance);
+  const skin={light:'#F5D8BC',peach:'#EDBCA7',warm:'#DAB18C',brown:'#AD7C5F'}[a.skin],skinShade={light:'#D9A58D',peach:'#CB8D78',warm:'#B78365',brown:'#81543F'}[a.skin];
+  const hair={brown:'#684B3A',black:'#302A2D',chestnut:'#804B39',blond:'#D5B06C',silver:'#B5ACB4',lavender:'#A69AC5',pink:'#C98DAA'}[a.hairColor],eyes={brown:'#674632',black:'#30272C',purple:'#755B9B',blue:'#5780A3',green:'#63856A'}[a.eyeColor];
+  const g=s('g',{'shape-rendering':'geometricPrecision','data-celebrant-pose':'host-both-hands'},root);
+  const p=(d,fill,stroke='none',sw=1)=>s('path',{d,fill,stroke,'stroke-width':sw,'stroke-linejoin':'round','stroke-linecap':'round'},g);
+  const r=(x,y,w,h,fill,rx=0)=>s('rect',{x,y,width:w,height:h,rx,fill},g);
+  const e=(cx,cy,rx,ry,fill,stroke='none',sw=1)=>s('ellipse',{cx,cy,rx,ry,fill,stroke,'stroke-width':sw},g);
+  // Chibi proportions; the sanctuary's altar occludes the lower robe.
+  p('M-20 -76 Q-40 -72 -43 -40 L-43 4 Q0 16 43 4 L43 -40 Q40 -72 20 -76Z','#EEE4D3','#685244',2);
+  p('M-18 -76 Q-36 -72 -39 -49 L-27 4 Q0 12 27 4 L39 -49 Q36 -72 18 -76 L0 -64Z','#E8D7AF','#AA8452',1.5);
+  p('M-19 -72 Q-27 -47 -24 5 M19 -72 Q27 -47 24 5','none','#F9EBD1',2);
+  p('M-9 -72 L-8 8 L8 8 L9 -72 L0 -62Z','#C49B52','#9C733D',1);
+  r(-2,-31,4,15,'#FFF0C4');r(-6,-27,12,4,'#FFF0C4');
+  // Hair behind the ears/face, with the saved appearance options.
+  if(['bob','long','braids','bun'].includes(a.hairStyle)){p('M-28 -106 Q-25 -133 0 -133 Q25 -133 28 -106 L28 -69 Q13 -61 0 -70 Q-13 -61 -28 -69Z',hair,'#49372F',1.5);if(a.hairStyle==='bun')e(0,-136,11,9,hair,'#49372F');if(a.hairStyle==='braids'){e(-26,-78,7,18,hair);e(26,-78,7,18,hair);}}
+  e(-25,-102,5,7,skin,skinShade);e(25,-102,5,7,skin,skinShade);
+  e(0,-103,a.face==='oval'?22:25,a.face==='round'?24:27,skin,'#8E6451',1.5);
+  e(-10,-92,4,2,'#EAA99D');e(10,-92,4,2,'#EAA99D');
+  const hairTop=a.hairStyle==='side-part'?'M-26 -103 Q-30 -128 -10 -135 Q13 -140 28 -119 L26 -101 L17 -115 Q9 -121 4 -126 Q-9 -112 -24 -109Z':a.hairStyle==='wavy-short'?'M-27 -103 Q-34 -114 -26 -124 Q-27 -132 -15 -134 Q-8 -142 2 -137 Q14 -141 20 -132 Q31 -131 28 -119 Q34 -112 25 -103 L21 -114 Q11 -119 5 -114 L0 -121 Q-7 -110 -16 -115 L-23 -107Z':'M-27 -103 Q-31 -130 -10 -136 Q15 -140 27 -120 L26 -103 L20 -115 Q0 -110 -12 -119 L-23 -108Z';
+  p(hairTop,hair,'#49372F',1.6);p('M-21 -124 Q-12 -131 -5 -129 M8 -131 Q17 -129 22 -122','none','#FFFFFF35',1.5);
+  for(const x of [-10,10]){p('M'+(x-5)+' -109 Q'+x+' -112 '+(x+5)+' -109','none','#755344',1.2);e(x,-102,a.eyeShape==='narrow'?3.6:4.2,a.eyeShape==='round'?4.8:a.eyeShape==='soft'?3.6:2.4,eyes);e(x-1,-103.5,1,1.2,'#FFF9EE');}
+  if(a.glasses==='round'){e(-10,-103,8,7,'none','#594C4C',1.5);e(10,-103,8,7,'none','#594C4C',1.5);p('M-2 -103 Q0 -105 2 -103 M-18 -104 L-25 -107 M18 -104 L25 -107','none','#594C4C',1.2);}
+  p('M0 -100 L-1 -95 L2 -95 M-4 -89 Q0 -91 4 -89','none','#9C6659',1.1);
+  r(-7,-79,14,8,'#F8F0E0',2);
+  // Raised elbows and symmetric hands supporting the lower sides of one white Host.
+  p('M-35 -62 Q-42 -50 -37 -39 Q-30 -30 -21 -36 L-6 -52 L-13 -63 L-23 -50 L-25 -63Z','#F4E9D6','#9E825F',1.5);
+  p('M35 -62 Q42 -50 37 -39 Q30 -30 21 -36 L6 -52 L13 -63 L23 -50 L25 -63Z','#F4E9D6','#9E825F',1.5);
+  e(0,-66,13.5,13.5,'#FFFDF1','#B8A68B',1.3);
+  p('M0 -74 L0 -58 M-6 -67 L6 -67','none','#D7CDBA',.8);
+  p('M-18 -50 Q-21 -58 -16 -64 L-12 -70 Q-9 -72 -8 -68 L-10 -62 L-7 -59 Q-5 -56 -8 -52 L-13 -47Z',skin,skinShade,1.1);
+  p('M18 -50 Q21 -58 16 -64 L12 -70 Q9 -72 8 -68 L10 -62 L7 -59 Q5 -56 8 -52 L13 -47Z',skin,skinShade,1.1);
+  p('M-15 -59 L-11 -62 M-13 -56 L-9 -59 M15 -59 L11 -62 M13 -56 L9 -59','none',skinShade,.8);
+ }
+ function renderPriestNpc(){const mode=villagePriestNpcMode(priestNpcState),show=dialog.open&&scene==='church'&&interiorTest&&mode==='offline'&&avatarRole!=='priest';if(priestNpcMarker){if(show){const appearance=villageAppearanceNormalize('priest',priestNpcState?.appearance),sig=JSON.stringify(appearance);if(priestNpcMarker.dataset.appearance!==sig){priestNpcMarker.replaceChildren();drawPriestCelebrant(priestNpcMarker,appearance);priestNpcMarker.dataset.appearance=sig;}}priestNpcMarker.setAttribute('visibility',show?'visible':'hidden');}if(priestNpcCard){const title=mode==='offline'&&avatarRole!=='priest'?'신부님 부재 중':mode==='online'||avatarRole==='priest'?'신부님 접속 중':'신부님 접속 상태 확인 중';priestNpcCard.replaceChildren(node('strong',title));}}
  async function pollPriestNpc(){if(priestPollBusy||!dialog.open||scene!=='church'||document.hidden||user?.id!==actor)return;const epoch=priestPollEpoch;priestPollBusy=true;try{const {data,error}=await client.rpc('jp_village_priest_status');if(epoch!==priestPollEpoch||!dialog.open||scene!=='church'||user?.id!==actor)return;if(error||typeof data?.online!=='boolean')throw Error('status');priestNpcState={online:data.online,appearance:data.appearance&&Object.keys(data.appearance).length?villageAppearanceNormalize('priest',data.appearance):{}};renderPriestNpc();}catch{if(epoch===priestPollEpoch&&dialog.open&&scene==='church'){priestNpcState=null;renderPriestNpc();}}finally{if(epoch===priestPollEpoch)priestPollBusy=false;}}
  function stopPriestNpcPoll(){priestPollEpoch++;clearInterval(priestPollTimer);priestPollTimer=0;priestPollBusy=false;priestNpcState=null;priestNpcCard=null;priestNpcMarker=null;document.removeEventListener('visibilitychange',pollPriestNpc);}
  function startPriestNpcPoll(){clearInterval(priestPollTimer);priestPollTimer=setInterval(pollPriestNpc,5000);document.addEventListener('visibilitychange',pollPriestNpc);void pollPriestNpc();}
