@@ -341,7 +341,10 @@ const villageRoutes=[
  [[900,635],[960,680],[1010,730],[1020,820],[1020,940],[1230,930]],
  [[510,940],[650,960],[780,960],[930,960],[1020,940]]
 ];
-function villageWalkable(x,y){if(x<30||x>1506||y<40||y>994)return false;for(const route of villageRoutes){for(let i=1;i<route.length;i++){const [ax,ay]=route[i-1],[bx,by]=route[i],dx=bx-ax,dy=by-ay;const t=Math.max(0,Math.min(1,((x-ax)*dx+(y-ay)*dy)/(dx*dx+dy*dy||1)));if(Math.hypot(x-ax-t*dx,y-ay-t*dy)<=48)return true;}}return false;}
+/* v0.135: forgiving outdoor walking area; retain boundaries and facility positions. */
+function villageWalkable(x,y){if(!Number.isFinite(x)||!Number.isFinite(y)||x<30||x>1506||y<40||y>994)return false;
+ if(((x-780)/158)**2+((y-640)/125)**2<=1)return true;
+ for(const route of villageRoutes){for(let i=1;i<route.length;i++){const [ax,ay]=route[i-1],[bx,by]=route[i],dx=bx-ax,dy=by-ay;const t=Math.max(0,Math.min(1,((x-ax)*dx+(y-ay)*dy)/(dx*dx+dy*dy||1)));if(Math.hypot(x-ax-t*dx,y-ay-t*dy)<=76)return true;}}return false;}
 /* v0.134: optional walking directions, using the same collision rules as the player. */
 function villageGuidePath(x,y,spot){
  const step=16,queue=[[x,y,-1]],seen=new Set(['0,0']);
