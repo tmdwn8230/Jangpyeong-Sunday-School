@@ -231,9 +231,9 @@ async function renderServerDashboard(seq){
  for(const [label,value] of [['등록 학생',sum('students')+'명'],['교리 출석',sum('catechism')+unit],['미사 출석',sum('mass')+unit],['미사 결석',sum('absent')+unit],['전례 봉사 완료',liturgy+'건'],['레지오 출석',legionKeys.size+unit]]){const c=node('div','','dash-card');c.append(node('small',label),node('strong',value));grid.append(c);}
  periodPanel.append(grid,node('p',one?'선택 날짜의 출결 기록입니다.':'명·회는 기간 중 누적 인원입니다. 예: 10명이 4번 출석하면 40명·회입니다. 등록 학생은 현재 인원입니다.','hint'));
  const studentIndex=dashboardStudentIndex(opsRoster,a,l,g);
-  periodPanel.append(node('h3','전체 반별 출결·봉사 현황'),node('p','선택 기간의 모든 반을 비교합니다. '+(one?'출결 단위: 명':'출결 단위: 명·회')+' · 봉사 단위: 건','hint'));
+  periodPanel.append(node('h3','전체 반별 교리·미사 출결'),node('p','선택 기간의 모든 반을 비교합니다. '+(one?'출결 단위: 명':'출결 단위: 명·회') ,'hint'));
   const allClassWrap=node('div','','dash-table-scroll dash-all-class-scroll'),allClassTable=node('table','','dash-table dash-all-class-table');allClassTable.setAttribute('aria-label','선택 기간 전체 반별 통계');
-  const classFields=[['students','등록 학생'],['catechism','교리 출석'],['catechismAbsent','교리 결석'],['mass','미사 출석'],['massAbsent','미사 결석'],['liturgy','전례 봉사'],['legion','레지오 출석']];
+  const classFields=[['catechism','교리 출석'],['catechismAbsent','교리 결석'],['mass','미사 출석'],['massAbsent','미사 결석']];
   const allHead=node('thead'),allHeadRow=node('tr');for(const label of ['소속 반',...classFields.map(x=>x[1])]){const th=node('th',label);th.scope='col';allHeadRow.append(th);}allHead.append(allHeadRow);allClassTable.append(allHead);
   const allBody=node('tbody');for(const [i,label] of opsClasses.entries()){const metrics=dashboardClassMetrics(studentIndex,i+1),tr=node('tr'),th=node('th',label);th.scope='row';tr.append(th);for(const [key] of classFields)tr.append(node('td',String(metrics[key])));allBody.append(tr);}allClassTable.append(allBody);allClassWrap.append(allClassTable);periodPanel.append(allClassWrap);
 
