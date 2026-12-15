@@ -528,8 +528,8 @@ function mountVillageInteractions(map,dialog,actor,session,live,stopMovement,onO
  const whisperDrafts=new Map();let composerThread=null,whisperSending=false,whisperQueued=null,previousInert=false;
  function activeThread(){return (contactData?.threads||[]).find(t=>t.id===thread&&t.state==='accepted');}
  function updateWhisperComposer(){counter.textContent=input.value.length+'/200';send.disabled=whisperSending||!input.value.trim();cancel.disabled=whisperSending;input.readOnly=whisperSending;writeBtn.textContent=whisperDrafts.get(thread)?.trim()?'작성 중 · 이어 쓰기':'귓속말 입력하기';}
- function openWhisperComposer(){const target=activeThread();if(!live()||closed||mode!=='thread'||!target||composerThread||dialog.classList.contains('village-composing'))return;stopMovement();composerThread=thread;input.value=whisperDrafts.get(thread)||'';ctitle.textContent=(target.label||'친구')+' · 귓속말';cstatus.textContent='';const shell=dialog.querySelector('.village-preview-shell');previousInert=!!shell?.inert;if(shell)shell.inert=true;dialog.classList.add('village-composing');composer.hidden=false;updateWhisperComposer();input.focus({preventScroll:true});}
- function closeWhisperComposer(restore=true,force=false){if(!composerThread||whisperSending&&!force)return;whisperDrafts.set(composerThread,input.value);composerThread=null;whisperQueued=null;input.blur();composer.hidden=true;dialog.classList.remove('village-composing');const shell=dialog.querySelector('.village-preview-shell');if(shell)shell.inert=previousInert;updateWhisperComposer();if(restore&&dialog.open&&!panel.hidden&&!form.hidden)writeBtn.focus({preventScroll:true});}
+ function openWhisperComposer(){const target=activeThread();if(!live()||closed||mode!=='thread'||!target||composerThread||dialog.classList.contains('village-composing'))return;stopMovement();composerThread=thread;input.value=whisperDrafts.get(thread)||'';ctitle.textContent=(target.label||'친구')+' · 귓속말';cstatus.textContent=villageNativeLandscape()?'':'가로 키보드를 사용하려면 화면 회전 잠금을 해제하고 휴대폰을 가로로 돌려 주세요.';const shell=dialog.querySelector('.village-preview-shell');previousInert=!!shell?.inert;if(shell)shell.inert=true;villageBeginCompose(dialog);composer.hidden=false;updateWhisperComposer();input.focus({preventScroll:true});}
+ function closeWhisperComposer(restore=true,force=false){if(!composerThread||whisperSending&&!force)return;whisperDrafts.set(composerThread,input.value);composerThread=null;whisperQueued=null;input.blur();composer.hidden=true;villageEndCompose(dialog);const shell=dialog.querySelector('.village-preview-shell');if(shell)shell.inert=previousInert;updateWhisperComposer();if(restore&&dialog.open&&!panel.hidden&&!form.hidden)writeBtn.focus({preventScroll:true});}
  function submitWhisper(){const body=input.value.trim(),target=composerThread;if(!body||!target||whisperSending||!live()||mode!=='thread'||target!==thread||!activeThread())return;if(busy){whisperQueued={target,body};cstatus.textContent='연결 중 · 전송 대기';return;}whisperSending=true;cstatus.textContent='전송 중…';updateWhisperComposer();void request('send',{p_id:target,p_body:body},()=>{whisperDrafts.delete(target);if(composerThread===target){input.value='';closeWhisperComposer();}updateWhisperComposer();});}
  input.addEventListener('input',()=>{if(composerThread)whisperDrafts.set(composerThread,input.value);whisperQueued=null;updateWhisperComposer();});
  input.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing&&e.keyCode!==229){e.preventDefault();submitWhisper();}});
@@ -613,9 +613,9 @@ function mountVillageSocial(map,dialog,barActions,actor,getScene,stopMovement,on
  input.rows=2;input.maxLength=200;input.placeholder='메시지를 입력하세요';input.setAttribute('aria-label','마을 메시지');input.setAttribute('autocomplete','off');input.setAttribute('autocapitalize','off');input.setAttribute('autocorrect','off');input.setAttribute('enterkeyhint','send');input.setAttribute('inputmode','text');input.setAttribute('data-lpignore','true');input.spellcheck=false;send.type='submit';composeForm.setAttribute('autocomplete','off');
  composeHead.append(composeTitle,composeCancel);composeForm.append(input,counter,send);composeCard.append(composeHead,composeStatus,composeForm);composer.append(composeCard);dialog.append(composer);
  let composeOpen=false,composeSending=false,queuedMessage=null,shellWasInert=false;
- function updateComposer(){counter.textContent=input.value.length+'/200';send.disabled=composeSending||!input.value.trim();writeBtn.textContent=input.value.trim()?'작성 중인 메시지 · 이어 쓰기':'메시지 입력하기';}
- function openComposer(){if(!live()||mode!=='chat'||composeOpen)return;stopMovement();const shell=dialog.querySelector('.village-preview-shell');shellWasInert=!!shell?.inert;if(shell)shell.inert=true;composeOpen=true;dialog.classList.add('village-composing');composer.hidden=false;composeTitle.textContent=scope==='map'?'현재 맵 채팅':'마을 전체 채팅';composeStatus.textContent='';updateComposer();input.focus({preventScroll:true});}
- function closeComposer(restore=true){if(!composeOpen)return;composeOpen=false;queuedMessage=null;input.blur();composer.hidden=true;dialog.classList.remove('village-composing');const shell=dialog.querySelector('.village-preview-shell');if(shell)shell.inert=shellWasInert;updateComposer();if(restore&&dialog.open&&!form.hidden)writeBtn.focus({preventScroll:true});}
+ function updateComposer(){counter.textContent=input.value.length+'/200';send.disabled=composeSending||!input.value.trim();composeCancel.disabled=composeSending;input.readOnly=composeSending;writeBtn.textContent=input.value.trim()?'작성 중인 메시지 · 이어 쓰기':'메시지 입력하기';}
+ function openComposer(){if(!live()||mode!=='chat'||composeOpen)return;stopMovement();const shell=dialog.querySelector('.village-preview-shell');shellWasInert=!!shell?.inert;if(shell)shell.inert=true;composeOpen=true;villageBeginCompose(dialog);composer.hidden=false;composeTitle.textContent=scope==='map'?'현재 맵 채팅':'마을 전체 채팅';composeStatus.textContent=villageNativeLandscape()?'':'가로 키보드를 사용하려면 화면 회전 잠금을 해제하고 휴대폰을 가로로 돌려 주세요.';updateComposer();input.focus({preventScroll:true});}
+ function closeComposer(restore=true){if(!composeOpen||composeSending&&restore)return;composeOpen=false;queuedMessage=null;input.blur();composer.hidden=true;villageEndCompose(dialog);const shell=dialog.querySelector('.village-preview-shell');if(shell)shell.inert=shellWasInert;updateComposer();if(restore&&dialog.open&&!form.hidden)writeBtn.focus({preventScroll:true});}
  function submitComposer(){const body=input.value.trim();if(!body||composeSending||!composeOpen)return;if(busy){queuedMessage=body;composeStatus.textContent='연결 중 · 곧 전송합니다.';return;}composeSending=true;composeStatus.textContent='전송 중…';updateComposer();void request('send',{p_body:body},()=>{if(input.value.trim()===body)input.value='';composeSending=false;updateComposer();closeComposer();});}
  input.addEventListener('input',()=>{queuedMessage=null;updateComposer();});
  input.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing&&e.keyCode!==229){e.preventDefault();submitComposer();}});
@@ -1005,14 +1005,28 @@ function mountOriginalVillage(map,dialog,designFiles,avatarRole,barActions){
 }
 
 /* v0.132: fit the village to the visible mobile viewport, not a fixed aspect ratio. */
+/* v0.155: detect the OS orientation, not the keyboard-shrunken viewport. */
+function villageNativeLandscape(){
+ const type=screen.orientation?.type;
+ if(typeof type==='string'&&/^(portrait|landscape)/.test(type))return type.startsWith('landscape');
+ if(typeof window.orientation==='number')return Math.abs(window.orientation)===90;
+ return window.matchMedia('(orientation: landscape)').matches;
+}
+function villageBeginCompose(dialog){
+ const landscape=villageNativeLandscape(),shell=dialog.querySelector('.village-preview-shell');
+ dialog.dataset.composeLandscape=landscape?'1':'0';
+ if(landscape&&shell){dialog.style.setProperty('--village-compose-game-w',shell.offsetWidth+'px');dialog.style.setProperty('--village-compose-game-h',shell.offsetHeight+'px');}
+ dialog.classList.add('village-composing');
+}
+function villageEndCompose(dialog){dialog.classList.remove('village-composing');delete dialog.dataset.composeLandscape;dialog.style.removeProperty('--village-compose-game-w');dialog.style.removeProperty('--village-compose-game-h');}
 function mountVillageViewport(dialog){
  const vv=window.visualViewport;let frame=0,closed=false;
  function fit(){frame=0;if(closed||!dialog.open)return;const w=Math.floor(vv?.width||window.innerWidth),h=Math.floor(vv?.height||window.innerHeight);if(w<1||h<1)return;
- const rotated=window.matchMedia('(orientation: portrait)').matches;
+ const rotated=!villageNativeLandscape();
  dialog.style.setProperty('--village-view-w',w+'px');dialog.style.setProperty('--village-view-h',h+'px');
  dialog.style.setProperty('--village-view-x',Math.max(0,vv?.offsetLeft||0)+'px');dialog.style.setProperty('--village-view-y',Math.max(0,vv?.offsetTop||0)+'px');
  dialog.style.setProperty('--village-logical-w',(rotated?h:w)+'px');dialog.style.setProperty('--village-logical-h',(rotated?w:h)+'px');
- dialog.dataset.rotated=rotated?'1':'0';dialog.classList.toggle('village-compact',(rotated?w:h)<420);dialog.classList.toggle('village-tight',(rotated?w:h)<300);
+ if(dialog.classList.contains('village-composing')&&dialog.dataset.composeLandscape!==(rotated?'0':'1')){dialog.dataset.composeLandscape=rotated?'0':'1';dialog.style.removeProperty('--village-compose-game-w');dialog.style.removeProperty('--village-compose-game-h');}dialog.dataset.rotated=rotated?'1':'0';dialog.classList.toggle('village-compact',(rotated?w:h)<420);dialog.classList.toggle('village-tight',(rotated?w:h)<300);
  }
  function queue(){if(!closed&&!frame)frame=requestAnimationFrame(fit);}
  window.addEventListener('resize',queue);window.addEventListener('orientationchange',queue);vv?.addEventListener('resize',queue);vv?.addEventListener('scroll',queue);
