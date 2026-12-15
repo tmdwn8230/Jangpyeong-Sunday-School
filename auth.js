@@ -379,7 +379,7 @@ function villageNear(x,y){let best=null,dist=64;for(const spot of villageDestina
    Original concept illustrations are reference material only. */
 const villageInteriorObjects=Object.freeze({
  church:[['altar',590,355,356,98],['sanctuary',550,305,436,148,true],['credence',1000,330,78,52],['confessional',1270,320,125,115],['flowers',480,370,50,55],['flowers',1010,405,50,55],['lectern',1125,365,96,75],['organ',125,350,150,100],['font',120,690,64,65],['notice',135,485,100,52],['statue',365,325,90,75],['rail',1170,190,250,42,false],...Array.from({length:4},(_,i)=>[['pew',315,510+i*65,320,34],['pew',901,510+i*65,320,34]]).flat()],
- class:[['board',515,205,506,54,false],['desk',630,385,276,88],['saint',744,310,48,36,false,'class'],['shelf',140,320,170,90],['shelf',1220,320,170,90],...Array.from({length:3},(_,i)=>[310,495,905,1090].map(x=>['desk',x,500+i*79,126,47])).flat()],
+ class:[['board',505,156,526,115,false,'class'],['teacherdesk',535,353,225,78],['saint',806,350,54,38,true,'class'],['shelf',145,320,178,92,true,'class'],['shelf',1210,320,178,92,true,'class'],['classdisplay',1010,330,140,66],['plant',140,465,55,45],['plant',1340,465,55,45],['rug',661,440,214,330,false],...Array.from({length:3},(_,i)=>[300,475,935,1110].flatMap(x=>[['desk',x,488+i*102,122,40,true,'class'],['chair',x+39,542+i*102,44,28]])).flat()],
  game:[['arcade',350,475,150,105,true,'ox'],['arcade',690,475,150,105,true,'memory'],['arcade',1030,475,150,105,true,'puzzle'],['desk',700,310,180,74],['saint',756,250,48,36,false,'game'],['plant',180,345,60,48],['plant',1300,345,60,48]],
  shop:[['shelf',180,325,220,100],['shelf',470,325,220,100],['shelf',850,325,220,100],['shelf',1140,325,220,100],['counter',650,505,236,90],['saint',744,455,48,36,false,'shop'],['rug',490,635,560,140,false]],
  garden:[['grotto',1090,300,240,145],['bedflowers',150,360,275,200],['bedflowers',440,340,220,145],['bedflowers',875,510,260,145],['bench',245,585,165,55],['bench',1190,530,165,55],['saint',356,625,48,36,false,'garden'],['rug',610,520,210,250,false]],
@@ -394,7 +394,7 @@ function villageInteriorWalkable(id,x,y){
  return !villageInteriorObjects[id].some(([kind,ox,oy,w,h,solid])=>solid!==false&&x>ox-p&&x<ox+w+p&&y>oy-p&&y<oy+h+p);
 }
 function villageInteriorAtExit(id,x,y){const cfg=villageInteriorTests[id];return !!cfg&&Math.hypot(x-cfg.exit[0],y-cfg.exit[1])<=65;}
-const villageInteriorStations=Object.freeze({church:[['기도하기',768,654,'†','church-prayer'],['성수대',210,740,'♢','church-water-prayer'],['미사 안내',270,530,'i','church-info'],['독서대',1173,467,'▤','church-reading']],class:[['성 토마스 아퀴나스',768,495,'…','class-npc'],['우리 반 말씀',768,750,'▤','class-pages'],['교리 복습',1250,750,'✎','class-review']],game:[['성 카를로 아쿠티스',790,410,'…','npc'],['성경 OX',425,625,'OX','ox'],['기억력 게임',765,625,'★','memory'],['성경 퍼즐',1105,625,'가','bible-puzzle']],shop:[['성 니콜라오',768,620,'…','npc'],['달란트 상점',768,770,'T']],garden:[['성녀 소화 데레사',380,685,'…','npc'],['기도문',760,745,'✿']],pet:[['아시시의 성 프란치스코',768,710,'…','npc'],['펫 입양',390,735,'♡']],room:[['가구와 펫 배치',768,665,'⌂']],notice:[['공지사항',768,550,'!']]});
+const villageInteriorStations=Object.freeze({church:[['기도하기',768,654,'†','church-prayer'],['성수대',210,740,'♢','church-water-prayer'],['미사 안내',270,530,'i','church-info'],['독서대',1173,467,'▤','church-reading']],class:[['성 토마스 아퀴나스',833,418,'…','class-npc'],['우리 반 말씀',1080,420,'▤','class-pages'],['교리 복습',768,469,'✎','class-review']],game:[['성 카를로 아쿠티스',790,410,'…','npc'],['성경 OX',425,625,'OX','ox'],['기억력 게임',765,625,'★','memory'],['성경 퍼즐',1105,625,'가','bible-puzzle']],shop:[['성 니콜라오',768,620,'…','npc'],['달란트 상점',768,770,'T']],garden:[['성녀 소화 데레사',380,685,'…','npc'],['기도문',760,745,'✿']],pet:[['아시시의 성 프란치스코',768,710,'…','npc'],['펫 입양',390,735,'♡']],room:[['가구와 펫 배치',768,665,'⌂']],notice:[['공지사항',768,550,'!']]});
 function villageInteriorStation(id,x,y){let best=78,found=null;for(const p of villageInteriorStations[id]||[]){const d=Math.hypot(x-p[1],y-p[2]);if(d<=best){best=d;found=p;}}return found;}
 
 /* v0.97: role-based outfit policy and local appearance preferences.
@@ -1069,7 +1069,16 @@ function mountOriginalVillage(map,dialog,designFiles,avatarRole,barActions){
    for(let yy=486;yy<810;yy+=30){rect(root,674,yy,6,12,'#E8C0A0');rect(root,856,yy,6,12,'#E8C0A0');rect(root,679,yy+5,3,3,'#F4D8B8');rect(root,853,yy+5,3,3,'#F4D8B8');}
    for(let i=0;i<7;i++){const x=118+i*65;const y=286;for(const xx of [x,1418-(x-118)-26]){rect(root,xx,y-30,26,29,'#9C7258');rect(root,xx+3,y-27,20,23,'#E3C6A5');cross(root,xx+13,y-23,.34,'#9C7258');}}
   }
-  else if(!garden){for(const x of [205,1200])windowAt(root,x,125,108,115);if(id!=='class')text(root,768,190,sceneNames[id],34,trim);}
+  else if(id==='class'){
+   rect(root,110,95,1316,185,'#E9D9C1');rect(root,110,95,1316,8,'#FAEEDB');
+   rect(root,110,251,1316,30,'#D0AD89');rect(root,110,253,1316,5,'#EDCDA7');
+   for(const x of [230,1150]){windowAt(root,x,117,108,116);rect(root,x-13,110,134,7,'#987F68');rect(root,x-10,118,15,109,'#CFB1C7');rect(root,x+103,118,15,109,'#CFB1C7');rect(root,x-8,169,11,5,'#E5CCD9');rect(root,x+105,169,11,5,'#E5CCD9');}
+   cross(root,768,103,.9,'#9E704F');
+   for(const x of [390,1055]){rect(root,x,150,60,78,'#AE8B6C');rect(root,x+4,154,52,70,'#FFF3D9');rect(root,x+10,163,40,19,x===390?'#A9C4A1':'#BCC8E0');for(let i=0;i<4;i++)rect(root,x+10,190+i*6,35,2,'#BEAD91');}
+   rect(root,115,299,1306,530,'#E5C5A1');
+   const plankId='jp-class-planks',planks=s('pattern',{id:plankId,width:144,height:60,patternUnits:'userSpaceOnUse'},defs);rect(planks,0,0,144,60,'#E5C5A1');rect(planks,0,0,144,1,'#C29E7A');rect(planks,0,30,144,1,'#C29E7A');rect(planks,0,0,1,30,'#CBA886');rect(planks,72,30,1,30,'#CBA886');rect(root,115,299,1306,530,'url(#'+plankId+')');
+  }
+  else if(!garden){for(const x of [205,1200])windowAt(root,x,125,108,115);text(root,768,190,sceneNames[id],34,trim);}
   else{for(let i=0;i<10;i++){const x=150+i*135;rect(root,x,180,22,110,'#9F815F');s('circle',{cx:x+11,cy:164,r:60,fill:'#91B26F'},root);s('circle',{cx:x-12,cy:146,r:38,fill:'#B2CC83'},root);}}
   const depth=s('g',{'data-interior-depth':'1','shape-rendering':'crispEdges'},root);interiorDepth=depth;interiorDepthItems=[];
   const wood=(g,w,h,top='#B98A62',front='#97603F')=>{rect(g,6,h-4,w,13,'#49312C22');rect(g,0,0,w,h,front);rect(g,5,5,w-10,Math.max(7,h-12),top);rect(g,5,5,w-10,7,'#E2B990');rect(g,5,h-9,w-10,5,'#70482E');};
@@ -1111,8 +1120,15 @@ function mountOriginalVillage(map,dialog,designFiles,avatarRole,barActions){
    else if(kind==='confessional'){rect(g,0,-20,w,h+20,'#79523F');rect(g,5,-15,w-10,9,'#B78861');for(let a=6;a<w-10;a+=w/3){rect(g,a,0,w/3-7,h-10,'#A97550');rect(g,a+4,7,w/3-15,h-24,'#BD9067');rect(g,a+4,7,w/3-15,34,'#8B644D');for(let k=7;k<31;k+=6)rect(g,a+k,10,2,28,'#C4A17B');}cross(g,w/2,-13,.48,'#F0D2A4');}
    else if(kind==='flowers'){rect(g,12,25,w-24,h-25,'#B58D6F');rect(g,9,23,w-18,7,'#D2AE8C');for(const [a,b,c] of [[12,2,'#F2D8A6'],[30,-6,'#F2E2CB'],[23,9,'#DCA3AF'],[8,-9,'#F5E5C7'],[36,9,'#E8BE93']]){rect(g,a+4,b+6,3,28,'#74915F');rect(g,a,b,12,10,c);rect(g,a+4,b+3,4,4,'#D6AD62');}}
    else if(kind==='rail'){rect(g,0,0,w,h,'#C28E68');rect(g,0,0,w,7,'#F0C69E');for(let a=12;a<w;a+=25)rect(g,a,-20,6,25,'#8F654E');}
-   else if(kind==='board'){rect(g,-5,-5,w+10,h+10,'#8D684D');rect(g,0,0,w,h,'#5B816B');rect(g,5,h-8,w-10,4,'#C4CEAE');}
+   else if(kind==='board'){
+    rect(g,-5,-5,w+10,h+10,'#8D684D');rect(g,0,0,w,h,'#577965');rect(g,5,5,w-10,h-10,'#678C74');rect(g,5,h-8,w-10,4,'#C4CEAE');
+    if(variant==='class'){text(g,w/2,34,'오늘의 교리',23,'#F4E9CF');rect(g,25,45,w-50,2,'#C9D5B9');text(g,w/2,71,'하느님의 사랑을 배워요',17,'#F4E9CF');rect(g,18,h-5,35,5,'#F5EBD4');rect(g,w-65,h-5,29,5,'#E8B5C8');}
+   }
    else if(kind==='shelf'){wood(g,w,h,'#B49170','#876649');for(let row=0;row<2;row++){for(let a=10;a<w-15;a+=19){rect(g,a,row*h/2+6,13,h/2-12,['#B48AB5','#8CAAC2','#E2C18D','#91B79A'][(a+row)%4]);}rect(g,6,(row+1)*h/2-4,w-12,5,'#75573F');}}
+   else if(kind==='chair'){rect(g,0,-14,w,19,'#936A4B');rect(g,4,-11,w-8,12,'#C3956C');rect(g,3,0,w-6,h-4,'#D7AB80');rect(g,5,3,w-10,h-10,'#E4C09A');rect(g,3,h-6,5,8,'#886044');rect(g,w-8,h-6,5,8,'#886044');}
+   else if(kind==='teacherdesk'){wood(g,w,h,'#C49A72','#946B4C');rect(g,14,12,w-28,h-27,'#B58A60');rect(g,16,13,w-32,4,'#DFBB96');rect(g,24,-5,57,19,'#F8EBCF');rect(g,51,-5,2,19,'#A78B70');rect(g,w-48,-8,27,22,'#8BA9B8');rect(g,w-43,-15,3,15,'#AF785F');rect(g,w-35,-17,3,17,'#B6A370');}
+   else if(kind==='classdisplay'){wood(g,w,h,'#CDA982','#A07B5C');rect(g,7,4,w-14,h-15,'#E9D8BB');for(let i=0;i<3;i++){rect(g,12+i*40,9,30,34,'#FFF8E8');rect(g,17+i*40,15,20,3,'#BBA78D');rect(g,17+i*40,22,20,3,'#BBA78D');}}
+   else if(kind==='desk'&&variant==='class'){wood(g,w,h,'#D2A780','#98704F');rect(g,8,4,w-16,4,'#EBD0AD');rect(g,8,h-10,9,13,'#886247');rect(g,w-17,h-10,9,13,'#886247');rect(g,32,8,45,19,'#FFF4DB');rect(g,54,8,2,19,'#BFA58B');for(let i=0;i<3;i++){rect(g,35,12+i*4,15,1,'#C0A98D');rect(g,58,12+i*4,15,1,'#C0A98D');}rect(g,82,11,17,3,'#B78083');}
    else if(kind==='desk'||kind==='counter'||kind==='bench'){wood(g,w,h,kind==='counter'?'#D8BA8D':'#C5A17D');if(kind==='desk'){rect(g,w*.32,8,w*.36,19,'#FFF6D9');rect(g,w*.5,8,2,19,'#BDA988');}if(kind==='counter'){rect(g,w-45,8,27,18,'#8FAFA9');rect(g,12,8,30,17,'#F1DBA4');}}
    else if(kind==='arcade'){const c={ox:'#8DA5CB',memory:'#BA9BC9',puzzle:'#80B9AA'}[variant];rect(g,0,-28,w,h+28,'#554B70');rect(g,8,-20,w-16,61,c);rect(g,15,-13,w-30,45,'#E5EAE1');text(g,w/2,18,{ox:'OX',memory:'★',puzzle:'가 나'}[variant],27,'#68527C');rect(g,8,45,w-16,27,c);rect(g,25,51,10,14,'#E9D478');rect(g,w-45,53,13,10,'#F3A5B8');rect(g,12,78,w-24,20,'#433C5B');}
    else if(kind==='plant'){rect(g,w*.25,h*.58,w*.5,h*.42,'#B58162');rect(g,w*.22,h*.55,w*.56,7,'#D2A087');rect(g,w*.45,-15,w*.1,h*.7,'#628653');for(const [a,b] of [[.15,-12],[.52,-28],[.33,-40]])rect(g,a*w,b,w*.35,25,'#94B773');}
@@ -1122,6 +1138,14 @@ function mountOriginalVillage(map,dialog,designFiles,avatarRole,barActions){
    else if(kind==='bedflowers'){rect(g,0,0,w,h,'#98AD77');rect(g,7,7,w-14,h-14,'#BBD09A');for(let a=20;a<w-12;a+=30)for(let b=22;b<h-12;b+=40){rect(g,a,b,4,12,'#73915F');rect(g,a-5,b-5,14,9,['#E5ACBC','#F2D98F','#F4E8D5'][(a+b)%3]);rect(g,a,b-3,4,4,'#F4D87A');}}
    else if(kind==='grotto'){rect(g,0,0,w,h,'#B6A48C');rect(g,10,12,w-20,h-24,'#D5C6AB');rect(g,w*.4,15,w*.2,h*.72,'#B4C8D8');s('circle',{cx:w/2,cy:15,r:15,fill:'#F0D2B5'},g);cross(g,w/2,50,.65,'#EEE4D3');}
    else if(kind==='pen'){rect(g,0,0,w,h,'#A1B983');rect(g,8,8,w-16,h-16,'#D2E0B4');rect(g,20,24,75,60,'#B18C64');poly(g,'10,30 58,0 105,30','#916748');rect(g,45,48,22,33,'#71533F');for(const [a,b] of [[w*.55,h*.4],[w*.7,h*.65]]){rect(g,a,b,29,20,'#F4E7D6');rect(g,a+20,b-10,22,22,'#EBD9C4');rect(g,a+22,b-15,6,8,'#AC8A76');rect(g,a+35,b-15,6,8,'#AC8A76');rect(g,a+34,b-1,3,3,'#5C463C');}for(let a=0;a<w;a+=28)rect(g,a,h-15,7,20,'#997750');rect(g,0,h-12,w,5,'#B89465');}
+   else if(kind==='saint'&&variant==='class'){
+    s('ellipse',{cx:w/2,cy:h-2,rx:24,ry:7,fill:'#59443232'},g);
+    rect(g,6,-29,w-12,h+26,'#4E423F');rect(g,10,-24,w-20,h+16,'#F4EDE1');
+    poly(g,'8,-28 20,-15 18,19 6,30 6,-21','#493E3D');poly(g,(w-8)+',-28 '+(w-20)+',-15 '+(w-18)+',19 '+(w-6)+',30 '+(w-6)+',-21','#493E3D');
+    rect(g,14,-54,w-28,29,'#E9C9A6');rect(g,10,-55,w-20,12,'#7B5E49');rect(g,18,-54,w-36,6,'#E9C9A6');rect(g,16,-40,4,4,'#4B4039');rect(g,w-20,-40,4,4,'#4B4039');rect(g,w/2-4,-29,8,2,'#9E705F');
+    rect(g,w/2-9,-16,18,18,'#D6B56A');rect(g,w/2-6,-13,12,12,'#F0D58D');cross(g,w/2,-12,.25,'#A37B46');
+    rect(g,3,5,15,22,'#7D5B46');rect(g,4,6,12,19,'#C09A71');rect(g,5,7,9,3,'#F3DEB6');rect(g,12,h-7,12,8,'#574841');rect(g,w-24,h-7,12,8,'#574841');
+   }
    else if(kind==='saint'){const c={class:'#9B8068',game:'#759BC6',shop:'#BD786E',garden:'#997E69',pet:'#9D896C'}[variant];rect(g,8,-26,w-16,h+22,c);rect(g,12,-51,w-24,25,'#F2D1B4');rect(g,10,-55,w-20,9,variant==='game'?'#76533F':'#A7907C');rect(g,15,-40,4,4,'#4E3D39');rect(g,w-19,-40,4,4,'#4E3D39');if(variant!=='game')rect(g,w/2-3,-16,6,18,'#F1DFBE');rect(g,10,h-4,11,6,'#67544D');rect(g,w-21,h-4,11,6,'#67544D');}
    if(['rug','board','rail','sanctuary'].includes(kind))depth.insertBefore(g,depth.firstChild);
    else interiorDepthItems.push({g,z});
@@ -1135,7 +1159,7 @@ function mountOriginalVillage(map,dialog,designFiles,avatarRole,barActions){
   drawPlayableInterior(id,interiorLayer,palette);
   for(const station of villageInteriorStations[id]||[]){const [name,sx,sy,glyph]=station;
    const g=s('g',{transform:'translate('+sx+' '+sy+')',role:'button',tabindex:0,'aria-label':name},interiorLayer);
-   if(id==='church'){
+   if(id==='church'||id==='class'){
     g.setAttribute('data-church-station','1');g.setAttribute('data-near','0');
     s('rect',{x:-40,y:-53,width:80,height:62,fill:'transparent','pointer-events':'all'},g);
     s('circle',{cx:0,cy:-20,r:12,fill:'#F9E8BB',stroke:'#AA805A','stroke-width':2,'pointer-events':'none',class:'village-church-pin'},g);
@@ -1210,7 +1234,11 @@ function mountOriginalVillage(map,dialog,designFiles,avatarRole,barActions){
  function mountFacilityNpc(root,id,expanded=false){
   const data=villageSaintTalk[id];if(!data||!npc[id])return;
   const [theme,crop,hello,topics]=data,box=node('section','','village-quest-card village-angel-dialogue village-facility-npc'),intro=node('div','','village-quest-intro'),copy=node('div'),url=designFiles.get(sceneAssets[id]);
-  if(url){const portrait=document.createElementNS(ns,'svg');portrait.setAttribute('viewBox',crop.join(' '));portrait.setAttribute('preserveAspectRatio','xMidYMid slice');portrait.setAttribute('aria-hidden','true');portrait.classList.add('village-quest-portrait');s('image',{x:0,y:0,width:1672,height:941,href:url,preserveAspectRatio:'none'},portrait);intro.append(portrait);}
+  if(id==='class'){
+   const liveNpc=interiorLayer.querySelector('[data-map-object="saint"]');
+   if(liveNpc){const portrait=document.createElementNS(ns,'svg');portrait.setAttribute('viewBox','0 -60 54 100');portrait.setAttribute('aria-hidden','true');portrait.classList.add('village-quest-portrait');const figure=liveNpc.cloneNode(true);figure.removeAttribute('transform');figure.removeAttribute('data-map-object');figure.removeAttribute('data-footprint');portrait.append(figure);intro.append(portrait);}
+   else {const icon=node('span','✦','village-quest-portrait');icon.setAttribute('aria-hidden','true');intro.append(icon);}
+  }else if(url){const portrait=document.createElementNS(ns,'svg');portrait.setAttribute('viewBox',crop.join(' '));portrait.setAttribute('preserveAspectRatio','xMidYMid slice');portrait.setAttribute('aria-hidden','true');portrait.classList.add('village-quest-portrait');s('image',{x:0,y:0,width:1672,height:941,href:url,preserveAspectRatio:'none'},portrait);intro.append(portrait);}
   copy.append(node('strong',npc[id]),node('p',theme,'hint'));intro.append(copy);box.append(intro);
   const body=node('div','','village-facility-talk-body');body.hidden=!expanded;
   const toggle=actionButton(expanded?'대화 접기':'이야기하기',()=>{body.hidden=!body.hidden;toggle.textContent=body.hidden?'이야기하기':'대화 접기';toggle.setAttribute('aria-expanded',String(!body.hidden));},true);toggle.setAttribute('aria-expanded',String(expanded));box.append(toggle,body);
