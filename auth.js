@@ -327,145 +327,76 @@ function forgetNavState(){try{sessionStorage.removeItem(navStorageKey);}catch(e)
 function restoreNavState(actor){const saved=readNavState(actor);opsTab=saved?.tab||'home';hymnMode=saved?.hymnMode||'month';hymnMonthServer=saved?.hymnMonth||'';hymnSearchServer='';serviceMonth=saved?.litMonth||'';serviceDate=serviceMonth?firstLitSunday(serviceMonth):'';serviceMass=serviceMasses[0];litReadOnly=false;serverCalendarState.teacher.month=saved?.calMonth||'';serverCalendarState.teacher.day=serverCalendarState.teacher.month?serverCalendarState.teacher.month+'-01':'';opsDate='';opsClass='';legDate='';legGroup='elementary';}
 
 
-/* Editable pixel-style village map, preview only. */
-function buildVillageMap(){
- const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg');
- svg.setAttribute('viewBox','0 0 960 456');svg.setAttribute('role','img');svg.setAttribute('aria-label','달란트 마을 지도: 중앙 성당과 분수, 왼쪽 게시판 및 교리 교실, 오른쪽 달란트 상점, 주변 성가 연습실·미니게임 센터·기도 정원·나의 방·펫 입양소');svg.classList.add('village-map-svg');
- function s(tag,attrs,parent=svg){const e=document.createElementNS(ns,tag);for(const [k,v] of Object.entries(attrs))e.setAttribute(k,v);parent.append(e);return e;}
- function rect(x,y,w,h,fill,parent=svg,extra={}){return s('rect',{x,y,width:w,height:h,fill,...extra},parent);}
- function poly(points,fill,parent=svg,extra={}){return s('polygon',{points,fill,...extra},parent);}
- function label(x,y,t,parent=svg,size=17){const e=s('text',{x,y,'font-size':size,'font-weight':'700','text-anchor':'middle',fill:'#49385F','font-family':'system-ui,sans-serif'},parent);e.textContent=t;return e;}
- function sign(x,y,w,t){rect(x+3,y+4,w,28,'#786D88');rect(x,y,w,28,'#FFF0D9',svg,{stroke:'#867093','stroke-width':2});label(x+w/2,y+19,t,svg,16);}
- function tree(x,y,pink=false){rect(x-6,y+10,12,21,'#8F756B');rect(x-20,y-10,40,24,pink?'#E6A9C4':'#7FA799');rect(x-13,y-20,26,12,pink?'#F3C2D5':'#ABC7A6');rect(x-25,y,50,14,pink?'#D996B6':'#739988');rect(x-12,y-9,12,6,pink?'#FCE0E8':'#C4D8AE');}
- function flower(x,y,color){rect(x,y+5,3,8,'#6F9980');rect(x-3,y,9,7,color);rect(x,y+2,3,3,'#FFF1B5');}
- function lamp(x,y){rect(x-2,y,4,30,'#615875');rect(x-7,y-10,14,13,'#615875');rect(x-4,y-7,8,7,'#FFE7A0');rect(x-7,y+29,14,4,'#615875');}
- function bench(x,y){rect(x,y,42,7,'#AE887B');rect(x,y+10,42,8,'#C69D86');rect(x+4,y+18,5,8,'#766A7A');rect(x+33,y+18,5,8,'#766A7A');}
- function house(x,y,w,h,roof,wall,name,kind){const g=s('g',{});rect(x+6,y+h-8,w,13,'#87978C',g);rect(x,y+23,w,h-23,wall,g,{stroke:'#796B86','stroke-width':3});poly((x-8)+','+(y+27)+' '+(x+w/2)+','+(y-8)+' '+(x+w+8)+','+(y+27),roof,g,{stroke:'#796B86','stroke-width':3});rect(x+7,y+27,w-14,5,'#F2DDE0',g);rect(x+w/2-12,y+h-33,24,31,'#A68AAA',g);for(const wx of [x+10,x+w-30]){rect(wx,y+39,20,19,'#F9E3A9',g,{stroke:'#A48DA8','stroke-width':2});rect(wx+9,y+39,2,19,'#A48DA8',g);rect(wx,y+47,20,2,'#A48DA8',g);}if(kind==='shop'){for(let i=0;i<6;i++)rect(x+2+i*(w-4)/6,y+28,(w-4)/6,12,i%2?'#FFF0DC':'#DCA3B4',g);}if(kind==='music'){label(x+w/2,y+20,'♪',g,20);}if(kind==='game'){label(x+w/2,y+20,'✦',g,20);}sign(x+(w-132)/2,y+h+6,132,name);}
- rect(0,0,960,456,'#A9BEA1');rect(0,0,960,82,'#9185AF');
- for(const [x,y] of [[34,17],[99,36],[186,13],[273,48],[356,16],[595,28],[690,12],[768,44],[861,18],[929,45]]){rect(x,y-4,3,11,'#FFF0B9');rect(x-4,y,11,3,'#FFF0B9');}
- for(let i=0;i<28;i++){const x=(i*137+41)%950,y=86+(i*67)%359;rect(x,y,8,4,'#BFD0AB');rect(x+12,y+7,4,4,'#91AE95');}
- rect(0,193,960,74,'#C6B1A6');rect(0,202,960,56,'#EAD9C6');rect(0,286,960,44,'#D5BFAE');rect(0,292,960,32,'#EAD9C6');rect(435,78,90,378,'#C6B1A6');rect(445,78,70,378,'#EAD9C6');
- for(let x=8;x<960;x+=32){rect(x,218,23,3,'#CEB9AC');rect(x+12,246,18,3,'#CEB9AC');rect(x,308,22,3,'#CEB9AC');}
- for(let y=86;y<456;y+=29){rect(454,y,16,3,'#CEB9AC');rect(485,y+12,20,3,'#CEB9AC');}
- // Central church: stepped pixel roof, lit stained glass, cross and entry.
- rect(371,160,218,17,'#8DA294');rect(383,77,194,84,'#F5E2CC',svg,{stroke:'#786B88','stroke-width':3});
- poly('370,81 370,69 389,69 389,55 409,55 409,41 429,41 429,27 531,27 531,41 551,41 551,55 571,55 571,69 590,69 590,81','#8772A7',svg,{stroke:'#6D5D91','stroke-width':3});
- rect(456,17,48,58,'#B3A0C6',svg,{stroke:'#6D5D91','stroke-width':3});rect(475,4,10,30,'#F9E9B2');rect(464,13,32,8,'#F9E9B2');rect(470,42,20,25,'#F9E6A9',svg,{stroke:'#786B88','stroke-width':2});
- for(const x of [402,530]){rect(x,91,28,40,'#AC95C4',svg,{stroke:'#7F6E96','stroke-width':2});rect(x+4,95,8,15,'#F4C4D5');rect(x+16,95,8,15,'#F9E3A9');rect(x+4,114,20,13,'#B5C8D9');}
- rect(462,111,36,50,'#967D9F');rect(479,112,2,48,'#6F5D80');rect(465,156,30,4,'#F0DCC5');sign(410,166,140,'교회 광장');
- house(58,92,144,82,'#9C87BC','#F1DCC8','교리 교실');house(233,93,120,81,'#B18EAD','#EFDCE8','성가 연습실','music');
- house(613,92,126,82,'#C18BA6','#F4E1D1','달란트 상점','shop');house(786,92,126,82,'#8E9DC0','#E7DDEC','미니게임 센터','game');
- // Garden, notice board and fountain.
- rect(365,210,230,76,'#D8C4B5');rect(378,217,204,62,'#EADBCD');
- rect(446,220,68,52,'#9388A9');rect(454,226,52,40,'#A5D1D4');rect(462,232,36,28,'#BFE4DE');rect(476,233,8,24,'#F1EBDE');rect(469,232,22,5,'#F1EBDE');
- rect(54,219,8,48,'#806E77');rect(121,219,8,48,'#806E77');rect(47,213,89,36,'#987EA0');rect(53,219,77,24,'#F9E9D4');rect(58,224,25,3,'#B08E9F');rect(58,230,59,3,'#B08E9F');sign(41,264,100,'공지사항');
- rect(637,216,132,57,'#C8D7AA',svg,{stroke:'#829A85','stroke-width':3});for(let i=0;i<7;i++){flower(650+i*17,228,i%2?'#E5A2BB':'#F3E4A3');flower(650+i*17,250,i%2?'#F3E4A3':'#D8AFD1');}
- house(77,349,136,68,'#B99AC3','#F5DDCD','나의 방');house(752,349,140,68,'#8FAE9E','#F1E5C8','펫 입양소');
- rect(274,346,407,103,'#C6D5AF',svg,{stroke:'#879E89','stroke-width':3});rect(299,363,357,63,'#B2C8A6');rect(464,354,32,82,'#E6D8BF');bench(330,395);bench(588,395);sign(414,419,132,'기도 정원');
- for(const [x,y,p] of [[26,103,1],[218,100,1],[744,105,1],[937,109,1],[28,337,0],[239,369,1],[715,372,1],[930,361,0],[320,360,0],[634,360,0],[318,238,1],[805,246,1],[906,241,0]])tree(x,y,!!p);
- for(const [x,y] of [[153,211],[348,211],[611,211],[799,211],[268,302],[685,302]])lamp(x,y);
- for(const [x,y] of [[167,279],[189,280],[220,279],[800,279],[831,280],[860,279],[291,433],[665,433]])flower(x,y,'#E2ABC8');
- return svg;
-}
-
-/* v0.89: local avatar movement and facility proximity. No saved state or currency writes. */
+/* v0.91: original approved artwork, four-direction sprite and landscape-first viewport. */
 const villageDestinations=[
- ['church','교회 광장',480,203,'미사와 전례를 만나는 공간입니다.'],
- ['class','교리 교실',130,207,'교리 활동을 위한 공간입니다.'],
- ['music','성가 연습실',293,207,'성가와 음악을 만나는 공간입니다.'],
- ['shop','달란트 상점',676,207,'아이템 구입 기능은 추후 연결됩니다.'],
- ['game','미니게임 센터',849,207,'미니게임을 준비하는 공간입니다.'],
- ['notice','공지사항',155,281,'마을 게시판 기능은 추후 연결됩니다.'],
- ['room','나의 방',145,331,'개인 방과 꾸미기 기능은 추후 연결됩니다.'],
- ['pet','펫 입양소',822,331,'펫 입양과 돌보기 기능은 추후 연결됩니다.'],
- ['garden','기도 정원',480,337,'기도하고 쉬어가는 공간입니다.']
+ ['church','성당',780,350,'미사와 전례를 만나는 공간입니다.'],
+ ['class','교리실',300,370,'교리 활동을 위한 공간입니다.'],
+ ['game','미니게임 센터',1220,370,'미니게임을 준비하는 공간입니다.'],
+ ['notice','게시판',160,570,'마을 공지사항 게시판입니다.'],
+ ['pet','펫 입양소',1330,610,'펫 입양과 돌보기 기능은 준비 중입니다.'],
+ ['garden','기도 정원',280,930,'성모님과 함께 기도하고 쉬어가는 공간입니다.'],
+ ['room','개인 방',780,960,'개인 방과 꾸미기 기능은 준비 중입니다.'],
+ ['shop','달란트 상점',1230,930,'성 니콜라오의 선물 가게입니다.'],
+ ['plaza','중앙 광장',780,640,'친구들과 만나는 마을 중심입니다.']
 ];
-function villageWalkable(x,y){
- if(x<14||x>946||y<198||y>440)return false;
- const blocks=[[44,205,139,292],[440,215,520,278],[630,211,776,278],[63,340,226,440],[738,340,906,440],[269,345,459,440],[501,345,686,440],[464,418,496,440]];
- if(blocks.some(([l,t,r,b])=>x>=l&&x<=r&&y>=t&&y<=b))return false;
- return true;
-}
-function villageNear(x,y){let best=null,dist=38;for(const spot of villageDestinations){const d=Math.hypot(spot[2]-x,spot[3]-y);if(d<dist){dist=d;best=spot;}}return best;}
-/* v0.90: free, device-local avatar appearance; never changes talent balance. */
-const villageAvatarOptions={
- skin:[['peach','밝은 복숭아','#F4C7AE'],['warm','따뜻한 베이지','#D8A184'],['brown','브라운','#A97355'],['deep','딥 브라운','#80503C']],
- hair:[['brown','갈색','#684D58'],['black','검정','#39313F'],['chestnut','밤색','#9A654B'],['blond','금발','#D3B06D']],
- style:[['short','짧은 머리'],['bob','단발'],['long','긴 머리'],['bun','올림 머리']],
- clothes:[['purple','라벤더','#A184C2'],['pink','로즈 핑크','#C386A5'],['blue','하늘색','#83A9C6'],['green','연두','#84AF91'],['cream','크림','#DFC98D']],
- accessory:[['none','없음'],['bow','리본'],['star','별 핀'],['glasses','안경']]
-};
-const villageAvatarDefaults={skin:'peach',hair:'brown',style:'short',clothes:'purple',accessory:'none'};
-function villageAvatarNormalize(value){const result={};for(const k of Object.keys(villageAvatarOptions))result[k]=villageAvatarOptions[k].some(o=>o[0]===value?.[k])?value[k]:villageAvatarDefaults[k];return result;}
-function villageAvatarKey(actor){return 'jp-village-avatar-v1:'+actor;}
-function villageAvatarLoad(actor){try{return villageAvatarNormalize(JSON.parse(localStorage.getItem(villageAvatarKey(actor))||'null'));}catch{return {...villageAvatarDefaults};}}
-function villageAvatarSave(actor,appearance){try{localStorage.setItem(villageAvatarKey(actor),JSON.stringify(villageAvatarNormalize(appearance)));return true;}catch{return false;}}
-function villageAvatarDraw(g,value,face='down'){
- const a=villageAvatarNormalize(value),ns='http://www.w3.org/2000/svg';g.replaceChildren();
- const color=k=>villageAvatarOptions[k].find(o=>o[0]===a[k])[2],skin=color('skin'),hair=color('hair'),clothes=color('clothes');
- function px(x,y,w,h,fill){const p=document.createElementNS(ns,'rect');for(const [k,v] of Object.entries({x,y,width:w,height:h,fill}))p.setAttribute(k,v);g.append(p);}
- px(-11,-3,22,6,'#718A77');px(-8,-10,7,10,'#55486B');px(1,-10,7,10,'#55486B');
- if(a.style==='long')px(-13,-39,26,24,hair);
- if(a.style==='bob')px(-12,-39,24,18,hair);
- if(a.style==='bun')px(-6,-47,12,9,hair);
- px(-10,-24,20,15,clothes);px(-14,-22,4,10,skin);px(10,-22,4,10,skin);px(-10,-40,20,17,hair);
- if(face!=='up'){px(-8,-35,16,13,skin);px(-8,-38,16,5,hair);
- if(face!=='right')px(-5,-30,3,3,'#302635');if(face!=='left')px(2,-30,3,3,'#302635');
- if(a.style==='bob'){px(-11,-34,3,12,hair);px(8,-34,3,12,hair);}
- if(a.accessory==='glasses'){px(-8,-31,7,1,'#49385F');px(1,-31,7,1,'#49385F');px(-1,-29,2,1,'#49385F');px(-8,-30,1,5,'#49385F');px(7,-30,1,5,'#49385F');px(-8,-25,7,1,'#49385F');px(1,-25,7,1,'#49385F');}
- }
- if(a.accessory==='bow'){px(4,-41,5,6,'#E69AB5');px(11,-41,5,6,'#E69AB5');px(9,-39,2,2,'#FFF0B5');}
- if(a.accessory==='star'){px(8,-40,3,9,'#F8E6A1');px(5,-37,9,3,'#F8E6A1');}
- px(-4,-17,8,3,'#FFF1BF');
-}
-function villageAvatarEditor(panel,appearance,commit,back){
- const draft=villageAvatarNormalize(appearance),ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg'),g=document.createElementNS(ns,'g');
- svg.setAttribute('viewBox','-24 -52 48 62');svg.setAttribute('role','img');svg.setAttribute('aria-label','선택한 아바타 미리보기');svg.classList.add('village-avatar-preview');g.setAttribute('shape-rendering','crispEdges');svg.append(g);
- const layout=node('div','','village-avatar-layout'),preview=node('div','','village-avatar-preview-pane'),form=node('div','','village-avatar-fields'),status=node('p','','village-avatar-save-status');status.setAttribute('role','status');
- preview.append(svg,node('small','무료 기본 외형'));layout.append(preview,form);
- const names={skin:'피부색',hair:'머리색',style:'머리 모양',clothes:'옷 색상',accessory:'장식'};
- const selects={};for(const k of Object.keys(villageAvatarOptions)){const label=node('label',names[k]),sel=node('select');for(const [id,title] of villageAvatarOptions[k])sel.add(new Option(title,id));sel.value=draft[k];sel.onchange=()=>{draft[k]=sel.value;villageAvatarDraw(g,draft);status.textContent='';};label.append(sel);form.append(label);selects[k]=sel;}
- const actions=node('div','','village-avatar-actions');actions.append(actionButton('저장',()=>{const saved=commit(draft);if(saved)back();else status.textContent='기기 저장을 사용할 수 없어 이번 입장에만 적용했어요.';}),actionButton('기본값',()=>{Object.assign(draft,villageAvatarDefaults);for(const k of Object.keys(selects))selects[k].value=draft[k];villageAvatarDraw(g,draft);status.textContent='';},true),actionButton('취소',back,true));
- panel.replaceChildren(node('strong','내 아바타 꾸미기'),layout,actions,node('small','외형은 현재 기기와 로그인 계정에만 저장됩니다. 달란트는 사용하지 않습니다.'),status);villageAvatarDraw(g,draft);
-}
-
-function mountVillageMovement(svg,map,dialog){
- const ns='http://www.w3.org/2000/svg',g=document.createElementNS(ns,'g');g.setAttribute('aria-hidden','true');g.setAttribute('shape-rendering','crispEdges');
- const actor=user.id;let appearance=villageAvatarLoad(actor);svg.append(g);
- const controls=node('div','','village-controls'),readout=node('p','방향키로 이동하세요.','village-nearby');readout.setAttribute('aria-live','polite');
- const dpad=node('div','','village-dpad'),enter=actionButton('시설 안내',()=>{if(!nearby)return;openFacility(nearby);});enter.disabled=true;
- const facility=node('div','','village-facility-detail');facility.hidden=true;facility.setAttribute('aria-live','polite');
- let x=480,y=310,nearby=null,face='down';
- function paint(){g.setAttribute('transform','translate('+x+' '+y+')');villageAvatarDraw(g,appearance,face);const next=villageNear(x,y);if(next?.[0]!==nearby?.[0]||!readout.dataset.ready){nearby=next;readout.textContent=nearby?'근처: '+nearby[1]:'방향키로 시설에 다가가세요.';enter.disabled=!nearby;enter.textContent=nearby?nearby[1]+' 안내':'시설 안내';readout.dataset.ready='1';}}
- function step(dx,dy){if(!dialog.open||!facility.hidden||!window.matchMedia('(orientation: landscape)').matches)return;face=dy<0?'up':dy>0?'down':dx<0?'left':'right';const nx=x+dx*12,ny=y+dy*12;if(villageWalkable(nx,ny)){x=nx;y=ny;}paint();}
- function openFacility(spot){if(!dialog.open)return;facility.replaceChildren(node('strong',spot[1]),node('p',spot[4]),node('p','시설 내부는 아직 준비 중입니다.','hint'),actionButton('← 지도 계속 보기',()=>{facility.hidden=true;dpad.querySelector('button')?.focus();},true));facility.hidden=false;facility.querySelector('button')?.focus();}
+const villageRoutes=[
+ [[780,350],[780,370],[650,370],[570,420],[570,520],[610,590],[660,635],[780,640],[900,635],[970,580],[990,500],[990,420],[910,370],[780,370]],
+ [[300,370],[420,390],[460,430],[420,500],[420,570],[570,520]],
+ [[160,570],[300,580],[420,570]],
+ [[1220,370],[1100,390],[1060,440],[990,500]],
+ [[990,500],[1080,500],[1100,580],[1200,610],[1330,610]],
+ [[660,635],[600,670],[500,700],[510,820],[510,940],[280,930]],
+ [[900,635],[960,680],[1010,730],[1020,820],[1020,940],[1230,930]],
+ [[510,940],[650,960],[780,960],[930,960],[1020,940]]
+];
+function villageWalkable(x,y){if(x<30||x>1506||y<40||y>994)return false;for(const route of villageRoutes){for(let i=1;i<route.length;i++){const [ax,ay]=route[i-1],[bx,by]=route[i],dx=bx-ax,dy=by-ay;const t=Math.max(0,Math.min(1,((x-ax)*dx+(y-ay)*dy)/(dx*dx+dy*dy||1)));if(Math.hypot(x-ax-t*dx,y-ay-t*dy)<=27)return true;}}return false;}
+function villageNear(x,y){let best=null,dist=48;for(const spot of villageDestinations){const d=Math.hypot(spot[2]-x,spot[3]-y);if(d<dist){dist=d;best=spot;}}return best;}
+function mountOriginalVillage(map,dialog){
+ const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg');
+ function s(tag,attrs={},parent=svg){const e=document.createElementNS(ns,tag);for(const [k,v] of Object.entries(attrs))e.setAttribute(k,v);parent.append(e);return e;}
+ svg.setAttribute('viewBox','0 0 1536 1024');svg.setAttribute('role','img');svg.setAttribute('aria-label','달란트 마을 중앙 광장과 기존 합의된 시설 배치');svg.classList.add('village-map-svg');
+ const schematic=s('g');s('rect',{width:1536,height:1024,fill:'#DFE8D3'},schematic);
+ for(const route of villageRoutes)s('polyline',{points:route.map(p=>p.join(',')).join(' '),fill:'none',stroke:'#FAF0DB','stroke-width':52,'stroke-linecap':'round','stroke-linejoin':'round'},schematic);
+ for(const [id,name,x,y] of villageDestinations){s('circle',{cx:x,cy:y,r:15,fill:'#8B73A6'},schematic);const label=s('text',{x,y:y-26,'text-anchor':'middle','font-size':30,'font-weight':700,fill:'#49385F'},schematic);label.textContent=name;}
+ const source=s('image',{x:0,y:0,width:1536,height:1024,preserveAspectRatio:'xMidYMid meet'});const assetStatus=node('p','원본 디자인 파일을 불러오는 중…','village-asset-status');
+ let mapReady=false,spriteReady=false,mapFailed=false,spriteFailed=false;
+ function assetMessage(){assetStatus.textContent=mapReady&&spriteReady?'원본 지도 · 원본 4방향 캐릭터':mapFailed||spriteFailed?'원본 이미지 연결 대기 · 현재는 좌표 확인용 배치입니다.':'원본 디자인 파일을 불러오는 중…';assetStatus.classList.toggle('asset-ready',mapReady&&spriteReady);}
+ source.addEventListener('load',()=>{mapReady=true;schematic.setAttribute('visibility','hidden');assetMessage();});
+ source.addEventListener('error',()=>{mapFailed=true;source.setAttribute('visibility','hidden');assetMessage();});
+ source.setAttribute('href','village-map.webp?v=091');
+ const marker=s('g',{'aria-hidden':'true'});const dot=s('circle',{cx:0,cy:-10,r:16,fill:'#7864A3',stroke:'#fff','stroke-width':4},marker);
+ const sprite=s('svg',{x:-30,y:-103,width:60,height:103,viewBox:'0 0 144 248',overflow:'hidden',visibility:'hidden'},marker);
+ const art=s('image',{x:0,y:0,width:576,height:248,preserveAspectRatio:'none'},sprite);
+ art.addEventListener('load',()=>{spriteReady=true;sprite.setAttribute('visibility','visible');dot.setAttribute('visibility','hidden');assetMessage();});
+ art.addEventListener('error',()=>{spriteFailed=true;assetMessage();});art.setAttribute('href','village-avatar.webp?v=091');
+ map.append(svg);
+ const controls=node('div','','village-controls'),readout=node('p','','village-nearby');readout.setAttribute('aria-live','polite');
+ const dpad=node('div','','village-dpad'),facility=node('div','','village-facility-detail');facility.hidden=true;
+ let x=780,y=640,face='down',nearby=null;
+ const enter=actionButton('시설 안내',()=>{if(!nearby)return;facility.replaceChildren(node('strong',nearby[1]),node('p',nearby[4]),node('p','시설 내부는 기존 디자인 시안을 기반으로 연결할 예정입니다.','hint'),actionButton('← 마을 지도',()=>{facility.hidden=true;enter.focus();},true));facility.hidden=false;facility.querySelector('button')?.focus();});
+ function paint(){marker.setAttribute('transform','translate('+x+' '+y+')');sprite.setAttribute('viewBox',({down:0,left:144,up:288,right:432}[face])+' 0 144 248');const n=villageNear(x,y);if(n?.[0]!==nearby?.[0]||!readout.dataset.ready){nearby=n;readout.textContent=n?'근처: '+n[1]:'시설 앞으로 이동하세요.';enter.textContent=n?n[1]+' 안내':'시설 안내';enter.disabled=!n;readout.dataset.ready='1';}}
+ function step(dx,dy){if(!dialog.open||!facility.hidden)return;face=dy<0?'up':dy>0?'down':dx<0?'left':'right';const nx=x+dx*20,ny=y+dy*20;if(villageWalkable(nx,ny)){x=nx;y=ny;}paint();}
  for(const [symbol,label,dx,dy,cls] of [['↑','위로',0,-1,'up'],['←','왼쪽',-1,0,'left'],['↓','아래로',0,1,'down'],['→','오른쪽',1,0,'right']]){const b=actionButton(symbol,()=>step(dx,dy));b.className='village-dir '+cls;b.setAttribute('aria-label',label);dpad.append(b);}
- const customize=actionButton('아바타 꾸미기',()=>{if(!dialog.open||user?.id!==actor)return;facility.hidden=false;facility.classList.add('village-avatar-editor');const back=()=>{facility.hidden=true;facility.classList.remove('village-avatar-editor');customize.focus();};villageAvatarEditor(facility,appearance,value=>{if(user?.id!==actor||!dialog.open)return false;appearance=villageAvatarNormalize(value);paint();return villageAvatarSave(actor,appearance);},back);facility.querySelector('select')?.focus();},true);
- controls.append(readout,dpad,enter,customize);map.append(controls,facility);
- dialog.addEventListener('keydown',e=>{const dirs={ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0]};if(dirs[e.key]&&facility.hidden&&window.matchMedia('(orientation: landscape)').matches){e.preventDefault();step(...dirs[e.key]);}});
+ controls.append(readout,dpad,enter,assetStatus);map.append(controls,facility);
+ dialog.addEventListener('keydown',e=>{const dirs={ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0]};if(dirs[e.key]&&facility.hidden){e.preventDefault();step(...dirs[e.key]);}});
  paint();
 }
-
-/* Village entry foundation: no game, purchase, or database writes. */
 function closeVillagePreview(){const d=el('jpVillagePreview');if(d?.open)d.close();if(d)d.remove();}
 function openVillagePreview(records){
  if(!user||busy||(!adminAllowed&&(el('memberHome').hidden||!records)))return;
  if(opsDirty&&!confirm('저장하지 않은 변경이 있습니다. 마을 미리보기로 이동할까요?'))return;
  closeVillagePreview();
  const d=node('dialog','','village-preview-dialog');d.id='jpVillagePreview';d.setAttribute('aria-labelledby','jpVillageTitle');
- const shell=node('div','','village-preview-shell');
- const bar=node('div','','village-preview-bar');
- const heading=node('h2','달란트 마을');heading.id='jpVillageTitle';
- const exit=actionButton('← 홈으로',()=>{closeVillagePreview();if(window.matchMedia('(orientation: landscape)').matches)message('휴대폰을 세로로 돌려 홈 화면을 이용하세요.');});
- bar.append(heading,exit);
- const rotate=node('div','','village-rotate');rotate.append(node('span','↻','village-rotate-icon'),node('h3','휴대폰을 가로로 돌려 주세요'),node('p','달란트 마을은 가로 화면으로 이용해요.'));
- const landscape=node('div','','village-landscape');
- const status=node('div','','village-status');status.append(node('strong','✦ 달란트 마을 지도 미리보기'));
- if(records){const totals=new Map(records.totals.map(x=>[x.student_id,x.total]));for(const st of records.students){const amount=totals.has(st.id)?totals.get(st.id):0;status.append(node('span',st.name+' · 누적 지급 '+amount+' T'));}if(!records.students.length)status.append(node('span','연결된 학생 정보 없음'));}
+ const shell=node('div','','village-preview-shell'),bar=node('div','','village-preview-bar'),heading=node('h2','달란트 마을');heading.id='jpVillageTitle';
+ bar.append(heading,actionButton('← 홈으로',closeVillagePreview));
+ const landscape=node('div','','village-landscape'),status=node('div','','village-status');
+ status.append(node('strong','✦ 달란트 마을'));
+ if(records){const totals=new Map(records.totals.map(x=>[x.student_id,x.total]));for(const st of records.students)status.append(node('span',st.name+' · 누적 지급 '+(totals.get(st.id)||0)+' T'));if(!records.students.length)status.append(node('span','연결된 학생 정보 없음'));}
  else status.append(node('span','교사 미리보기 · 개인 달란트 미표시'));
- const map=node('div','','village-map-stage'),svg=buildVillageMap();map.append(svg);mountVillageMovement(svg,map,d);
- landscape.append(status,map,node('p','방향키로 이동하고 아바타를 꾸며 보세요. 외형은 이 기기에만 저장됩니다. 게임과 상점 거래는 준비 중입니다. 누적 지급 달란트는 홈에서 조회한 값입니다.','village-preview-note'));
- shell.append(bar,rotate,landscape);d.append(shell);document.body.append(d);d.addEventListener('close',()=>d.remove(),{once:true});d.showModal();
+ const map=node('div','','village-map-stage');mountOriginalVillage(map,d);landscape.append(status,map,node('p','원본 시안 기반 지도 · 예시 아바타 · 시설 내부와 실제 거래는 준비 중입니다.','village-preview-note'));
+ shell.append(bar,landscape);d.append(shell);document.body.append(d);
+ let ownsLock=false,closed=false;d.addEventListener('close',()=>{closed=true;if(ownsLock){try{screen.orientation?.unlock?.();}catch{}}d.remove();},{once:true});d.showModal();
+ if(window.matchMedia('(orientation: portrait) and (pointer: coarse)').matches&&typeof screen.orientation?.lock==='function'){try{Promise.resolve(screen.orientation.lock('landscape')).then(()=>{if(closed||!d.open){try{screen.orientation.unlock();}catch{}}else ownsLock=true;}).catch(()=>{});}catch{}}
 }
 
 init();
