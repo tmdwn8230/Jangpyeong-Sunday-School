@@ -452,6 +452,32 @@ let villagePriestHeartbeatTimer=0,villagePriestHeartbeatActor=null,villagePriest
 function stopVillagePriestHeartbeat(){villagePriestHeartbeatEpoch++;clearInterval(villagePriestHeartbeatTimer);villagePriestHeartbeatTimer=0;villagePriestHeartbeatActor=null;villagePriestHeartbeatBusy=false;document.removeEventListener('visibilitychange',villagePriestHeartbeat);}
 async function villagePriestHeartbeat(){const actor=villagePriestHeartbeatActor,epoch=villagePriestHeartbeatEpoch;if(!actor||document.hidden||user?.id!==actor||villageAvatarRole(villageMembership)!=='priest'||villagePriestHeartbeatBusy)return;villagePriestHeartbeatBusy=true;try{await client.rpc('jp_village_priest_status',{p_heartbeat:true});}catch{}finally{if(epoch===villagePriestHeartbeatEpoch)villagePriestHeartbeatBusy=false;}}
 function startVillagePriestHeartbeat(actor){stopVillagePriestHeartbeat();if(villageAvatarRole(villageMembership)!=='priest')return;villagePriestHeartbeatActor=actor;document.addEventListener('visibilitychange',villagePriestHeartbeat);villagePriestHeartbeatTimer=setInterval(villagePriestHeartbeat,10000);void villagePriestHeartbeat();}
+/* v0.187: daily chasuble palette, based on the app's calculated liturgical calendar. */
+const villageChasublePalettes=Object.freeze({
+ white:{main:'#F1E7D3',edge:'#B69A6C',light:'#FFFAE9'},
+ green:{main:'#45815B',edge:'#285A3F',light:'#91B48A'},
+ purple:{main:'#795294',edge:'#513568',light:'#B594C7'},
+ red:{main:'#AE4349',edge:'#743036',light:'#D9827D'},
+ rose:{main:'#D28E9D',edge:'#99566D',light:'#F1BAC1'}
+});
+function villagePriestLiturgy(iso){
+ const lit=liturgicalDay(iso),d=calParse(iso),y=d.getUTCFullYear(),e=calEaster(y),palm=calAdd(e,-7);
+ // Good Friday has no Mass; on Holy Saturday the Vigil time is not yet linked.
+ if(iso===calISO(calAdd(e,-2))||iso===calISO(calAdd(e,-1)))return {color:iso===calISO(calAdd(e,-2))?'red':'white',celebrant:false};
+ if(lit.color){const color=lit.color.startsWith('백색')?'white':lit.color.startsWith('홍색')?'red':lit.color.startsWith('자색')?'purple':lit.style==='green'?'green':'white';return {color,celebrant:true};}
+ if(iso===calISO(calAdd(calAdvent(y),14))||iso===calISO(calAdd(e,-21)))return {color:'rose',celebrant:true};
+ // Selected fixed solemnities and feasts, subject to major seasonal precedence.
+ const fixed=iso.slice(5),sun=d.getUTCDay()===0,privileged=d>=palm&&d<calAdd(e,8);
+ if(!privileged){
+  if(fixed==='09-20')return {color:'red',celebrant:true};
+  if(['03-19','03-25','06-24'].includes(fixed)&&!(sun&&lit.style==='purple'))return {color:'white',celebrant:true};
+  if(!sun){
+   if(['04-25','05-03','05-14','06-29','07-03','07-25','08-10','08-24','09-14','09-21','10-18','10-28','11-30','12-26','12-28'].includes(fixed))return {color:'red',celebrant:true};
+   if(['02-02','02-22','07-22','08-06','09-08','11-09','12-27'].includes(fixed))return {color:'white',celebrant:true};
+  }
+ }
+ return {color:lit.style==='green'?'green':lit.style==='purple'?'purple':lit.style==='red'?'red':'white',celebrant:true};
+}
 function villagePriestNpcMode(status){return status?.online===true?'online':status?.online===false?'offline':'unknown';}
 async function savePriestNpcAppearance(actor,value){if(user?.id!==actor||villageAvatarRole(villageMembership)!=='priest')return false;try{const {error}=await client.rpc('jp_village_priest_status',{p_heartbeat:!document.hidden,p_appearance:villageAppearanceNormalize('priest',value)});return !error;}catch{return false;}}
 /* v0.102: village-only chat and online roster, independent of God가오톡.
@@ -1495,18 +1521,18 @@ function mountOriginalVillage(map,dialog,designFiles,avatarRole,barActions){
  function openRoomAvatar(){if(!dialog.open||scene!=='room'||!interiorTest||roomGuest||!avatarRole||user?.id!==actor||villageAvatarRole(villageMembership)!==avatarRole)return;interiorPosition={id:'room',xy:[x,y]};stop();scene='avatar-editor';interiorTest=false;presenceTransition();svg.style.visibility='hidden';joy.hidden=true;controls.hidden=true;facility.classList.add('village-scene-panel');villageAppearanceEditor(facility,avatarRole,actor,()=>startInteriorTest('room'),loadAvatar);}
  /* v0.186: the offline priest is a separate celebrant sprite. At the invitation to Communion,
     both hands hold the single Host; no label, shadow, chat prompt or simulated sacramental action. */
- function drawPriestCelebrant(root,appearance){
-  const a=villageAppearanceNormalize('priest',appearance);
+ function drawPriestCelebrant(root,appearance,color='white'){
+  const a=villageAppearanceNormalize('priest',appearance),vestment=villageChasublePalettes[color]||villageChasublePalettes.white;
   const skin={light:'#F5D8BC',peach:'#EDBCA7',warm:'#DAB18C',brown:'#AD7C5F'}[a.skin],skinShade={light:'#D9A58D',peach:'#CB8D78',warm:'#B78365',brown:'#81543F'}[a.skin];
   const hair={brown:'#684B3A',black:'#302A2D',chestnut:'#804B39',blond:'#D5B06C',silver:'#B5ACB4',lavender:'#A69AC5',pink:'#C98DAA'}[a.hairColor],eyes={brown:'#674632',black:'#30272C',purple:'#755B9B',blue:'#5780A3',green:'#63856A'}[a.eyeColor];
-  const g=s('g',{'shape-rendering':'geometricPrecision','data-celebrant-pose':'host-both-hands'},root);
+  const g=s('g',{'shape-rendering':'geometricPrecision','data-celebrant-pose':'host-both-hands','data-vestment-color':color},root);
   const p=(d,fill,stroke='none',sw=1)=>s('path',{d,fill,stroke,'stroke-width':sw,'stroke-linejoin':'round','stroke-linecap':'round'},g);
   const r=(x,y,w,h,fill,rx=0)=>s('rect',{x,y,width:w,height:h,rx,fill},g);
   const e=(cx,cy,rx,ry,fill,stroke='none',sw=1)=>s('ellipse',{cx,cy,rx,ry,fill,stroke,'stroke-width':sw},g);
   // Chibi proportions; the sanctuary's altar occludes the lower robe.
   p('M-20 -76 Q-40 -72 -43 -40 L-43 4 Q0 16 43 4 L43 -40 Q40 -72 20 -76Z','#EEE4D3','#685244',2);
-  p('M-18 -76 Q-36 -72 -39 -49 L-27 4 Q0 12 27 4 L39 -49 Q36 -72 18 -76 L0 -64Z','#E8D7AF','#AA8452',1.5);
-  p('M-19 -72 Q-27 -47 -24 5 M19 -72 Q27 -47 24 5','none','#F9EBD1',2);
+  p('M-18 -76 Q-36 -72 -39 -49 L-27 4 Q0 12 27 4 L39 -49 Q36 -72 18 -76 L0 -64Z',vestment.main,vestment.edge,1.5);
+  p('M-19 -72 Q-27 -47 -24 5 M19 -72 Q27 -47 24 5','none',vestment.light,2);
   p('M-9 -72 L-8 8 L8 8 L9 -72 L0 -62Z','#C49B52','#9C733D',1);
   r(-2,-31,4,15,'#FFF0C4');r(-6,-27,12,4,'#FFF0C4');
   // Hair behind the ears/face, with the saved appearance options.
@@ -1529,7 +1555,7 @@ function mountOriginalVillage(map,dialog,designFiles,avatarRole,barActions){
   p('M18 -50 Q21 -58 16 -64 L12 -70 Q9 -72 8 -68 L10 -62 L7 -59 Q5 -56 8 -52 L13 -47Z',skin,skinShade,1.1);
   p('M-15 -59 L-11 -62 M-13 -56 L-9 -59 M15 -59 L11 -62 M13 -56 L9 -59','none',skinShade,.8);
  }
- function renderPriestNpc(){const mode=villagePriestNpcMode(priestNpcState),show=dialog.open&&scene==='church'&&interiorTest&&mode==='offline'&&avatarRole!=='priest';if(priestNpcMarker){if(show){const appearance=villageAppearanceNormalize('priest',priestNpcState?.appearance),sig=JSON.stringify(appearance);if(priestNpcMarker.dataset.appearance!==sig){priestNpcMarker.replaceChildren();drawPriestCelebrant(priestNpcMarker,appearance);priestNpcMarker.dataset.appearance=sig;}}priestNpcMarker.setAttribute('visibility',show?'visible':'hidden');}if(priestNpcCard){const title=mode==='offline'&&avatarRole!=='priest'?'신부님 부재 중':mode==='online'||avatarRole==='priest'?'신부님 접속 중':'신부님 접속 상태 확인 중';priestNpcCard.replaceChildren(node('strong',title));}}
+ function renderPriestNpc(){const mode=villagePriestNpcMode(priestNpcState),liturgy=villagePriestLiturgy(opsToday()),show=dialog.open&&scene==='church'&&interiorTest&&mode==='offline'&&avatarRole!=='priest'&&liturgy.celebrant;if(priestNpcMarker){if(show){const appearance=villageAppearanceNormalize('priest',priestNpcState?.appearance),sig=JSON.stringify([appearance,liturgy.color]);if(priestNpcMarker.dataset.appearance!==sig){priestNpcMarker.replaceChildren();drawPriestCelebrant(priestNpcMarker,appearance,liturgy.color);priestNpcMarker.dataset.appearance=sig;}}priestNpcMarker.setAttribute('visibility',show?'visible':'hidden');}if(priestNpcCard){const title=mode==='offline'&&avatarRole!=='priest'?'신부님 부재 중':mode==='online'||avatarRole==='priest'?'신부님 접속 중':'신부님 접속 상태 확인 중';priestNpcCard.replaceChildren(node('strong',title));}}
  async function pollPriestNpc(){if(priestPollBusy||!dialog.open||scene!=='church'||document.hidden||user?.id!==actor)return;const epoch=priestPollEpoch;priestPollBusy=true;try{const {data,error}=await client.rpc('jp_village_priest_status');if(epoch!==priestPollEpoch||!dialog.open||scene!=='church'||user?.id!==actor)return;if(error||typeof data?.online!=='boolean')throw Error('status');priestNpcState={online:data.online,appearance:data.appearance&&Object.keys(data.appearance).length?villageAppearanceNormalize('priest',data.appearance):{}};renderPriestNpc();}catch{if(epoch===priestPollEpoch&&dialog.open&&scene==='church'){priestNpcState=null;renderPriestNpc();}}finally{if(epoch===priestPollEpoch)priestPollBusy=false;}}
  function stopPriestNpcPoll(){priestPollEpoch++;clearInterval(priestPollTimer);priestPollTimer=0;priestPollBusy=false;priestNpcState=null;priestNpcCard=null;priestNpcMarker=null;document.removeEventListener('visibilitychange',pollPriestNpc);}
  function startPriestNpcPoll(){clearInterval(priestPollTimer);priestPollTimer=setInterval(pollPriestNpc,5000);document.addEventListener('visibilitychange',pollPriestNpc);void pollPriestNpc();}
