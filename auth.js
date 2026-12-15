@@ -1610,7 +1610,7 @@ function mountOriginalVillage(map,dialog,designFiles,avatarRole,barActions){
   const a=villageAppearanceNormalize('priest',appearance),vestment=villageChasublePalettes[color]||villageChasublePalettes.white;
   const skin={light:'#F5D8BC',peach:'#EDBCA7',warm:'#DAB18C',brown:'#AD7C5F'}[a.skin],skinShade={light:'#D9A58D',peach:'#CB8D78',warm:'#B78365',brown:'#81543F'}[a.skin];
   const hair={brown:'#684B3A',black:'#302A2D',chestnut:'#804B39',blond:'#D5B06C',silver:'#B5ACB4',lavender:'#A69AC5',pink:'#C98DAA'}[a.hairColor],eyes={brown:'#674632',black:'#30272C',purple:'#755B9B',blue:'#5780A3',green:'#63856A'}[a.eyeColor];
-  const g=s('g',{'shape-rendering':'geometricPrecision','data-celebrant-pose':pose==='prayer'?'hands-joined':'host-both-hands','data-vestment-color':color},root);
+  const g=s('g',{'shape-rendering':'geometricPrecision','data-celebrant-pose':pose==='prayer'?'hands-joined':'host-elevated-both-hands','data-vestment-color':color},root);
   const p=(d,fill,stroke='none',sw=1)=>s('path',{d,fill,stroke,'stroke-width':sw,'stroke-linejoin':'round','stroke-linecap':'round'},g);
   const r=(x,y,w,h,fill,rx=0)=>s('rect',{x,y,width:w,height:h,rx,fill},g);
   const e=(cx,cy,rx,ry,fill,stroke='none',sw=1)=>s('ellipse',{cx,cy,rx,ry,fill,stroke,'stroke-width':sw},g);
@@ -1627,7 +1627,7 @@ function mountOriginalVillage(map,dialog,designFiles,avatarRole,barActions){
   e(-10,-92,4,2,'#EAA99D');e(10,-92,4,2,'#EAA99D');
   const hairTop=a.hairStyle==='side-part'?'M-26 -103 Q-30 -128 -10 -135 Q13 -140 28 -119 L26 -101 L17 -115 Q9 -121 4 -126 Q-9 -112 -24 -109Z':a.hairStyle==='wavy-short'?'M-27 -103 Q-34 -114 -26 -124 Q-27 -132 -15 -134 Q-8 -142 2 -137 Q14 -141 20 -132 Q31 -131 28 -119 Q34 -112 25 -103 L21 -114 Q11 -119 5 -114 L0 -121 Q-7 -110 -16 -115 L-23 -107Z':'M-27 -103 Q-31 -130 -10 -136 Q15 -140 27 -120 L26 -103 L20 -115 Q0 -110 -12 -119 L-23 -108Z';
   p(hairTop,hair,'#49372F',1.6);p('M-21 -124 Q-12 -131 -5 -129 M8 -131 Q17 -129 22 -122','none','#FFFFFF35',1.5);
-  for(const x of [-10,10]){p('M'+(x-5)+' -109 Q'+x+' -112 '+(x+5)+' -109','none','#755344',1.2);e(x,-102,a.eyeShape==='narrow'?3.6:4.2,a.eyeShape==='round'?4.8:a.eyeShape==='soft'?3.6:2.4,eyes);e(x-1,-103.5,1,1.2,'#FFF9EE');}
+  for(const x of [-10,10]){p('M'+(x-5)+' -109 Q'+x+' -112 '+(x+5)+' -109','none','#755344',1.2);e(x,pose==='prayer'?-102:-103.5,a.eyeShape==='narrow'?3.6:4.2,a.eyeShape==='round'?4.8:a.eyeShape==='soft'?3.6:2.4,eyes);e(x-1,pose==='prayer'?-103.5:-105,1,1.2,'#FFF9EE');}
   if(a.glasses==='round'){e(-10,-103,8,7,'none','#594C4C',1.5);e(10,-103,8,7,'none','#594C4C',1.5);p('M-2 -103 Q0 -105 2 -103 M-18 -104 L-25 -107 M18 -104 L25 -107','none','#594C4C',1.2);}
   p('M0 -100 L-1 -95 L2 -95 M-4 -89 Q0 -91 4 -89','none','#9C6659',1.1);
   r(-7,-79,14,8,'#F8F0E0',2);
@@ -1640,14 +1640,23 @@ function mountOriginalVillage(map,dialog,designFiles,avatarRole,barActions){
    p('M-6 -42 L-2 -51 M6 -42 L2 -51','none',skinShade,.8);
    return;
   }
-  // Raised elbows and symmetric hands supporting the lower sides of one white Host.
-  p('M-35 -62 Q-42 -50 -37 -39 Q-30 -30 -21 -36 L-6 -52 L-13 -63 L-23 -50 L-25 -63Z','#F4E9D6','#9E825F',1.5);
-  p('M35 -62 Q42 -50 37 -39 Q30 -30 21 -36 L6 -52 L13 -63 L23 -50 L25 -63Z','#F4E9D6','#9E825F',1.5);
-  e(0,-66,13.5,13.5,'#FFFDF1','#B8A68B',1.3);
-  p('M0 -74 L0 -58 M-6 -67 L6 -67','none','#D7CDBA',.8);
-  p('M-18 -50 Q-21 -58 -16 -64 L-12 -70 Q-9 -72 -8 -68 L-10 -62 L-7 -59 Q-5 -56 -8 -52 L-13 -47Z',skin,skinShade,1.1);
-  p('M18 -50 Q21 -58 16 -64 L12 -70 Q9 -72 8 -68 L10 -62 L7 -59 Q5 -56 8 -52 L13 -47Z',skin,skinShade,1.1);
-  p('M-15 -59 L-11 -62 M-13 -56 L-9 -59 M15 -59 L11 -62 M13 -56 L9 -59','none',skinShade,.8);
+  // v0.197: elevate the Host above the forehead, with raised forearms and visible white alb cuffs.
+  // Arms frame the face instead of covering the glasses or eyes.
+  const sleeve=(side)=>{
+   const arm=s('g',{transform:'scale('+side+' 1)','data-raised-arm':side===1?'left':'right'},g);
+   const q=(d,fill,stroke='none',sw=1)=>s('path',{d,fill,stroke,'stroke-width':sw,'stroke-linejoin':'round','stroke-linecap':'round'},arm);
+   q('M29 -66 Q48 -68 49 -89 L44 -108 L29 -130 L15 -124 L27 -101 L26 -84 Q19 -73 29 -66Z',vestment.main,vestment.edge,1.6);
+   q('M35 -71 Q44 -82 39 -96 L29 -115','none',vestment.light,1.7);
+   q('M28 -104 L17 -124 L10 -137 L23 -144 Q29 -135 37 -119 L42 -109 Q35 -102 28 -104Z','#F8F0E0','#B5A28D',1.3);
+   q('M22 -138 L35 -115 M27 -139 L39 -115','none','#DDD0BF',1.1);
+   q('M11 -136 Q8 -143 8 -150 Q8 -154 11 -154 Q13 -154 14 -151 L15 -145 L17 -150 Q19 -153 21 -151 L23 -143 Q25 -137 20 -132 L16 -129Z',skin,skinShade,1.15);
+   q('M12 -148 L15 -142 M17 -146 L20 -140','none',skinShade,.75);
+  };
+  // One Host, held with both hands at its lower sides, above the top of the hair.
+  const host=s('g',{'data-celebrant-host':'elevated','pointer-events':'none'},g);
+  s('ellipse',{cx:0,cy:-158,rx:13,ry:13,fill:'#FFFDF1',stroke:'#B8A68B','stroke-width':1.3},host);
+  s('path',{d:'M0 -166 L0 -150 M-6 -158 L6 -158',stroke:'#D7CDBA','stroke-width':.8,fill:'none'},host);
+  sleeve(-1);sleeve(1);
  }
  // Independently rendered decorations, placed on the non-walkable sanctuary platform.
  function mountChurchChristmasDecor(altar){
