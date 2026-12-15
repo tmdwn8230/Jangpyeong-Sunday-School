@@ -1,0 +1,1 @@
+alter table public.jp_profiles drop constraint jp_profiles_theme_check, add constraint jp_profiles_theme_check check(theme in ('#B58AC5','#7864A3','#D58BA8','#83AE9A','#83A5CE','#C6A16A','#FFFFFF','#000000')), drop constraint jp_profiles_frame_check, add constraint jp_profiles_frame_check check(frame in ('white','lavender','gold','pink','green','black'));
