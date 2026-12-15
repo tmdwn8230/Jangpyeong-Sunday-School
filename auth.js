@@ -476,13 +476,21 @@ function villageTriduumScene(iso,minute){
 function villageChurchPreviewPresets(today){
  const y=Number(today.slice(0,4)),e0=calEaster(y),ey=calParse(today)>e0?y+1:y,e=calEaster(ey),a=calAdvent(y);
  const preset=(id,label,d,minute=720)=>({id,label,date:calISO(d),minute});
- return [preset('lent5','사순 제5주일 · 자색 천',calAdd(e,-14)),preset('palm','주님 수난 성지 주일 · 홍색',calAdd(e,-7)),preset('thursday','성목요일 · 주님 만찬 미사',calAdd(e,-3),1140),preset('stripped','성목요일 · 미사 후',calAdd(e,-3),1290),preset('friday','성금요일 · 주님 수난 예식',calAdd(e,-2),1140),preset('unveiled','성금요일 · 수난 예식 후',calAdd(e,-2),1290),preset('saturday','성토요일 낮',calAdd(e,-1),720),preset('vigil','파스카 성야 · 부활초',calAdd(e,-1),1230),preset('easter','부활 대축일',e),preset('pentecost','성령 강림 대축일',calAdd(e,49)),preset('ordinary','연중 시기 · 녹색',calDate(ey,7,15)),preset('rose','대림 제3주일 · 장미색',calAdd(a,14)),preset('christmas','주님 성탄 대축일 · 백색',calDate(y,12,25))];
+ return [preset('lent5','사순 제5주일 · 자색 천',calAdd(e,-14)),preset('palm','주님 수난 성지 주일 · 홍색',calAdd(e,-7)),preset('thursday','성목요일 · 주님 만찬 미사',calAdd(e,-3),1140),preset('stripped','성목요일 · 미사 후',calAdd(e,-3),1290),preset('friday','성금요일 · 주님 수난 예식',calAdd(e,-2),1140),preset('unveiled','성금요일 · 수난 예식 후',calAdd(e,-2),1290),preset('saturday','성토요일 낮',calAdd(e,-1),720),preset('vigil','파스카 성야 · 부활초',calAdd(e,-1),1230),preset('easter','부활 대축일',e),preset('pentecost','성령 강림 대축일',calAdd(e,49)),preset('ordinary','연중 시기 · 녹색',calDate(ey,7,15)),preset('advent1','대림 제1주일 · 대림환 초 1개',a),preset('advent2','대림 제2주일 · 대림환 초 2개',calAdd(a,7)),preset('rose','대림 제3주일 · 장미색',calAdd(a,14)),preset('advent4','대림 제4주일 · 대림환 초 4개',calAdd(a,21)),preset('christmas-eve','성탄 전야 · 구유',calDate(y,12,24),1140),preset('christmas','주님 성탄 대축일 · 백색',calDate(y,12,25))];
+}
+// v0.191: seasonal objects use the same local date as the existing church preview.
+function villageChristmasDecor(iso,minute=720){
+ const d=calParse(iso),y=d.getUTCFullYear(),adv=calAdvent(y),eve=calDate(y,12,24),christ=calDate(y,12,25);
+ const eveMass=calISO(d)===calISO(eve)&&minute>=1080;
+ const advent=d>=adv&&d<christ&&!eveMass;
+ return {candles:advent?Math.max(1,Math.min(4,Math.floor(calDiff(d,adv)/7)+1)):0,crib:eveMass||d>=christ||d<=calBaptism(y),eveMass};
 }
 function villageCrossVeiled(iso,minute){const d=calParse(iso),e=calEaster(d.getUTCFullYear()),day=calDiff(d,e);return day>=-14&&(day< -2||(day===-2&&minute<1260));}
 function villageKoreanMinute(now=new Date()){const parts=new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Seoul',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(now);return Number(parts.find(p=>p.type==='hour').value)*60+Number(parts.find(p=>p.type==='minute').value);}
 function villagePriestLiturgy(iso,minute=720){
  const lit=liturgicalDay(iso),d=calParse(iso),y=d.getUTCFullYear(),e=calEaster(y),palm=calAdd(e,-7);
  const scene=villageTriduumScene(iso,minute);
+ if(villageChristmasDecor(iso,minute).eveMass)return {color:'white',celebrant:true,pose:'host'};
  if(['thursday-wait','thursday-mass','thursday-stripped','friday','saturday-wait','vigil'].includes(scene.phase))return {color:scene.color||'white',celebrant:scene.pose!=='none',pose:scene.pose};
  if(lit.color){const color=lit.color.startsWith('백색')?'white':lit.color.startsWith('홍색')?'red':lit.color.startsWith('자색')?'purple':lit.style==='green'?'green':'white';return {color,celebrant:true};}
  if(iso===calISO(calAdd(calAdvent(y),14))||iso===calISO(calAdd(e,-21)))return {color:'rose',celebrant:true};
@@ -1592,8 +1600,36 @@ function mountOriginalVillage(map,dialog,designFiles,avatarRole,barActions){
   p('M18 -50 Q21 -58 16 -64 L12 -70 Q9 -72 8 -68 L10 -62 L7 -59 Q5 -56 8 -52 L13 -47Z',skin,skinShade,1.1);
   p('M-15 -59 L-11 -62 M-13 -56 L-9 -59 M15 -59 L11 -62 M13 -56 L9 -59','none',skinShade,.8);
  }
+ // Independently rendered decorations, placed on the non-walkable sanctuary platform.
+ function mountChurchChristmasDecor(altar){
+  const wreath=s('g',{'data-church-advent-wreath':'1',transform:'translate(414 433)',display:'none','pointer-events':'none','aria-hidden':'true'},interiorDepth);
+  interiorDepth.insertBefore(wreath,altar);
+  const R=(g,x,y,width,height,fill,extra={})=>s('rect',{x,y,width,height,fill,...extra},g);
+  const P=(g,d,fill,stroke='none',sw=1)=>s('path',{d,fill,stroke,'stroke-width':sw,'stroke-linejoin':'round','stroke-linecap':'round'},g);
+  const E=(g,cx,cy,rx,ry,fill,extra={})=>s('ellipse',{cx,cy,rx,ry,fill,...extra},g);
+  E(wreath,0,2,43,8,'#533A342D');R(wreath,-6,-51,12,50,'#92663E');R(wreath,-4,-50,4,48,'#D8AD77');R(wreath,-28,-3,56,5,'#855737');E(wreath,0,-51,47,15,'#765339');E(wreath,0,-55,49,15,'#567852');E(wreath,0,-57,34,8,'#7A9164');E(wreath,0,-57,22,5,'#A3A77A');
+  for(let i=0;i<18;i++){const angle=i*Math.PI*2/18,x=Math.cos(angle)*40,y=-55+Math.sin(angle)*10;E(wreath,x,y,10,4,['#456E49','#759650','#9EB278'][i%3],{transform:'rotate('+Math.round(i*20)+' '+x+' '+y+')'});if(i%3===0)E(wreath,x+3,y-2,2.5,2.5,'#D7A375');}
+  for(const [i,x,y] of [[0,-25,-59],[1,24,-59],[2,-23,-48],[3,24,-48]]){
+   const candle=s('g',{'data-advent-candle':String(i+1)},wreath),pink=i===2;R(candle,x-6,y-35,12,36,pink?'#D38EA4':'#78528F',{rx:2,stroke:pink?'#A36080':'#4D3567','stroke-width':1});
+   R(candle,x-4,y-32,3,31,pink?'#F1BACB':'#A98AC1');E(candle,x,y-35,6,2.5,pink?'#E9ACBE':'#B393CF');R(candle,x-.8,y-39,1.6,5,'#493D3B');
+   const flame=s('g',{'data-advent-flame':String(i+1),display:'none'},candle);E(flame,x,y-43,9,11,'#FFE6A0',{'fill-opacity':.24});P(flame,'M'+x+' '+(y-53)+' Q'+(x+7)+' '+(y-43)+' '+x+' '+(y-39)+' Q'+(x-7)+' '+(y-43)+' '+x+' '+(y-53)+'Z','#FFD174');E(flame,x,y-43,2,3.2,'#FFF8D3');
+  }
+  const crib=s('g',{'data-church-nativity':'1',transform:'translate(408 438)',display:'none','pointer-events':'none','aria-hidden':'true'},interiorDepth);interiorDepth.insertBefore(crib,altar);
+  E(crib,0,2,75,10,'#5C3B2C35');R(crib,-65,-63,130,63,'#B3885E');R(crib,-57,-61,114,58,'#785338');
+  for(let x=-54;x<57;x+=13)R(crib,x,-59,1.4,56,'#A4784E');R(crib,-65,-2,130,7,'#A67A4F');
+  P(crib,'M-79 -60 L0 -109 L79 -60 L71 -49 L0 -91 L-71 -49Z','#825137','#5D3D2C',2);P(crib,'M-69 -61 L0 -101 L69 -61 L0 -91Z','#C7975A');
+  R(crib,-62,-61,7,63,'#D0A36C');R(crib,55,-61,7,63,'#A4774A');R(crib,-61,-60,3,59,'#E6BE86');
+  for(let i=0;i<13;i++){const x=-54+i*9;P(crib,'M'+x+' -7 l8 -4 -3 5 6 2Z',i%2?'#DDB46D':'#BF9251');}
+  P(crib,'M0 -119 L3 -110 L13 -110 L5 -104 L8 -94 L0 -100 L-8 -94 L-5 -104 L-13 -110 L-3 -110Z','#FFDB81','#D8A34E',1);E(crib,0,-108,19,19,'#FFF3B0',{'fill-opacity':.11});
+  // Mary and Joseph are decorative figures, distinct from live player characters.
+  E(crib,-29,-49,12,12,'#D7BE84');P(crib,'M-41 -43 Q-42 -60 -29 -63 Q-16 -60 -17 -44 L-12 -13 L-49 -13Z','#698EA9','#456783',1);
+  E(crib,-29,-49,8,9,'#F2CBA4');P(crib,'M-37 -54 Q-30 -59 -22 -53 L-24 -58 L-34 -59Z','#EEE6D7');P(crib,'M-40 -36 Q-29 -26 -19 -36 L-15 -13 L-45 -13Z','#C5D7DE');E(crib,-25,-27,5,4,'#F0C6A0');
+  E(crib,30,-52,12,12,'#D7BE84');P(crib,'M17 -42 Q18 -59 30 -65 Q42 -60 44 -42 L49 -13 L14 -13Z','#9A7954','#69583E',1);E(crib,30,-52,8,9,'#EAC19C');P(crib,'M22 -56 Q25 -64 37 -59 L39 -54 L33 -57 L25 -55Z','#624B3B');P(crib,'M23 -48 Q30 -44 37 -48 L34 -42 L27 -42Z','#805D48');R(crib,43,-66,3,54,'#B99564');
+  P(crib,'M-17 -19 L17 -19 L12 -6 L-12 -6Z','#A57343','#6C492F',1);P(crib,'M-20 -21 L20 -21 L14 -16 L-14 -16Z','#E3BC73');E(crib,0,-22,10,5,'#FFF1D6');E(crib,-5,-25,5,5,'#F1CAA5');P(crib,'M-1 -27 Q10 -27 12 -20 Q4 -17 -1 -19Z','#FFF8E6','#D2B99D',.8);
+  P(crib,'M-12 -7 L-16 1 M12 -7 L16 1','none','#6C492F',2.5);
+ }
  function mountChurchTriduumDecor(){
-  const altar=interiorDepth?.querySelector('[data-map-object="altar"]');if(!altar)return;
+  const altar=interiorDepth?.querySelector('[data-map-object="altar"]');if(!altar)return;mountChurchChristmasDecor(altar);
   const bare=s('g',{'data-triduum-bare':'1',transform:altar.getAttribute('transform'),display:'none','pointer-events':'none','aria-hidden':'true'},interiorDepth);interiorDepth.insertBefore(bare,altar.nextSibling);
   const rect=(x,y,w,h,fill)=>s('rect',{x,y,width:w,height:h,fill},bare);
   rect(12,96,252,12,'#553C3030');rect(0,2,276,100,'#A47655');rect(9,8,258,83,'#D8B28A');rect(18,15,240,70,'#ECD0A8');
@@ -1605,14 +1641,14 @@ function mountOriginalVillage(map,dialog,designFiles,avatarRole,barActions){
   s('ellipse',{cx:0,cy:-151,rx:16,ry:21,fill:'#FFE1A4','fill-opacity':.28},candle);s('path',{d:'M0 -168 Q13 -149 0 -142 Q-13 -149 0 -168Z',fill:'#FFD477'},candle);s('path',{d:'M0 -159 Q5 -150 0 -146 Q-5 -150 0 -159Z',fill:'#FFF7D8'},candle);
   s('rect',{x:0,y:0,width:1536,height:864,fill:'#2C2338','fill-opacity':.19,display:'none','pointer-events':'none','aria-hidden':'true','data-triduum-dim':'1'},interiorLayer);
  }
- function updateChurchTriduumDecor(state,veiled){
+ function updateChurchTriduumDecor(state,veiled,christmas){
   if(!interiorTest||scene!=='church')return;
-  const stage=interiorLayer,key=state.phase+':'+String(veiled);if(stage.dataset.triduumPhase===key)return;stage.dataset.triduumPhase=key;
+  const stage=interiorLayer,key=[state.phase,veiled,christmas.candles,christmas.crib].join(':');if(stage.dataset.triduumPhase===key)return;stage.dataset.triduumPhase=key;
   const display=(q,on)=>stage.querySelector(q)?.setAttribute('display',on?'':'none');
-  display('[data-architecture="crucifix-veil"]',veiled);display('[data-map-object="altar"]',!state.bare);display('[data-triduum-bare]',state.bare);display('[data-triduum-candle]',state.candle);display('[data-triduum-dim]',state.dim);
+  display('[data-church-advent-wreath]',christmas.candles>0);display('[data-church-nativity]',christmas.crib);for(const flame of stage.querySelectorAll('[data-advent-flame]'))flame.setAttribute('display',Number(flame.dataset.adventFlame)<=christmas.candles?'':'none');display('[data-architecture="crucifix-veil"]',veiled);display('[data-map-object="altar"]',!state.bare);display('[data-triduum-bare]',state.bare);display('[data-triduum-candle]',state.candle);display('[data-triduum-dim]',state.dim);
   for(const g of stage.querySelectorAll('[data-map-object="flowers"]'))g.setAttribute('display',state.bare?'none':'');
  }
- function renderPriestNpc(){const mode=villagePriestNpcMode(priestNpcState),preview=adminAllowed&&user?.id===actor?churchPreview:null,today=preview?.date||opsToday(),minute=preview?.minute??villageKoreanMinute(),decor=villageTriduumScene(today,minute),liturgy=villagePriestLiturgy(today,minute);updateChurchTriduumDecor(decor,villageCrossVeiled(today,minute));const show=dialog.open&&scene==='church'&&interiorTest&&mode==='offline'&&avatarRole!=='priest'&&liturgy.celebrant;if(priestNpcMarker){if(show){const appearance=villageAppearanceNormalize('priest',priestNpcState?.appearance),sig=JSON.stringify([appearance,liturgy.color,liturgy.pose||'host']);if(priestNpcMarker.dataset.appearance!==sig){priestNpcMarker.replaceChildren();drawPriestCelebrant(priestNpcMarker,appearance,liturgy.color,liturgy.pose||'host');priestNpcMarker.dataset.appearance=sig;}}priestNpcMarker.setAttribute('visibility',show?'visible':'hidden');}if(priestNpcCard){const title=mode==='offline'&&avatarRole!=='priest'?'신부님 부재 중':mode==='online'||avatarRole==='priest'?'신부님 접속 중':'신부님 접속 상태 확인 중';priestNpcCard.replaceChildren(node('strong',title));}}
+ function renderPriestNpc(){const mode=villagePriestNpcMode(priestNpcState),preview=adminAllowed&&user?.id===actor?churchPreview:null,today=preview?.date||opsToday(),minute=preview?.minute??villageKoreanMinute(),decor=villageTriduumScene(today,minute),liturgy=villagePriestLiturgy(today,minute);updateChurchTriduumDecor(decor,villageCrossVeiled(today,minute),villageChristmasDecor(today,minute));const show=dialog.open&&scene==='church'&&interiorTest&&mode==='offline'&&avatarRole!=='priest'&&liturgy.celebrant;if(priestNpcMarker){if(show){const appearance=villageAppearanceNormalize('priest',priestNpcState?.appearance),sig=JSON.stringify([appearance,liturgy.color,liturgy.pose||'host']);if(priestNpcMarker.dataset.appearance!==sig){priestNpcMarker.replaceChildren();drawPriestCelebrant(priestNpcMarker,appearance,liturgy.color,liturgy.pose||'host');priestNpcMarker.dataset.appearance=sig;}}priestNpcMarker.setAttribute('visibility',show?'visible':'hidden');}if(priestNpcCard){const title=mode==='offline'&&avatarRole!=='priest'?'신부님 부재 중':mode==='online'||avatarRole==='priest'?'신부님 접속 중':'신부님 접속 상태 확인 중';priestNpcCard.replaceChildren(node('strong',title));}}
  async function pollPriestNpc(){if(priestPollBusy||!dialog.open||scene!=='church'||document.hidden||user?.id!==actor)return;const epoch=priestPollEpoch;priestPollBusy=true;try{const {data,error}=await client.rpc('jp_village_priest_status');if(epoch!==priestPollEpoch||!dialog.open||scene!=='church'||user?.id!==actor)return;if(error||typeof data?.online!=='boolean')throw Error('status');priestNpcState={online:data.online,appearance:data.appearance&&Object.keys(data.appearance).length?villageAppearanceNormalize('priest',data.appearance):{}};renderPriestNpc();}catch{if(epoch===priestPollEpoch&&dialog.open&&scene==='church'){priestNpcState=null;renderPriestNpc();}}finally{if(epoch===priestPollEpoch)priestPollBusy=false;}}
  function stopPriestNpcPoll(){clearChurchPreview(false);if(churchPreviewButton)churchPreviewButton.hidden=true;if(churchPreviewExit)churchPreviewExit.hidden=true;priestPollEpoch++;clearInterval(priestPollTimer);priestPollTimer=0;priestPollBusy=false;priestNpcState=null;priestNpcCard=null;priestNpcMarker=null;document.removeEventListener('visibilitychange',pollPriestNpc);}
  function startPriestNpcPoll(){syncChurchPreviewUi();clearInterval(priestPollTimer);priestPollTimer=setInterval(pollPriestNpc,5000);document.addEventListener('visibilitychange',pollPriestNpc);void pollPriestNpc();}
