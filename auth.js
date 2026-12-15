@@ -351,6 +351,22 @@ const villageRoutes=[
 ];
 function villageWalkable(x,y){if(x<30||x>1506||y<40||y>994)return false;for(const route of villageRoutes){for(let i=1;i<route.length;i++){const [ax,ay]=route[i-1],[bx,by]=route[i],dx=bx-ax,dy=by-ay;const t=Math.max(0,Math.min(1,((x-ax)*dx+(y-ay)*dy)/(dx*dx+dy*dy||1)));if(Math.hypot(x-ax-t*dx,y-ay-t*dy)<=48)return true;}}return false;}
 function villageNear(x,y){let best=null,dist=48;for(const spot of villageDestinations){const d=Math.hypot(spot[2]-x,spot[3]-y);if(d<dist){dist=d;best=spot;}}return best;}
+/* v0.95: independent interior coordinate tests, not replacement artwork.
+ * Original references include baked-in UI and people; never present them as live student data.
+ * Church layout is explicitly provisional until its final design is recovered.
+ */
+const villageInteriorTests=Object.freeze({
+ church:{spawn:[768,690],exit:[1380,790],paths:[[650,550,885,810],[210,760,1420,825],[630,545,905,580]]},
+ class:{spawn:[768,695],exit:[1380,790],paths:[[650,575,900,810],[200,765,1420,825],[625,570,930,610]]},
+ game:{spawn:[768,775],exit:[1380,790],paths:[[205,745,1420,825],[1220,490,1420,810],[220,490,325,810]]},
+ shop:{spawn:[768,770],exit:[1380,790],paths:[[205,745,1420,825],[1250,490,1420,810],[210,490,270,810]]},
+ garden:{spawn:[768,775],exit:[1380,790],paths:[[210,710,1420,825],[1140,630,1420,810],[350,650,415,810]]},
+ pet:{spawn:[768,810],exit:[1380,790],paths:[[210,780,1420,835],[1250,710,1420,825],[210,650,355,825]]},
+ room:{spawn:[768,715],exit:[1380,790],paths:[[530,580,1050,830],[210,650,1450,835],[500,510,1060,830]]}
+});
+function villageInteriorWalkable(id,x,y){const cfg=villageInteriorTests[id];return !!cfg&&cfg.paths.some(([l,t,r,b])=>x>=l&&x<=r&&y>=t&&y<=b);}
+function villageInteriorAtExit(id,x,y){const cfg=villageInteriorTests[id];return !!cfg&&Math.hypot(x-cfg.exit[0],y-cfg.exit[1])<=65;}
+
 function mountOriginalVillage(map,dialog,designFiles){
  const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg');
  function s(tag,attrs={},parent=svg){const e=document.createElementNS(ns,tag);for(const [k,v] of Object.entries(attrs))e.setAttribute(k,v);parent.append(e);return e;}
@@ -361,7 +377,7 @@ function mountOriginalVillage(map,dialog,designFiles){
  const source=s('image',{x:0,y:0,width:1536,height:1024,preserveAspectRatio:'xMidYMid meet'});const assetStatus=node('p','원본 디자인 파일을 불러오는 중…','village-asset-status');
  let mapReady=false,spriteReady=false,mapFailed=false,spriteFailed=false;
  function assetMessage(){assetStatus.textContent=mapReady&&spriteReady?'원본 지도 · 원본 4방향 캐릭터':mapFailed||spriteFailed?'원본 이미지 연결 대기 · 현재는 좌표 확인용 배치입니다.':'원본 디자인 파일을 불러오는 중…';assetStatus.classList.toggle('asset-ready',mapReady&&spriteReady);}
- source.addEventListener('load',()=>{mapReady=true;schematic.setAttribute('visibility','hidden');assetMessage();});
+ source.addEventListener('load',()=>{mapReady=true;schematic.setAttribute('visibility','hidden');if(interiorTest)source.setAttribute('visibility','hidden');assetMessage();});
  source.addEventListener('error',()=>{mapFailed=true;source.setAttribute('visibility','hidden');assetMessage();});
  source.setAttribute('href',designFiles.get('village-map.webp')||'village-map.webp?v=091');
  const marker=s('g',{'aria-hidden':'true'});const dot=s('circle',{cx:0,cy:-10,r:16,fill:'#7864A3',stroke:'#fff','stroke-width':4},marker);
@@ -375,8 +391,16 @@ function mountOriginalVillage(map,dialog,designFiles){
  for(const [direction,symbol] of [['up','▲'],['left','◀'],['right','▶'],['down','▼']]){const arrow=node('span',symbol,'village-joy-arrow '+direction);arrow.setAttribute('aria-hidden','true');joy.append(arrow);}
  const knob=node('span','','village-joy-knob');joy.append(knob);
  const facility=node('div','','village-facility-detail');facility.hidden=true;
- let x=780,y=640,face='down',nearby=null,activePointer=null,vx=0,vy=0,frame=0,last=0,scene='plaza';
+ let x=780,y=640,face='down',nearby=null,activePointer=null,vx=0,vy=0,frame=0,last=0,scene='plaza',interiorTest=false,plazaPosition=[780,640];
  const keys=new Set(),portalLayer=s('g',{'aria-hidden':'true'});svg.insertBefore(portalLayer,marker);
+ const interiorLayer=s('g',{visibility:'hidden','aria-hidden':'true'});svg.insertBefore(interiorLayer,marker);
+ function drawInteriorTest(id){const cfg=villageInteriorTests[id];interiorLayer.replaceChildren();s('rect',{width:1536,height:864,fill:'#F7F1E8'},interiorLayer);
+ for(const [l,t,r,b] of cfg.paths)s('rect',{x:l,y:t,width:r-l,height:b-t,fill:'#DFC9E9','fill-opacity':.8,stroke:'#B39AC9','stroke-width':2},interiorLayer);
+ const title=s('text',{x:768,y:125,'text-anchor':'middle','font-size':48,fill:'#604877','font-weight':700},interiorLayer);title.textContent=sceneNames[id]+' · 이동 좌표 시험';
+ const sub=s('text',{x:768,y:190,'text-anchor':'middle','font-size':28,fill:'#7864A3'},interiorLayer);sub.textContent='원본 배경 아님 · 보라색 영역만 이동 가능';
+ const [px,py]=cfg.exit;const g=s('g',{transform:'translate('+px+' '+py+')'},interiorLayer);s('ellipse',{cx:0,cy:0,rx:35,ry:13,fill:'#F1D6FF',stroke:'#9363BC','stroke-width':4},g);s('path',{d:'M-23 0 V-37 A23 23 0 0 1 23 -37 V0 Z',fill:'#AA87E0',stroke:'#FFF1DC','stroke-width':5},g);
+ const label=s('text',{x:px-8,y:py-82,'text-anchor':'middle','font-size':26,fill:'#604877'},interiorLayer);label.textContent='중앙 광장 포탈';
+ }
  const portals=new Map();
  for(const [id,name,px,py] of villageDestinations){if(id==='plaza'||id==='notice')continue;const g=s('g',{transform:'translate('+px+' '+py+')'},portalLayer);s('ellipse',{cx:0,cy:0,rx:23,ry:10,fill:'#F1D6FF',stroke:'#9363BC','stroke-width':3},g);s('path',{d:'M-15 0 V-24 A15 15 0 0 1 15 -24 V0 Z',fill:'#AA87E0',stroke:'#FFF1DC','stroke-width':4},g);portals.set(id,g);}
  const prayerLinks=[['주요 기도','https://app.catholic.or.kr/web/prayer/'],['성월 기도','https://app.catholic.or.kr/web/prayer/?flag=1'],['묵주기도','https://app.catholic.or.kr/web/prayer/?flag=5&ingId=70'],['십자가의 길','https://app.catholic.or.kr/web/prayer/?flag=6']];
@@ -391,28 +415,30 @@ function mountOriginalVillage(map,dialog,designFiles){
  const sceneNames={church:'성전',class:'교리실',game:'미니게임 센터',pet:'프란치스코의 작은 동물원',garden:'작은 꽃의 기도 정원',room:'나의 방',shop:'달란트 상점',notice:'게시판'};
  const npc={class:'성 토마스 아퀴나스',game:'성 카를로 아쿠티스',pet:'아시시의 성 프란치스코',garden:'성녀 소화 데레사',shop:'성 니콜라오'};
  const sceneAssets={church:'village-church.webp',class:'village-class.webp',game:'village-game.webp',pet:'village-pet.webp',garden:'village-garden.webp',room:'village-room.webp',shop:'village-shop.webp'};
- const enter=actionButton('포탈 입장',()=>{if(nearby&&nearby[0]!=='plaza')openScene(nearby);});
+ const enter=actionButton('포탈 입장',()=>{if(interiorTest){if(villageInteriorAtExit(scene,x,y))returnPlaza();return;}if(nearby&&nearby[0]!=='plaza')openScene(nearby);});
+ const sceneMenu=actionButton('시설 메뉴',()=>{if(interiorTest){const spot=villageDestinations.find(p=>p[0]===scene);if(spot)openScene(spot);}},true);sceneMenu.hidden=true;
  function stop(){activePointer=null;vx=vy=0;keys.clear();knob.style.transform='translate(-50%,-50%)';cancelAnimationFrame(frame);frame=0;last=0;}
- function returnPlaza(){scene='plaza';facility.hidden=true;facility.replaceChildren();svg.style.visibility='';joy.hidden=false;controls.hidden=false;stop();paint();enter.focus();}
- function openScene(spot){stop();scene=spot[0];svg.style.visibility='hidden';joy.hidden=true;controls.hidden=true;facility.replaceChildren();facility.classList.add('village-scene-panel');const head=node('div','','village-scene-head');head.append(node('strong','달란트 마을 › '+(sceneNames[scene]||spot[1])),actionButton('✦ 중앙 광장으로',returnPlaza,true));facility.append(head);
- const body=node('div','','village-scene-body');if(npc[scene])body.append(node('p','† '+npc[scene],'village-npc-title'));
+ function returnPlaza(){stop();scene='plaza';interiorTest=false;[x,y]=plazaPosition;svg.setAttribute('viewBox','0 0 1536 1024');svg.setAttribute('aria-label','달란트 마을 중앙 광장');interiorLayer.setAttribute('visibility','hidden');portalLayer.setAttribute('visibility','visible');schematic.setAttribute('visibility',mapReady?'hidden':'visible');source.setAttribute('visibility',mapFailed?'hidden':'visible');facility.hidden=true;facility.replaceChildren();svg.style.visibility='';joy.hidden=false;controls.hidden=false;sceneMenu.hidden=true;readout.dataset.ready='';paint();enter.focus();}
+ function startInteriorTest(id){if(!adminAllowed||!villageInteriorTests[id])return;stop();scene=id;interiorTest=true;[x,y]=villageInteriorTests[id].spawn;svg.setAttribute('viewBox','0 0 1536 864');svg.setAttribute('aria-label',sceneNames[id]+' 이동 좌표 시험');portalLayer.setAttribute('visibility','hidden');schematic.setAttribute('visibility','hidden');source.setAttribute('visibility','hidden');drawInteriorTest(id);interiorLayer.setAttribute('visibility','visible');facility.hidden=true;svg.style.visibility='';joy.hidden=false;controls.hidden=false;sceneMenu.hidden=false;readout.dataset.ready='';paint();joy.focus();}
+ function openScene(spot){stop();if(scene==='plaza')plazaPosition=[x,y];interiorTest=false;scene=spot[0];svg.style.visibility='hidden';joy.hidden=true;controls.hidden=true;facility.replaceChildren();facility.classList.add('village-scene-panel');const head=node('div','','village-scene-head');head.append(node('strong','달란트 마을 › '+(sceneNames[scene]||spot[1])),actionButton('✦ 중앙 광장으로',returnPlaza,true));facility.append(head);
+ const body=node('div','','village-scene-body');if(npc[scene])body.append(node('p','† '+npc[scene],'village-npc-title'));if(adminAllowed&&villageInteriorTests[scene]){body.append(actionButton('내부 이동 테스트',()=>startInteriorTest(spot[0]),true),node('p','관리자 좌표 시험용입니다. 원본 그림을 대체하지 않으며 성전은 최종 시안 확정 전입니다.','hint'));}
  if(adminAllowed&&sceneAssets[scene]){const figure=node('figure','','village-scene-reference'),img=node('img');img.alt=(sceneNames[scene]||spot[1])+' 기존 디자인 참고 시안';img.onload=()=>figure.hidden=false;img.onerror=()=>{figure.hidden=true;};figure.hidden=true;img.src=designFiles.get(sceneAssets[scene])||sceneAssets[scene];figure.append(img,node('figcaption','기존 디자인 참고 시안 · 배경 및 실제 상호작용용 리소스 분리 필요'));body.append(figure);}
  if(scene==='garden'){renderPrayerReader(body);body.append(node('p','나의 기도 지향은 개인 기록 기능 구현 전까지 보류합니다.','hint'));}
  else {body.append(node('p',spot[4]),node('p','포탈 이동 시험판 · 시설 내부 플레이 및 실제 거래는 아직 연결되지 않았습니다.','hint'));}
  facility.append(body);facility.hidden=false;head.querySelector('button')?.focus();}
- function paint(){marker.setAttribute('transform','translate('+x+' '+y+')');sprite.setAttribute('viewBox',({down:0,left:144,up:288,right:432}[face])+' 0 144 248');const n=villageNear(x,y);if(n?.[0]!==nearby?.[0]||!readout.dataset.ready){nearby=n;const usable=n&&n[0]!=='plaza';readout.textContent=usable?'근처: '+n[1]:'시설 포탈로 이동하세요.';enter.textContent=usable?n[1]+' 입장':'포탈 입장';enter.disabled=!usable;readout.dataset.ready='1';}}
- function move(dx,dy,dt){if(!dialog.open||scene!=='plaza')return;const len=Math.hypot(dx,dy);if(len<.08)return;const scale=Math.min(1,len)/len;dx*=scale;dy*=scale;face=Math.abs(dx)>Math.abs(dy)?(dx<0?'left':'right'):(dy<0?'up':'down');const nx=x+dx*160*dt,ny=y+dy*160*dt;if(villageWalkable(nx,ny)){x=nx;y=ny;}else{if(villageWalkable(nx,y))x=nx;if(villageWalkable(x,ny))y=ny;}paint();}
- function tick(now){frame=0;if(!dialog.open||!dialog.isConnected||scene!=='plaza'){stop();return;}const dt=last?Math.min(.05,(now-last)/1000):.016;last=now;let dx=vx,dy=vy;if(activePointer===null){dx=Number(keys.has('ArrowRight'))-Number(keys.has('ArrowLeft'));dy=Number(keys.has('ArrowDown'))-Number(keys.has('ArrowUp'));}move(dx,dy,dt);if(activePointer!==null||keys.size)frame=requestAnimationFrame(tick);else last=0;}
+ function paint(){marker.setAttribute('transform','translate('+x+' '+y+')');sprite.setAttribute('viewBox',({down:0,left:144,up:288,right:432}[face])+' 0 144 248');if(interiorTest){const atExit=villageInteriorAtExit(scene,x,y);readout.textContent=atExit?'중앙 광장 포탈':'포탈 앞으로 이동하세요.';enter.textContent='중앙 광장으로';enter.disabled=!atExit;return;}const n=villageNear(x,y);if(n?.[0]!==nearby?.[0]||!readout.dataset.ready){nearby=n;const usable=n&&n[0]!=='plaza';readout.textContent=usable?'근처: '+n[1]:'시설 포탈로 이동하세요.';enter.textContent=usable?n[1]+' 입장':'포탈 입장';enter.disabled=!usable;readout.dataset.ready='1';}}
+ function move(dx,dy,dt){if(!dialog.open||(scene!=='plaza'&&!interiorTest))return;const len=Math.hypot(dx,dy);if(len<.08)return;const scale=Math.min(1,len)/len;dx*=scale;dy*=scale;face=Math.abs(dx)>Math.abs(dy)?(dx<0?'left':'right'):(dy<0?'up':'down');const nx=x+dx*160*dt,ny=y+dy*160*dt,walkable=interiorTest?(a,b)=>villageInteriorWalkable(scene,a,b):villageWalkable;if(walkable(nx,ny)){x=nx;y=ny;}else{if(walkable(nx,y))x=nx;if(walkable(x,ny))y=ny;}paint();}
+ function tick(now){frame=0;if(!dialog.open||!dialog.isConnected||(scene!=='plaza'&&!interiorTest)){stop();return;}const dt=last?Math.min(.05,(now-last)/1000):.016;last=now;let dx=vx,dy=vy;if(activePointer===null){dx=Number(keys.has('ArrowRight'))-Number(keys.has('ArrowLeft'));dy=Number(keys.has('ArrowDown'))-Number(keys.has('ArrowUp'));}move(dx,dy,dt);if(activePointer!==null||keys.size)frame=requestAnimationFrame(tick);else last=0;}
  function start(){if(!frame){last=0;frame=requestAnimationFrame(tick);}}
  function drag(e){const rect=joy.getBoundingClientRect();let dx=e.clientX-(rect.left+rect.width/2),dy=e.clientY-(rect.top+rect.height/2);if(window.matchMedia('(orientation: portrait)').matches)[dx,dy]=[dy,-dx];const radius=Math.min(rect.width,rect.height)*.31||1,len=Math.hypot(dx,dy),k=len>radius?radius/len:1;dx*=k;dy*=k;vx=dx/radius;vy=dy/radius;knob.style.transform='translate(calc(-50% + '+dx+'px),calc(-50% + '+dy+'px))';}
- joy.addEventListener('pointerdown',e=>{if(activePointer!==null||scene!=='plaza')return;e.preventDefault();activePointer=e.pointerId;joy.setPointerCapture(e.pointerId);drag(e);start();});
+ joy.addEventListener('pointerdown',e=>{if(activePointer!==null||(scene!=='plaza'&&!interiorTest))return;e.preventDefault();activePointer=e.pointerId;joy.setPointerCapture(e.pointerId);drag(e);start();});
  joy.addEventListener('pointermove',e=>{if(e.pointerId===activePointer){e.preventDefault();drag(e);}});
  function release(e){if(e.pointerId===activePointer)stop();}
  for(const name of ['pointerup','pointercancel','lostpointercapture'])joy.addEventListener(name,release);
- dialog.addEventListener('keydown',e=>{if(scene==='plaza'&&['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();keys.add(e.key);start();}});
+ dialog.addEventListener('keydown',e=>{if((scene==='plaza'||interiorTest)&&['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();keys.add(e.key);start();}});
  dialog.addEventListener('keyup',e=>keys.delete(e.key));dialog.addEventListener('focusout',e=>{if(!dialog.contains(e.relatedTarget))stop();});dialog.addEventListener('close',stop,{once:true});
- dialog.addEventListener('village-design-change',()=>{stop();const mapFile=designFiles.get('village-map.webp'),avatarFile=designFiles.get('village-avatar.webp');if(mapFile&&source.getAttribute('href')!==mapFile){mapReady=false;mapFailed=false;schematic.setAttribute('visibility','visible');source.setAttribute('visibility','visible');source.setAttribute('href',mapFile);}if(avatarFile&&art.getAttribute('href')!==avatarFile){spriteReady=false;spriteFailed=false;dot.setAttribute('visibility','visible');sprite.setAttribute('visibility','hidden');art.setAttribute('href',avatarFile);}assetMessage();if(scene!=='plaza'){const current=villageDestinations.find(p=>p[0]===scene);if(current)openScene(current);}});
- controls.append(readout,enter,assetStatus);map.append(controls,joy,facility);paint();
+ dialog.addEventListener('village-design-change',()=>{stop();const mapFile=designFiles.get('village-map.webp'),avatarFile=designFiles.get('village-avatar.webp');if(mapFile&&source.getAttribute('href')!==mapFile){mapReady=false;mapFailed=false;schematic.setAttribute('visibility','visible');source.setAttribute('visibility','visible');source.setAttribute('href',mapFile);}if(avatarFile&&art.getAttribute('href')!==avatarFile){spriteReady=false;spriteFailed=false;dot.setAttribute('visibility','visible');sprite.setAttribute('visibility','hidden');art.setAttribute('href',avatarFile);}assetMessage();if(interiorTest){source.setAttribute('visibility','hidden');schematic.setAttribute('visibility','hidden');}else if(scene!=='plaza'){const current=villageDestinations.find(p=>p[0]===scene);if(current)openScene(current);}});
+ controls.append(readout,enter,sceneMenu,assetStatus);map.append(controls,joy,facility);paint();
 }
 
 function closeVillagePreview(){const d=el('jpVillagePreview');if(d?.open)d.close();if(d)d.remove();}
