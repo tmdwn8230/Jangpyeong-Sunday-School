@@ -801,7 +801,7 @@ function mountOriginalVillage(map,dialog,designFiles,avatarRole,barActions){
  const knob=node('span','','village-joy-knob');joy.append(knob);
  const facility=node('div','','village-facility-detail');facility.hidden=true;
  let [x,y]=villageSpawn,face='down',nearby=null,activePointer=null,vx=0,vy=0,frame=0,last=0,scene='plaza',interiorTest=false,plazaPosition=[...villageSpawn];
- const keys=new Set(),portalLayer=s('g',{'aria-hidden':'true'});svg.insertBefore(portalLayer,marker);
+ const keys=new Set(),portalLayer=s('g',{'aria-label':'시설 입구'});svg.insertBefore(portalLayer,marker);
  const guideLayer=s('g',{visibility:'hidden','aria-hidden':'true','pointer-events':'none'});svg.insertBefore(guideLayer,portalLayer);
  const guideLine=s('polyline',{fill:'none',stroke:'#7655B4','stroke-width':7,'stroke-linecap':'round','stroke-linejoin':'round','stroke-dasharray':'12 12'},guideLayer);
  const guideRing=s('circle',{r:38,fill:'none',stroke:'#F6C75E','stroke-width':6},guideLayer);
@@ -814,16 +814,30 @@ function mountOriginalVillage(map,dialog,designFiles,avatarRole,barActions){
  function closeGuide(clear=false){guidePanel.hidden=true;if(clear){guideSpot=null;guideOrigin=null;guidePath=[];guideButton.textContent='시설 찾기';}guideLayer.setAttribute('visibility','hidden');}
  const interiorLayer=s('g',{visibility:'hidden','aria-hidden':'true'});svg.insertBefore(interiorLayer,marker);
  let priestNpcState=null,priestNpcCard=null,priestNpcMarker=null,priestPollBusy=false,priestPollTimer=0,priestPollEpoch=0;
+ /* v0.158: flat illuminated Latin cross entrance markers, no upright monument or magic circle. */
+ function makeVillagePortal(parent,px,py,label,activate,exit=false){
+  const g=s('g',{transform:'translate('+px+' '+py+')',class:'village-portal','data-active':'0',role:'button',tabindex:0,'aria-label':label},parent);
+  s('rect',{x:-38,y:-36,width:76,height:64,fill:'transparent','pointer-events':'all'},g);
+  const art=s('g',{'pointer-events':'none','aria-hidden':'true'},g);
+  const ground=s('g',{transform:'scale(1 .62)'},art);
+  const cross='M-5 -25H5V-10H20V0H5V27H-5V0H-20V-10H-5Z';
+  s('path',{d:cross,fill:'#FBE7A4',stroke:'#FBE7A4','stroke-width':10,'stroke-linejoin':'round',class:'village-portal-glow'},ground);
+  s('path',{d:cross,fill:'#FFF2C5',stroke:'#A77C48','stroke-width':2.5,'stroke-linejoin':'round',class:'village-portal-cross'},ground);
+  s('path',{d:'M-2 -22V-6H-17 M-2 3V23',fill:'none',stroke:'#FFFDF3','stroke-width':2,'stroke-linecap':'round'},ground);
+  const arrow=s('g',{class:'village-portal-arrow'},art);s('path',{d:'M-6 -30L0 -23L6 -30',fill:'none',stroke:'#FFFAE8','stroke-width':5,'stroke-linejoin':'round','stroke-linecap':'round'},arrow);s('path',{d:'M-6 -30L0 -23L6 -30',fill:'none',stroke:'#BA8D46','stroke-width':2.5,'stroke-linejoin':'round','stroke-linecap':'round'},arrow);
+  g.addEventListener('click',activate);g.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();e.stopPropagation();activate();}});
+  return g;
+ }
  function drawInteriorTest(id){const cfg=villageInteriorTests[id];interiorLayer.replaceChildren();s('rect',{width:1536,height:864,fill:'#F7F1E8'},interiorLayer);
  for(const [l,t,r,b] of cfg.paths)s('rect',{x:l,y:t,width:r-l,height:b-t,fill:'#DFC9E9','fill-opacity':.8,stroke:'#B39AC9','stroke-width':2},interiorLayer);
  const title=s('text',{x:768,y:125,'text-anchor':'middle','font-size':48,fill:'#604877','font-weight':700},interiorLayer);title.textContent=sceneNames[id]+' · 이동 좌표 시험';
  const sub=s('text',{x:768,y:190,'text-anchor':'middle','font-size':28,fill:'#7864A3'},interiorLayer);sub.textContent='원본 배경 아님 · 보라색 영역만 이동 가능';
- const [px,py]=cfg.exit;const g=s('g',{transform:'translate('+px+' '+py+')'},interiorLayer);s('ellipse',{cx:0,cy:0,rx:35,ry:13,fill:'#F1D6FF',stroke:'#9363BC','stroke-width':4},g);s('path',{d:'M-23 0 V-37 A23 23 0 0 1 23 -37 V0 Z',fill:'#AA87E0',stroke:'#FFF1DC','stroke-width':5},g);
+ const [px,py]=cfg.exit;makeVillagePortal(interiorLayer,px,py,'중앙 광장으로',()=>{if(interiorTest&&villageInteriorAtExit(scene,x,y))returnPlaza();},true).setAttribute('data-exit','1');
  const label=s('text',{x:px-8,y:py-82,'text-anchor':'middle','font-size':26,fill:'#604877'},interiorLayer);label.textContent='중앙 광장 포탈';
  priestNpcMarker=null;if(id==='church'){priestNpcMarker=s('g',{visibility:'hidden',transform:'translate(768 480)'},interiorLayer);s('ellipse',{cx:0,cy:0,rx:32,ry:10,fill:'#B9A5C8'},priestNpcMarker);const npcLabel=s('text',{x:0,y:-20,'text-anchor':'middle','font-size':25,fill:'#604877','font-weight':700},priestNpcMarker);npcLabel.textContent='미사 집전 NPC · 시험';const npcSprite=s('svg',{x:-30,y:-103,width:60,height:103,viewBox:'0 0 144 248',overflow:'hidden',visibility:'hidden','data-priest-art':'1'},priestNpcMarker);s('image',{x:0,y:0,width:576,height:248,preserveAspectRatio:'none'},npcSprite);renderPriestNpc();}
  }
  const portals=new Map();
- for(const [id,name,px,py] of villageDestinations){if(id==='plaza')continue;const g=s('g',{transform:'translate('+px+' '+py+')'},portalLayer);s('ellipse',{cx:0,cy:0,rx:23,ry:10,fill:'#F1D6FF',stroke:'#9363BC','stroke-width':3},g);s('path',{d:'M-15 0 V-24 A15 15 0 0 1 15 -24 V0 Z',fill:'#AA87E0',stroke:'#FFF1DC','stroke-width':4},g);portals.set(id,g);g.style.cursor='pointer';g.setAttribute('role','button');g.setAttribute('aria-label',name+' 입장');g.addEventListener('click',()=>{if(scene==='plaza'&&!interiorTest&&villageNear(x,y)?.[0]===id){const spot=villageDestinations.find(p=>p[0]===id);if(spot)openScene(spot);}});}
+ for(const [id,name,px,py] of villageDestinations){if(id==='plaza')continue;const g=makeVillagePortal(portalLayer,px,py,name+' 입장',()=>{if(scene==='plaza'&&!interiorTest&&villageNear(x,y)?.[0]===id){const spot=villageDestinations.find(p=>p[0]===id);if(spot)openScene(spot);}});portals.set(id,g);}
  const prayerLinks=[['주요 기도','https://app.catholic.or.kr/web/prayer/'],['성월 기도','https://app.catholic.or.kr/web/prayer/?flag=1'],['묵주기도','https://app.catholic.or.kr/web/prayer/?flag=5&ingId=70'],['십자가의 길','https://app.catholic.or.kr/web/prayer/?flag=6']];
  // Insert authorized, unedited prayer texts here after publication rights are confirmed.
  const approvedPrayerTexts=Object.freeze({});
@@ -853,7 +867,7 @@ function mountOriginalVillage(map,dialog,designFiles,avatarRole,barActions){
  if(scene==='garden'){renderPrayerReader(body);body.append(node('p','나의 기도 지향은 개인 기록 기능 구현 전까지 보류합니다.','hint'));}
  else {body.append(node('p',spot[4]),node('p','포탈 이동 시험판 · 최종 시설 그래픽과 내부 이동은 준비 중입니다.','hint'));}
  facility.append(body);facility.hidden=false;head.querySelector('button')?.focus();}
- function paint(){if(scene==='plaza'||interiorTest){const aspect=svg.clientWidth&&svg.clientHeight?svg.clientWidth/svg.clientHeight:16/9;svg.setAttribute('viewBox',villageCameraView(x,y,aspect,interiorTest?864:villageWorldH).join(' '));}avatarButton.hidden=interiorTest||!avatarRole;marker.setAttribute('transform','translate('+x+' '+y+')');paintSprite();paintGuide();parkFit();if(interiorTest){const atExit=villageInteriorAtExit(scene,x,y);readout.textContent=atExit?'광장으로 이동 가능':'출구로 이동하세요';enter.textContent='중앙 광장으로';enter.disabled=!atExit;return;}const n=villageNear(x,y);if(n?.[0]!==nearby?.[0]||!readout.dataset.ready){for(const [id,g] of portals){const active=n?.[0]===id;g.setAttribute('opacity',active?'1':'.72');g.firstElementChild?.setAttribute('fill',active?'#FFE7A2':'#F1D6FF');}nearby=n;const usable=n&&n[0]!=='plaza';readout.textContent=usable?n[1]+' 앞':guideSpot?'목적지: '+guideSpot[1]:'시설 가까이 이동';enter.textContent=usable?n[1]+' 입장':'시설 입장';enter.disabled=!usable;readout.dataset.ready='1';}}
+ function paint(){if(scene==='plaza'||interiorTest){const aspect=svg.clientWidth&&svg.clientHeight?svg.clientWidth/svg.clientHeight:16/9;svg.setAttribute('viewBox',villageCameraView(x,y,aspect,interiorTest?864:villageWorldH).join(' '));}avatarButton.hidden=interiorTest||!avatarRole;marker.setAttribute('transform','translate('+x+' '+y+')');paintSprite();paintGuide();parkFit();if(interiorTest){const atExit=villageInteriorAtExit(scene,x,y);interiorLayer.querySelector('[data-exit="1"]')?.setAttribute('data-active',atExit?'1':'0');readout.textContent=atExit?'광장으로 이동 가능':'출구로 이동하세요';enter.textContent='중앙 광장으로';enter.disabled=!atExit;return;}const n=villageNear(x,y);if(n?.[0]!==nearby?.[0]||!readout.dataset.ready){for(const [id,g] of portals){const active=n?.[0]===id;g.setAttribute('data-active',active?'1':'0');}nearby=n;const usable=n&&n[0]!=='plaza';readout.textContent=usable?n[1]+' 앞':guideSpot?'목적지: '+guideSpot[1]:'시설 가까이 이동';enter.textContent=usable?n[1]+' 입장':'시설 입장';enter.disabled=!usable;readout.dataset.ready='1';}}
  function move(dx,dy,dt){if(!dialog.open||(scene!=='plaza'&&!interiorTest))return;const len=Math.hypot(dx,dy);if(len<.08){walking=false;walkDistance=0;paintSprite();return;}const scale=Math.min(1,len)/len;dx*=scale;dy*=scale;face=Math.abs(dx)>Math.abs(dy)?(dx<0?'left':'right'):(dy<0?'up':'down');const oldX=x,oldY=y,walkable=interiorTest?(a,b)=>villageInteriorWalkable(scene,a,b):villageWalkable,travel=320*Math.max(0,Math.min(dt,.1)),steps=Math.max(1,Math.ceil(travel/8));for(let i=0;i<steps;i++){const nx=x+dx*travel/steps,ny=y+dy*travel/steps;if(walkable(nx,ny)){x=nx;y=ny;}else{if(walkable(nx,y))x=nx;if(walkable(x,ny))y=ny;}}const traveled=Math.hypot(x-oldX,y-oldY);walking=traveled>.01;walkDistance=walking?walkDistance+traveled:0;paint();}
  function tick(now){frame=0;if(!dialog.open||!dialog.isConnected||(scene!=='plaza'&&!interiorTest)){stop();return;}const dt=last?Math.min(.05,(now-last)/1000):.016;last=now;let dx=vx,dy=vy;if(activePointer===null){dx=Number(keys.has('ArrowRight'))-Number(keys.has('ArrowLeft'));dy=Number(keys.has('ArrowDown'))-Number(keys.has('ArrowUp'));}move(dx,dy,dt);if(activePointer!==null||keys.size)frame=requestAnimationFrame(tick);else{last=0;walking=false;walkDistance=0;paintSprite();}}
  function start(){if(!frame){last=0;frame=requestAnimationFrame(tick);}}
