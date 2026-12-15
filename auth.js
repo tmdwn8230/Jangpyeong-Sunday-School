@@ -379,7 +379,15 @@ function mountOriginalVillage(map,dialog){
  const keys=new Set(),portalLayer=s('g',{'aria-hidden':'true'});svg.insertBefore(portalLayer,marker);
  const portals=new Map();
  for(const [id,name,px,py] of villageDestinations){if(id==='plaza'||id==='notice')continue;const g=s('g',{transform:'translate('+px+' '+py+')'},portalLayer);s('ellipse',{cx:0,cy:0,rx:23,ry:10,fill:'#F1D6FF',stroke:'#9363BC','stroke-width':3},g);s('path',{d:'M-15 0 V-24 A15 15 0 0 1 15 -24 V0 Z',fill:'#AA87E0',stroke:'#FFF1DC','stroke-width':4},g);portals.set(id,g);}
- const prayerLinks=[['주요 기도','https://app.catholic.or.kr/web/prayer/'],['성월 기도','https://app.catholic.or.kr/web/prayer/?flag=1'],['묵주기도','https://m.catholic.or.kr/web/prayer/?flag=5&ingId=67'],['십자가의 길','https://app.catholic.or.kr/web/prayer/?flag=6']];
+ const prayerLinks=[['주요 기도','https://app.catholic.or.kr/web/prayer/'],['성월 기도','https://app.catholic.or.kr/web/prayer/?flag=1'],['묵주기도','https://app.catholic.or.kr/web/prayer/?flag=5&ingId=70'],['십자가의 길','https://app.catholic.or.kr/web/prayer/?flag=6']];
+ // Insert authorized, unedited prayer texts here after publication rights are confirmed.
+ const approvedPrayerTexts=Object.freeze({});
+ function renderPrayerReader(root){
+ const reader=node('div','','village-prayer-reader');root.append(reader);
+ function index(){reader.replaceChildren(node('h3','기도문'),node('p','성녀 소화 데레사와 함께하는 기도','hint'));const list=node('div','','village-prayer-links');for(const [title,url] of prayerLinks){const b=actionButton(title,()=>read(title,url),true);b.className='village-prayer-link';list.append(b);}reader.append(list,node('p','기도문 원문 출처: 가톨릭 굿뉴스','hint'));}
+ function read(title,url){reader.replaceChildren(actionButton('← 기도문 목록',index,true),node('h3',title));const text=node('div','','village-prayer-text');const approved=approvedPrayerTexts[title];if(typeof approved==='string'&&approved.trim()){text.textContent=approved;}else{text.textContent='공식 기도문 본문 수록은 저작권 사용 승인 확인 후 연결됩니다. 아래에서 굿뉴스 원문을 읽을 수 있습니다.';}reader.append(text);const link=node('a','가톨릭 굿뉴스 원문 보기','village-prayer-link');link.href=url;link.target='_blank';link.rel='noopener noreferrer';reader.append(link,node('p','출처: 가톨릭 굿뉴스 / 한국천주교주교회의 가톨릭 기도서','hint'));}
+ index();}
+
  const sceneNames={church:'성전',class:'교리실',game:'미니게임 센터',pet:'프란치스코의 작은 동물원',garden:'작은 꽃의 기도 정원',room:'나의 방',shop:'달란트 상점',notice:'게시판'};
  const npc={class:'성 토마스 아퀴나스',game:'성 카를로 아쿠티스',pet:'아시시의 성 프란치스코',garden:'성녀 소화 데레사',shop:'성 니콜라오'};
  const sceneAssets={church:'village-church.webp',class:'village-class.webp',game:'village-game.webp',pet:'village-pet.webp',garden:'village-garden.webp',room:'village-room.webp',shop:'village-shop.webp'};
@@ -389,7 +397,7 @@ function mountOriginalVillage(map,dialog){
  function openScene(spot){stop();scene=spot[0];svg.style.visibility='hidden';joy.hidden=true;controls.hidden=true;facility.replaceChildren();facility.classList.add('village-scene-panel');const head=node('div','','village-scene-head');head.append(node('strong','달란트 마을 › '+(sceneNames[scene]||spot[1])),actionButton('✦ 중앙 광장으로',returnPlaza,true));facility.append(head);
  const body=node('div','','village-scene-body');if(npc[scene])body.append(node('p','† '+npc[scene],'village-npc-title'));
  if(adminAllowed&&sceneAssets[scene]){const figure=node('figure','','village-scene-reference'),img=node('img');img.alt=(sceneNames[scene]||spot[1])+' 기존 디자인 참고 시안';img.onload=()=>figure.hidden=false;img.onerror=()=>{figure.hidden=true;};figure.hidden=true;img.src=sceneAssets[scene];figure.append(img,node('figcaption','기존 디자인 참고 시안 · 배경 및 실제 상호작용용 리소스 분리 필요'));body.append(figure);}
- if(scene==='garden'){const links=node('div','','village-prayer-links');for(const [title,url] of prayerLinks){const link=node('a',title,'village-prayer-link');link.href=url;link.target='_blank';link.rel='noopener noreferrer';links.append(link);}body.append(links,node('p','기도문 출처: 가톨릭 굿뉴스 · 새 탭에서 공식 기도문을 읽고 돌아오세요.','hint'),node('p','나의 기도 지향은 개인 기록 기능 구현 전까지 보류합니다.','hint'));}
+ if(scene==='garden'){renderPrayerReader(body);body.append(node('p','나의 기도 지향은 개인 기록 기능 구현 전까지 보류합니다.','hint'));}
  else {body.append(node('p',spot[4]),node('p','포탈 이동 시험판 · 시설 내부 플레이 및 실제 거래는 아직 연결되지 않았습니다.','hint'));}
  facility.append(body);facility.hidden=false;head.querySelector('button')?.focus();}
  function paint(){marker.setAttribute('transform','translate('+x+' '+y+')');sprite.setAttribute('viewBox',({down:0,left:144,up:288,right:432}[face])+' 0 144 248');const n=villageNear(x,y);if(n?.[0]!==nearby?.[0]||!readout.dataset.ready){nearby=n;const usable=n&&n[0]!=='plaza';readout.textContent=usable?'근처: '+n[1]:'시설 포탈로 이동하세요.';enter.textContent=usable?n[1]+' 입장':'포탈 입장';enter.disabled=!usable;readout.dataset.ready='1';}}
