@@ -1131,10 +1131,15 @@ function mountOriginalVillage(map,dialog,designFiles,avatarRole,barActions){
   }else if(key==='church-prayer'){
    body.append(node('p','잠시 조용히 마음을 모아 하느님께 기도해 보세요.'),node('p','주님, 오늘도 저와 함께해 주세요. 사랑하는 사람들을 지켜 주시고, 제가 작은 일에도 사랑을 실천하게 도와주세요. 아멘.','village-church-prayer'));
    body.append(node('p','자유 기도 예시 · 출석이나 달란트 보상에 반영되지 않습니다.','hint'),serverCalLink('가톨릭 굿뉴스 기도문 ↗','https://app.catholic.or.kr/web/prayer/'));
-  }else if(key==='church-info'||key==='church-reading'){
-   const day=liturgicalDay(today);body.append(node('strong',today+' · '+(day.title||day.season)),node('p',key==='church-reading'?'오늘의 독서와 복음은 한국천주교주교회의 공식 매일미사에서 확인할 수 있습니다.':'전례 시기: '+day.season+' · 전례력 계산 결과이며 본당 미사 시간은 별도로 확인해 주세요.','hint'),serverCalLink('오늘의 매일미사 · 독서와 복음 ↗',day.url));
-   if(key==='church-info'){for(const [id,label] of [['church-reading','독서대'],['church-prayer','기도하기']])body.append(actionButton(label,()=>openChurchPanel(id),true));}
-
+  }else if(key==='church-info'){
+   const schedule=[['월요일','06:30'],['화요일','19:30'],['수요일','10:00'],['목요일','19:30'],['금요일','10:00'],['토요일','18:00 · 19:30 (영어 미사)'],['주일','10:30 (교중 미사) · 19:30']];
+   body.append(node('strong','장평성당 미사 시간표'));
+   const table=node('table','','village-mass-schedule'),thead=node('thead'),header=node('tr');for(const title of ['요일','미사 시간']){const th=node('th',title);th.scope='col';header.append(th);}thead.append(header);table.append(thead);
+   const tbody=node('tbody'),weekday=['주일','월요일','화요일','수요일','목요일','금요일','토요일'][new Date(today+'T12:00:00+09:00').getUTCDay()];
+   for(const [day,time] of schedule){const tr=node('tr'),th=node('th',day);th.scope='row';tr.append(th,node('td',time));if(day===weekday){tr.className='village-mass-today';th.append(node('small',' 오늘'));}tbody.append(tr);}
+   table.append(tbody);body.append(table,node('p','성탄·부활 등 특별 전례일에는 미사 시간이 변경될 수 있습니다. 본당 공지를 확인해 주세요.','hint'));
+  }else if(key==='church-reading'){
+   const day=liturgicalDay(today);body.append(node('strong',today+' · '+(day.title||day.season)),node('p','오늘의 독서와 복음은 한국천주교주교회의 공식 매일미사에서 확인할 수 있습니다.','hint'),serverCalLink('오늘의 매일미사 · 독서와 복음 ↗',day.url));
   }
   head.querySelector('button')?.focus();
  }
