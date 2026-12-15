@@ -417,7 +417,49 @@ async function villagePriestHeartbeat(){const actor=villagePriestHeartbeatActor,
 function startVillagePriestHeartbeat(actor){stopVillagePriestHeartbeat();if(villageAvatarRole(villageMembership)!=='priest')return;villagePriestHeartbeatActor=actor;document.addEventListener('visibilitychange',villagePriestHeartbeat);villagePriestHeartbeatTimer=setInterval(villagePriestHeartbeat,10000);void villagePriestHeartbeat();}
 function villagePriestNpcMode(status){return status?.online===true?'online':status?.online===false?'offline':'unknown';}
 async function savePriestNpcAppearance(actor,value){if(user?.id!==actor||villageAvatarRole(villageMembership)!=='priest')return false;try{const {error}=await client.rpc('jp_village_priest_status',{p_heartbeat:!document.hidden,p_appearance:villageAppearanceNormalize('priest',value)});return !error;}catch{return false;}}
-function mountOriginalVillage(map,dialog,designFiles,avatarRole){
+/* v0.102: village-only chat and online roster, independent of God가오톡.
+ * Server resolves names, roles, membership, rate limits and moderation.
+ */
+function mountVillageSocial(map,dialog,barActions,actor,getScene,stopMovement){
+ const allowedScenes=['plaza','church','class','game','shop','garden','pet','room','notice','other'],labels={plaza:'중앙 광장',church:'성전',class:'교리실',game:'미니게임 센터',shop:'달란트 상점',garden:'기도 정원',pet:'펫 입양소',room:'개인 방',notice:'게시판',other:'캐릭터 설정'};
+ const session=crypto.randomUUID(),key='jp-village-join-notice:'+actor;
+ let notices=true;try{notices=localStorage.getItem(key)!=='off';}catch{}
+ let closed=false,busy=false,joined=false,pending=false,epoch=0,mode='chat',scope='all',lastData=null,timer=0;
+ const currentScene=()=>allowedScenes.includes(getScene())?getScene():'other';
+ const live=()=>!closed&&dialog.open&&dialog.isConnected&&user?.id===actor&&!!villageAvatarRole(villageMembership)&&!document.hidden;
+ const canMap=()=>!['room','other'].includes(currentScene());
+ const panel=node('section','','village-social-panel');panel.hidden=true;panel.setAttribute('aria-label','달란트마을 채팅 및 접속 목록');
+ const chatBtn=actionButton('채팅',()=>open('chat'),true),onlineBtn=actionButton('접속 목록',()=>open('online'),true);
+ barActions.prepend(chatBtn,onlineBtn);
+ const head=node('div','','village-social-head'),title=node('strong','달란트마을 채팅'),closeBtn=actionButton('닫기',()=>{panel.hidden=true;chatBtn.focus();},true);head.append(title,closeBtn);
+ const tools=node('div','','village-social-tools'),allBtn=actionButton('마을 전체',()=>setScope('all'),true),mapBtn=actionButton('현재 맵',()=>setScope('map'),true),reportBtn=actionButton('신고 관리',()=>open('moderate'),true);
+ const noticeLabel=node('label',''),noticeInput=node('input');noticeInput.type='checkbox';noticeInput.checked=notices;noticeLabel.append(noticeInput,document.createTextNode('입장 알림'));noticeInput.onchange=()=>{notices=noticeInput.checked;try{localStorage.setItem(key,notices?'on':'off');}catch{}render();};
+ tools.append(allBtn,mapBtn,noticeLabel,reportBtn);
+ const status=node('p','마을 연결 중…','village-social-status');status.setAttribute('role','status');
+ const list=node('div','','village-social-list');list.setAttribute('aria-label','채팅 및 접속 목록');
+ const form=node('form','','village-social-compose'),input=node('input'),send=node('button','전송');input.type='text';input.maxLength=200;input.placeholder='메시지 입력 (200자 이내)';input.setAttribute('aria-label','마을 메시지');input.autocomplete='off';send.type='submit';form.append(input,send);
+ form.onsubmit=e=>{e.preventDefault();const body=input.value.trim();if(!body)return;void request('send',{p_body:body},()=>{if(input.value.trim()===body)input.value='';});};
+ panel.append(head,tools,status,list,form);map.append(panel);
+ function open(next){if(!live())return;stopMovement();mode=next;panel.hidden=false;epoch++;lastData=null;render();void request(next==='moderate'?'moderate':'pulse');}
+ function setScope(next){if(next==='map'&&!canMap())return;scope=next;epoch++;lastData=null;render();void request('pulse');}
+ function render(){title.textContent=mode==='online'?'온라인 친구 목록':mode==='moderate'?'채팅 신고 관리':'달란트마을 채팅';allBtn.hidden=mapBtn.hidden=noticeLabel.hidden=mode!=='chat';mapBtn.disabled=!canMap();allBtn.setAttribute('aria-pressed',String(scope==='all'));mapBtn.setAttribute('aria-pressed',String(scope==='map'));reportBtn.hidden=!adminAllowed||mode==='moderate';form.hidden=mode!=='chat';if(panel.hidden)return;
+ const atBottom=list.scrollHeight-list.scrollTop-list.clientHeight<40,oldTop=list.scrollTop;
+ list.replaceChildren();if(!lastData){list.append(node('p','서버 연결 중…','hint'));return;}
+ if(mode==='online'){const rows=Array.isArray(lastData.online)?lastData.online:[];for(const row of rows){const item=node('div','','village-social-person');item.append(node('strong',(row.label||'친구')+(row.self?' (나)':'')),node('small',labels[row.scene]||'마을'));list.append(item);}if(!rows.length)list.append(node('p','접속 중인 친구가 없습니다.','hint'));}
+ else if(mode==='moderate'){const rows=Array.isArray(lastData.reports)?lastData.reports:[];for(const row of rows){const item=node('div','','village-social-message');item.append(node('strong',(row.label||'친구')+' · 신고 '+row.count+'건'),node('p',row.body||''),actionButton('숨기기',()=>{if(confirm('이 메시지를 마을 채팅에서 숨길까요?'))void request('hide',{p_id:row.id},()=>{void request('moderate');});},true));list.append(item);}if(!rows.length)list.append(node('p','현재 처리할 신고가 없습니다.','hint'));}
+ else {const rows=(Array.isArray(lastData.messages)?lastData.messages:[]).filter(row=>row.kind!=='join'||notices);for(const row of rows){if(row.kind==='join'){list.append(node('p','✦ '+row.body,'village-social-join'));continue;}const item=node('div','','village-social-message');item.append(node('strong',row.label||'친구'),node('p',row.body||''));if(!row.self)item.append(actionButton('신고',()=>{if(confirm('이 메시지를 교사에게 신고할까요?'))void request('report',{p_id:row.id},()=>{status.textContent='신고가 접수되었습니다.';});},true));if(adminAllowed)item.append(actionButton('숨기기',()=>{if(confirm('이 메시지를 숨길까요?'))void request('hide',{p_id:row.id});},true));list.append(item);}if(!rows.length)list.append(node('p','친구에게 인사해 보세요!','hint'));}
+ list.scrollTop=mode==='chat'&&atBottom?list.scrollHeight:oldTop;
+ }
+ async function request(action,extra={},onSuccess){if(user?.id!==actor)return;if(busy){if(['pulse','moderate','leave'].includes(action))pending=true;else status.textContent='연결 중입니다. 다시 눌러 주세요.';return;}if(action!=='leave'&&!live())return;if(action==='leave'&&!joined)return;busy=true;const rev=epoch,scene=currentScene(),channel=canMap()?scope:'all';send.disabled=true;try{const {data,error}=await client.rpc('jp_village_social',{p_action:action,p_session:session,p_scene:scene,p_scope:channel,...extra});if(error)throw error;if(action==='leave'){joined=false;return;}if(action==='pulse')joined=true;if(!live()||rev!==epoch)return;if(!data||!Array.isArray(data.online)||!Array.isArray(data.messages))throw Error('invalid response');if(mode==='moderate'&&action==='pulse'&&lastData)data.reports=lastData.reports;lastData=data;onlineBtn.textContent='접속 '+data.online.length+'명'+(data.online.length>=200?'+':'');status.textContent=mode==='chat'?(channel==='map'?'현재 맵 채팅':'마을 전체 채팅'):'서버 연결됨';render();onSuccess?.();}
+ catch(e){if(!live()||rev!==epoch)return;status.textContent=e?.code==='54000'?'너무 빠르게 전송했어요. 잠시 후 다시 시도하세요.':e?.code==='22023'?'메시지를 확인해 주세요. 욕설·연락처·링크는 전송할 수 없어요.':e?.code==='55000'?'다른 창 접속 또는 재연결 중입니다.':'마을 연결을 확인해 주세요.';if(action==='pulse'||action==='moderate'){lastData=null;onlineBtn.textContent='접속 목록';render();}}finally{busy=false;send.disabled=false;if(!live()){pending=false;if(joined&&action!=='leave')void request('leave');}else if(pending){pending=false;void request('pulse');}}}
+ function refresh(){if(!live()){if(joined)void request('leave');return;}void request('pulse');}
+ function transition(){epoch++;if(!canMap())scope='all';lastData=null;render();if(live())void request('pulse');else if(joined)void request('leave');}
+ timer=setInterval(()=>{if(live()&&mode==='moderate'&&!panel.hidden){void request('pulse',{},()=>{void request('moderate');});}else refresh();},4000);
+ document.addEventListener('visibilitychange',transition);
+ dialog.addEventListener('close',()=>{closed=true;epoch++;clearInterval(timer);document.removeEventListener('visibilitychange',transition);if(joined)void request('leave');},{once:true});
+ requestAnimationFrame(refresh);return {transition};
+}
+function mountOriginalVillage(map,dialog,designFiles,avatarRole,barActions){
  const avatarConfig=villageAvatarRoles[avatarRole],actor=user.id;
  const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg');
  function s(tag,attrs={},parent=svg){const e=document.createElementNS(ns,tag);for(const [k,v] of Object.entries(attrs))e.setAttribute(k,v);parent.append(e);return e;}
@@ -489,7 +531,7 @@ function mountOriginalVillage(map,dialog,designFiles,avatarRole){
  joy.addEventListener('pointermove',e=>{if(e.pointerId===activePointer){e.preventDefault();drag(e);}});
  function release(e){if(e.pointerId===activePointer)stop();}
  for(const name of ['pointerup','pointercancel','lostpointercapture'])joy.addEventListener(name,release);
- dialog.addEventListener('keydown',e=>{if((scene==='plaza'||interiorTest)&&['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();keys.add(e.key);start();}});
+ dialog.addEventListener('keydown',e=>{if(e.target?.closest?.('input,textarea,select,button,.village-social-panel'))return;if((scene==='plaza'||interiorTest)&&['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();keys.add(e.key);start();}});
  dialog.addEventListener('keyup',e=>keys.delete(e.key));dialog.addEventListener('focusout',e=>{if(!dialog.contains(e.relatedTarget))stop();});dialog.addEventListener('close',stop,{once:true});
  dialog.addEventListener('village-design-change',()=>{stop();const mapFile=designFiles.get('village-map.webp');if(mapFile&&source.getAttribute('href')!==mapFile){mapReady=false;mapFailed=false;schematic.setAttribute('visibility','visible');source.setAttribute('visibility','visible');source.setAttribute('href',mapFile);}loadAvatar();assetMessage();if(interiorTest){source.setAttribute('visibility','hidden');schematic.setAttribute('visibility','hidden');}else if(scene!=='plaza'){const current=villageDestinations.find(p=>p[0]===scene);if(current)openScene(current);}});
  const avatarButton=actionButton('캐릭터 설정',()=>{if(scene!=='plaza'||!avatarRole||villageAvatarRole(villageMembership)!==avatarRole)return;plazaPosition=[x,y];stop();scene='avatar-editor';interiorTest=false;presenceTransition();svg.style.visibility='hidden';joy.hidden=true;controls.hidden=true;facility.classList.add('village-scene-panel');villageAppearanceEditor(facility,avatarRole,user.id,returnPlaza,loadAvatar);},true);avatarButton.hidden=!avatarRole;
@@ -510,10 +552,10 @@ function mountOriginalVillage(map,dialog,designFiles,avatarRole){
  for(const [id,p] of peerMarks)if(!seen.has(id)){p.g.remove();peerMarks.delete(id);}presenceStatus.textContent='광장 표시 '+(peerMarks.size+1)+'명'+(peerMarks.size===100?' 이상':'');if(!peerFrame&&peerMarks.size)peerFrame=requestAnimationFrame(peerTick);}
  async function pulse(){if(user?.id!==actor)return;if(presenceBusy){presencePending=true;return;}const live=plazaLive(),epoch=presenceEpoch;if(!live){clearPeers();presenceStatus.textContent='광장 연결 대기';if(!presenceJoined)return;if(presenceClosed&&el('jpVillagePreview')?.open)return;}presenceBusy=true;presencePending=false;try{const {data,error}=await client.rpc('jp_village_pulse',{p_x:Math.round(x),p_y:Math.round(y),p_face:face,p_leave:!live});if(error)throw error;presenceJoined=live;if(live&&plazaLive()&&epoch===presenceEpoch)showPeers(data);else clearPeers();}catch{clearPeers();if(plazaLive())presenceStatus.textContent='광장 연결 불가 · 다시 연결 중';}finally{presenceBusy=false;if(presenceClosed&&el('jpVillagePreview')?.open){presencePending=false;return;}if(presencePending||(presenceJoined&&!plazaLive()&&live)){presencePending=false;void pulse();}}}
  function refreshPresence(){if(!plazaLive()){clearPeers();presenceStatus.textContent='광장 연결 대기';}void pulse();}
- function presenceTransition(){presenceEpoch++;refreshPresence();}
+ function presenceTransition(){presenceEpoch++;refreshPresence();social?.transition();}
  presenceTimer=setInterval(refreshPresence,1200);document.addEventListener('visibilitychange',presenceTransition);
  dialog.addEventListener('close',()=>{presenceClosed=true;clearInterval(presenceTimer);document.removeEventListener('visibilitychange',presenceTransition);presenceTransition();},{once:true});
- controls.append(readout,enter,sceneMenu,avatarButton,presenceStatus,assetStatus);map.append(controls,joy,facility);const cameraObserver=typeof ResizeObserver==='function'?new ResizeObserver(()=>{if(dialog.open&&(scene==='plaza'||interiorTest))paint();}):null;cameraObserver?.observe(svg);dialog.addEventListener('close',()=>cameraObserver?.disconnect(),{once:true});paint();requestAnimationFrame(()=>{if(dialog.open){paint();loadAvatar();refreshPresence();}});
+ controls.append(readout,enter,sceneMenu,avatarButton,presenceStatus,assetStatus);map.append(controls,joy,facility);const social=mountVillageSocial(map,dialog,barActions,actor,()=>scene,stop);const cameraObserver=typeof ResizeObserver==='function'?new ResizeObserver(()=>{if(dialog.open&&(scene==='plaza'||interiorTest))paint();}):null;cameraObserver?.observe(svg);dialog.addEventListener('close',()=>cameraObserver?.disconnect(),{once:true});paint();requestAnimationFrame(()=>{if(dialog.open){paint();loadAvatar();refreshPresence();}});
 }
 
 function closeVillagePreview(){const d=el('jpVillagePreview');if(d?.open)d.close();if(d)d.remove();}
@@ -534,7 +576,7 @@ function openVillagePreview(records){
  status.append(node('strong','✦ 달란트 마을'),node('span','기본 의상: '+(avatarConfig?.outfit||'미확정'),'village-basic-uniform'));
  if(records){const totals=new Map(records.totals.map(x=>[x.student_id,x.total]));for(const st of records.students)status.append(node('span',st.name+' · 누적 지급 '+(totals.get(st.id)||0)+' T'));if(!records.students.length)status.append(node('span','연결된 학생 정보 없음'));}
  else status.append(node('span','교사 미리보기 · 개인 달란트 미표시'));
- const map=node('div','','village-map-stage');mountOriginalVillage(map,d,designFiles,avatarRole);landscape.append(status,map,node('p','광장 위치 공유 시험판 · 위치 표시가 부드럽게 이동합니다.','village-preview-note'));
+ const map=node('div','','village-map-stage');mountOriginalVillage(map,d,designFiles,avatarRole,barActions);landscape.append(status,map,node('p','광장 위치 공유 시험판 · 위치 표시가 부드럽게 이동합니다.','village-preview-note'));
  shell.append(bar,landscape);d.append(shell);document.body.append(d);
  let ownsLock=false,closed=false;d.addEventListener('close',()=>{closed=true;if(ownsLock){try{screen.orientation?.unlock?.();}catch{}}d.remove();},{once:true});d.showModal();
  if(window.matchMedia('(orientation: portrait) and (pointer: coarse)').matches&&typeof screen.orientation?.lock==='function'){try{Promise.resolve(screen.orientation.lock('landscape')).then(()=>{if(closed||!d.open){try{screen.orientation.unlock();}catch{}}else ownsLock=true;}).catch(()=>{});}catch{}}
