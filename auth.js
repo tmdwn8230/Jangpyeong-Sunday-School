@@ -334,6 +334,21 @@ const villagePlots=[
  ['shop','달란트 상점',1015,610,440,330,2040,1260],
  ['fountain','분수대',645,365,260,200,1214,660]
 ];
+/* v0.157: trace the actual facility art rather than displaying rectangular map patches. */
+const villageBuildingSilhouettes={
+ church:'621,129 621,70 650,35 683,36 710,73 710,101 752,57 762,49 763,12 790,9 800,23 793,49 805,58 925,139 925,244 945,263 944,288 893,295 890,330 694,330 691,290 629,290 619,253',
+ class:'133,249 167,227 167,187 293,88 310,87 390,140 390,124 430,124 430,168 451,193 451,227 433,235 433,315 422,334 380,339 375,362 235,362 231,334 168,335 168,306 135,300',
+ game:'1081,188 1097,154 1212,105 1238,104 1292,126 1292,109 1327,109 1333,149 1368,178 1370,220 1353,226 1353,299 1390,302 1390,330 1334,333 1330,362 1122,362 1121,333 1075,331 1075,280 1089,260 1085,220',
+ notice:'53,468 65,445 80,444 86,468 86,526 99,524 99,475 110,450 198,447 212,457 212,481 230,488 235,534 211,548 94,552 57,552',
+ pet:'1150,515 1153,453 1167,430 1181,442 1185,461 1203,456 1206,432 1308,369 1323,368 1397,402 1397,371 1427,371 1433,413 1450,438 1450,469 1432,479 1432,520 1468,522 1468,570 1430,579 1430,599 1240,599 1239,580 1190,582 1180,568 1150,569',
+ garden:'75,700 112,660 135,631 180,599 216,589 254,605 297,603 336,640 348,672 374,675 407,707 436,710 465,745 479,786 475,850 462,886 430,905 373,910 348,921 176,923 137,902 91,894 76,852',
+ room:'585,812 595,780 628,766 633,732 750,652 767,652 833,687 833,671 874,671 874,714 899,741 899,784 882,797 882,852 914,853 939,867 955,896 955,931 855,938 844,953 696,953 685,932 584,932',
+ shop:'1035,789 1070,773 1091,746 1091,688 1217,626 1240,626 1361,682 1365,721 1403,729 1419,754 1419,842 1432,852 1420,881 1343,884 1327,910 1140,910 1138,879 1066,876 1035,855',
+ fountain:'665,453 688,435 724,420 739,415 743,390 770,374 796,377 817,398 820,418 852,433 878,455 901,494 897,526 870,550 819,564 722,564 681,548 653,522 648,490'
+};
+/* Foot collisions are smaller than the decorative crop; paths and lawns remain walkable. */
+const villageFootprints={church:[84,172,385,288],class:[47,138,322,263],game:[34,148,312,264],notice:[12,77,187,155],pet:[35,112,310,220],garden:[45,66,395,315],room:[44,135,385,290],shop:[28,133,410,294],fountain:[8,62,252,194]};
+const villageTreeSpots=[[760,590],[940,600],[2050,980],[640,1100],[1070,1280],[1640,1280],[2090,1200],[680,690],[172,405],[687,385],[1022,330],[1640,335],[1960,390],[2520,390],[455,1000],[2135,1035],[110,1515],[698,1470],[1015,1590],[1615,1590],[1935,1485],[2555,1515]];
 const villageDestinations=villagePlots.filter(p=>p[0]!=='fountain').map(([id,name,sx,sy,w,h,x,y])=>[id,name,x+w/2,y+h+32,name+'에 오신 것을 환영합니다.']).concat([['plaza','중앙 광장',...villageSpawn,'친구들과 모이는 넓은 광장입니다.']]);
 const villageRoutes=[
  [[1344,417],[1344,570],[1344,625]],
@@ -344,7 +359,7 @@ const villageRoutes=[
  [[1343.5,1692],[1343.5,1725],[1800,1725],[1950,1622]]
 ];
 function villageWalkable(x,y){if(!Number.isFinite(x)||!Number.isFinite(y)||x<30||x>villageWorldW-30||y<30||y>villageWorldH-30)return false;
- return !villagePlots.some(([id,name,sx,sy,w,h,l,t])=>x>=l-5&&x<=l+w+5&&y>=t-5&&y<=t+h+5)&&![[1590,585,2000,820],[785,875,935,909],[1735,1190,1885,1224],[785,1160,935,1194]].some(([l,t,r,b])=>x>=l&&x<=r&&y>=t&&y<=b);
+ return !villagePlots.some(([id,name,sx,sy,w,h,l,t])=>{const [a,b,c,d]=villageFootprints[id]||[0,0,w,h];return x>=l+a-5&&x<=l+c+5&&y>=t+b-5&&y<=t+d+5;})&&!villageTreeSpots.some(([a,b])=>Math.hypot(x-a,y-b)<15)&&![[1590,585,2000,820],[785,875,935,909],[1735,1190,1885,1224],[785,1160,935,1194]].some(([l,t,r,b])=>x>=l&&x<=r&&y>=t&&y<=b);
 }
 /* v0.134: optional walking directions, using the same collision rules as the player. */
 function villageGuidePath(x,y,spot){
@@ -663,16 +678,14 @@ function mountOriginalVillage(map,dialog,designFiles,avatarRole,barActions){
  const defs=s('defs',{},terrain),grass=s('pattern',{id:'jp-expanded-grass',width:96,height:96,patternUnits:'userSpaceOnUse'},defs);
  s('path',{d:'M5 19h3v-5h3v5h3v3H5z M31 37h3v-4h2v4h3v3h-8z M67 74h4v-6h3v6h4v3H67z M83 20h3v-3h3v6h-6z',fill:'#71916D','fill-opacity':.20},grass);s('path',{d:'M14 51h6v3h-6z M55 12h5v3h-5z M49 87h7v3h-7z M87 49h5v3h-5z',fill:'#FFF5D4','fill-opacity':.35},grass);
  s('rect',{width:villageWorldW,height:villageWorldH,fill:'url(#jp-expanded-grass)'},terrain);
- for(const route of villageRoutes){s('polyline',{points:route.map(p=>p.join(',')).join(' '),fill:'none',stroke:'#D6B98A','stroke-width':132,'stroke-linecap':'round','stroke-linejoin':'round'},terrain);s('polyline',{points:route.map(p=>p.join(',')).join(' '),fill:'none',stroke:'#F4DFC0','stroke-width':118,'stroke-linecap':'round','stroke-linejoin':'round'},terrain);}
+ const roadMask=s('mask',{id:'jp-village-road-mask',maskUnits:'userSpaceOnUse',x:0,y:0,width:villageWorldW,height:villageWorldH},defs),roadSoft=s('filter',{id:'jp-village-road-soft',x:'-2%',y:'-2%',width:'104%',height:'104%'},defs);s('feGaussianBlur',{stdDeviation:3.5},roadSoft);const roadShape=s('g',{filter:'url(#jp-village-road-soft)'},roadMask);
+ for(const route of villageRoutes)s('polyline',{points:route.map(p=>p.join(',')).join(' '),fill:'none',stroke:'white','stroke-width':144,'stroke-linecap':'round','stroke-linejoin':'round'},roadShape);
+ s('ellipse',{cx:1344,cy:1000,rx:460,ry:360,fill:'white'},roadShape);
  const paving=s('pattern',{id:'jp-expanded-paving',width:72,height:40,patternUnits:'userSpaceOnUse'},defs);s('rect',{width:72,height:40,fill:'#F4DFC0'},paving);s('path',{d:'M0 0H72M0 20H72M0 40H72M36 0V20M18 20V40M54 20V40',stroke:'#D9B991','stroke-width':1.8,fill:'none'},paving);s('path',{d:'M2 3H32M39 3H69M2 23H14M21 23H50M57 23H69',stroke:'#FFF2D8','stroke-width':2.5,fill:'none'},paving);s('path',{d:'M5 15h23M40 15h25M24 35h24',stroke:'#D7B58E','stroke-width':1,opacity:.35,fill:'none'},paving);
  /* v0.145 original map texture and garden accents */
  const originalPaving=s('pattern',{id:'jp-original-paving',width:80,height:24,patternUnits:'userSpaceOnUse'},defs),pavingCrop=s('svg',{width:80,height:24,viewBox:'800 623 80 24',preserveAspectRatio:'none',overflow:'hidden'},originalPaving),pavingArt=s('image',{x:0,y:0,width:1536,height:1024},pavingCrop);
- s('ellipse',{cx:1344,cy:1003,rx:470,ry:369,fill:'#A8896D',opacity:.25},terrain);
- s('ellipse',{cx:1344,cy:1000,rx:466,ry:366,fill:'#D6B98A',stroke:'#B59776','stroke-width':3},terrain);
- s('ellipse',{cx:1344,cy:1000,rx:456,ry:356,fill:'#FFF0D5',stroke:'#FFF4DE','stroke-width':4},terrain);
- s('ellipse',{cx:1344,cy:1000,rx:450,ry:350,fill:'url(#jp-expanded-paving)'},terrain);
- const originalPlaza=s('ellipse',{cx:1344,cy:1000,rx:448,ry:348,fill:'url(#jp-original-paving)',opacity:.23,display:'none','pointer-events':'none'},terrain);
- s('ellipse',{cx:1344,cy:1000,rx:435,ry:335,fill:'none',stroke:'#CBA782','stroke-width':3,'stroke-dasharray':'22 5',opacity:.65},terrain);
+ const pathSurface=s('rect',{width:villageWorldW,height:villageWorldH,fill:'url(#jp-expanded-paving)',mask:'url(#jp-village-road-mask)'},terrain);
+ const originalPlaza=s('rect',{width:villageWorldW,height:villageWorldH,fill:'url(#jp-original-paving)',mask:'url(#jp-village-road-mask)',opacity:.32,display:'none','pointer-events':'none'},terrain);
  const flowerPlanters=s('g',{display:'none','pointer-events':'none'},terrain),planterImages=[];
  for(const [fx,fy] of [[870,755],[837,1100],[1090,1320],[1590,1320],[1850,950],[1805,1145]]){
   const g=s('svg',{x:fx-33,y:fy-44,width:66,height:52,viewBox:'447 391 74 59',overflow:'hidden',preserveAspectRatio:'xMidYMid meet'},flowerPlanters);
@@ -682,9 +695,11 @@ function mountOriginalVillage(map,dialog,designFiles,avatarRole,barActions){
  const schematic=s('g',{},terrain);
  const source=s('g',{visibility:'hidden','aria-hidden':'true'},terrain),plotImages=[];
  for(const [id,name,sx,sy,w,h,l,t] of villagePlots){
-  s('rect',{x:l-8,y:t-8,width:w+16,height:h+16,rx:22,fill:'#8EBD70',stroke:'#D7E4A5','stroke-width':4},terrain);
+  
   const placeholder=s('g',{'data-plot':id},schematic);s('rect',{x:l,y:t,width:w,height:h,rx:15,fill:'#E8D7C3',stroke:'#B69B7D','stroke-width':3},placeholder);const title=s('text',{x:l+w/2,y:t+h/2,'text-anchor':'middle','font-size':26,fill:'#654D65','font-weight':700},placeholder);title.textContent=name;
-  const tile=s('svg',{x:l,y:t,width:w,height:h,viewBox:[sx,sy,w,h].join(' '),overflow:'hidden','data-plot':id},source);plotImages.push(s('image',{x:0,y:0,width:1536,height:1024,preserveAspectRatio:'none'},tile));
+  const tile=s('svg',{x:l,y:t,width:w,height:h,viewBox:[sx,sy,w,h].join(' '),overflow:'hidden','data-plot':id},source);
+  const cut=s('clipPath',{id:'jp-facility-'+id,clipPathUnits:'userSpaceOnUse'},defs);s('polygon',{points:villageBuildingSilhouettes[id]},cut);
+  plotImages.push(s('image',{x:0,y:0,width:1536,height:1024,preserveAspectRatio:'none','clip-path':'url(#jp-facility-'+id+')'},tile));
  }
  // The plot foundations must be behind the original art and placeholders.
  terrain.append(schematic,source);
@@ -707,7 +722,7 @@ function mountOriginalVillage(map,dialog,designFiles,avatarRole,barActions){
  function parkTap(g,label,fn){g.setAttribute('role','button');g.setAttribute('aria-label',label);g.setAttribute('tabindex','0');g.style.cursor='pointer';g.addEventListener('click',fn);g.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();fn();}});}
  for(const [bx,by] of [[785,860],[1735,1175],[785,1145]]){const g=s('g',{transform:'translate('+bx+' '+by+')'},park);R(g,0,18,150,13,'#765969');R(g,8,0,134,12,'#AD7958');R(g,8,14,134,11,'#CF9C70');R(g,0,27,150,14,'#E8B883');R(g,10,41,10,12,'#725B65');R(g,130,41,10,12,'#725B65');parkSwap(g,'bench',-12,-33,174,87);R(g,-12,-33,174,87,'transparent',{'pointer-events':'all'});parkTap(g,'벤치에서 쉬기',()=>{if(Math.hypot(x-bx-75,y-by-65)>110){parkMessage('벤치 가까이 이동해 주세요.');return;}stop();[x,y]=[bx+75,by+65];face='down';paint();parkMessage('벤치에서 쉬는 중 · 이동하면 일어납니다.');});}
  for(const [lx,ly] of [[880,660],[1040,920],[1580,900],[1900,1040],[1130,1245],[1570,1260],[700,1040]]){const g=s('g',{transform:'translate('+lx+' '+ly+')'},park);R(g,-5,-72,10,72,'#78627E');R(g,-15,-83,30,22,'#FCE4A5',{stroke:'#997C78','stroke-width':4});R(g,-19,-89,38,7,'#8D7397');R(g,-12,0,24,6,'#A58B9B');parkSwap(g,'lamp',-51,-119,102,125);}
- for(const [tx,ty] of [[760,590],[940,600],[2050,980],[640,1100],[1070,1280],[1640,1280],[2090,1200],[680,690]]){const g=s('g',{transform:'translate('+tx+' '+ty+')'},park);s('ellipse',{cx:0,cy:0,rx:48,ry:11,fill:'#6D947D','fill-opacity':.2},g);R(g,-9,-62,18,62,'#997354');const crown=s('path',{d:'M-54 -37V-70H-42V-91H-20V-108H22V-91H43V-72H55V-36H38V-19H-37V-37Z',fill:'#8CB978',stroke:'#789B6E','stroke-width':4},g);gardenTrees.push(crown);s('path',{d:'M-33 -70H-13V-87H12V-75H31V-54H7V-43H-28Z',fill:'#FFFFFF','fill-opacity':.2},g);seasonTrees.push(seasonSwap(g,'winter',-68,-129,136,136));}
+ for(const [tx,ty] of villageTreeSpots){const g=s('g',{transform:'translate('+tx+' '+ty+')'},park);s('ellipse',{cx:0,cy:0,rx:48,ry:11,fill:'#6D947D','fill-opacity':.2},g);R(g,-9,-62,18,62,'#997354');const crown=s('path',{d:'M-54 -37V-70H-42V-91H-20V-108H22V-91H43V-72H55V-36H38V-19H-37V-37Z',fill:'#8CB978',stroke:'#789B6E','stroke-width':4},g);gardenTrees.push(crown);s('path',{d:'M-33 -70H-13V-87H12V-75H31V-54H7V-43H-28Z',fill:'#FFFFFF','fill-opacity':.2},g);seasonTrees.push(seasonSwap(g,'winter',-68,-129,136,136));}
  for(let i=0;i<80;i++){const a=i*Math.PI*2/80,fx=1344+Math.cos(a)*500,fy=1000+Math.sin(a)*382;const g=s('g',{transform:'translate('+Math.round(fx)+' '+Math.round(fy)+')'},flowers);R(g,-3,0,6,9,'#74A16C');R(g,-10,-8,20,12,['#F0ABCB','#F6CE8B','#BEA8E1','#FAF3E1'][i%4]);R(g,-3,-5,6,6,'#FFE59F');}
  for(let i=0;i<115;i++)R(snow,40+(i*137)%2600,25+(i*199)%1720,4+i%4,4+i%4,'#FFFFFF',{opacity:.75});
  s('ellipse',{cx:1344,cy:840,rx:145,ry:30,fill:'#E2ECEB',stroke:'#B5CCD8','stroke-width':5},tree);R(tree,1327,745,34,91,'#885A47');
