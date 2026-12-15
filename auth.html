@@ -480,10 +480,36 @@ main{max-width:540px;padding:0 14px 22px;margin:14px auto}.note{margin-bottom:10
 #jpVillagePreview .village-seasonal-item{flex-wrap:wrap}
 #jpVillagePreview .village-seasonal-item>span{flex:1;min-width:90px}
 #jpVillagePreview .village-map-svg image,#jpVillagePreview .village-wardrobe-visual image{image-rendering:pixelated}
+/* v0.150 compact in-world chat, separate from other social/game panels */
+#jpVillagePreview .village-chat-hud{top:6px;left:6px;right:auto;bottom:auto;width:min(44%,340px);height:clamp(112px,48%,240px);max-height:calc(100% - 10px);z-index:5;background:rgba(12,11,17,.65);color:#fff;border:1px solid rgba(255,255,255,.18);border-radius:9px;box-shadow:0 2px 10px #0002;padding:6px;gap:3px;text-shadow:0 1px 2px #000;overflow:hidden}
+#jpVillagePreview .village-chat-hud.village-chat-collapsed{width:max-content;max-width:44%;height:auto;min-height:0;padding:3px 5px}
+#jpVillagePreview .village-chat-hud.village-chat-tools-open{height:min(78%,340px);background:rgba(12,11,17,.84)}
+#jpVillagePreview .village-chat-hud .village-social-head{flex:none;flex-wrap:nowrap;gap:4px}
+#jpVillagePreview .village-chat-hud .village-social-head strong{font-size:12px;font-weight:700;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#jpVillagePreview .village-chat-head-actions{display:flex;align-items:center;gap:3px;flex:none}
+#jpVillagePreview .village-chat-hud button{color:#fff;background:#FFFFFF20;border:1px solid #FFFFFF28;border-radius:5px;box-shadow:none;text-shadow:none;min-height:25px;padding:3px 7px;margin:0;font-size:11px}
+#jpVillagePreview .village-chat-hud button[aria-pressed="true"]{background:#F1D9FF44;border-color:#E3C4F4}
+#jpVillagePreview .village-chat-hud .village-social-tools{flex:none;gap:3px;color:#fff}
+#jpVillagePreview .village-chat-hud .village-social-status{font-size:10px;color:#E4DDE9;line-height:1.15;flex:none;overflow-wrap:anywhere}
+#jpVillagePreview .village-chat-hud .village-social-list{border-top:1px solid #FFFFFF26;padding:2px 1px;min-height:0;scrollbar-width:thin;scrollbar-color:#FFFFFF55 transparent;touch-action:pan-y}
+#jpVillagePreview .village-chat-hud .village-chat-line{padding:2px 0;border:0;line-height:1.38;font-size:12px;overflow-wrap:anywhere}
+#jpVillagePreview .village-chat-hud .village-chat-line strong{display:inline;color:#E9D1FF;font-size:12px;font-weight:700;margin-right:4px}
+#jpVillagePreview .village-chat-hud .village-chat-self strong{color:#B6F0CD}
+#jpVillagePreview .village-chat-hud .village-chat-line p{display:inline;color:white;font-size:12px;line-height:1.38;margin:0}
+#jpVillagePreview .village-chat-hud .village-chat-line button{font-size:10px;min-height:19px;padding:1px 4px;margin:0 0 0 4px;vertical-align:baseline;background:#FFFFFF12;color:#E1D8E5}
+#jpVillagePreview .village-chat-hud .village-social-join,#jpVillagePreview .village-chat-hud .hint{color:#E0D6E8;font-size:11px;line-height:1.3;margin:2px 0}
+#jpVillagePreview .village-chat-hud .village-social-compose{flex:none;gap:4px}
+#jpVillagePreview .village-chat-hud .village-social-compose input{min-height:30px;height:30px;background:#0005;border:1px solid #FFFFFF40;border-radius:5px;color:white;font-size:16px;padding:3px 6px;line-height:1.15}
+#jpVillagePreview .village-chat-hud .village-social-compose input::placeholder{color:#E1D9E6;font-size:11px}
+#jpVillagePreview .village-chat-hud .village-social-compose button{min-height:30px;background:#FFFFFF2B;font-size:12px}
+#jpVillagePreview .village-chat-hud :focus-visible{outline:2px solid #F1D9FF;outline-offset:1px}
+#jpVillagePreview.village-tight .village-chat-hud:not(.village-chat-collapsed){width:min(46%,300px);height:min(60%,145px);gap:2px;padding:4px}
+#jpVillagePreview.village-tight .village-chat-hud.village-chat-tools-open{height:calc(100% - 12px)}
+#jpVillagePreview.village-tight .village-chat-hud .village-social-status{font-size:9px}
 </style>
-<script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0"></script><script defer src="chat.js?v=082"></script><script defer src="settings.js?v=118"></script><script defer src="auth.js?v=149"></script></head>
+<script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0"></script><script defer src="chat.js?v=082"></script><script defer src="settings.js?v=118"></script><script defer src="auth.js?v=150"></script></head>
 <body><header id="homeBanner" role="button" tabindex="0" aria-label="장평성당 주일학교 홈으로 이동"><span aria-hidden="true" class="star" style="left:5%;top:12%;font-size:15px">✦</span><span aria-hidden="true" class="star" style="left:15%;top:38%;font-size:9px">✦</span><span aria-hidden="true" class="star" style="left:26%;top:8%;font-size:10px">✦</span><span aria-hidden="true" class="star" style="left:77%;top:10%;font-size:13px">✦</span><span aria-hidden="true" class="star" style="left:89%;top:30%;font-size:19px">✦</span><span aria-hidden="true" class="star" style="left:95%;top:9%;font-size:9px">✦</span><span aria-hidden="true" class="star" style="left:6%;top:78%;font-size:10px">✦</span><span aria-hidden="true" class="star" style="left:18%;top:85%;font-size:13px">✦</span><span aria-hidden="true" class="star" style="left:83%;top:83%;font-size:10px">✦</span><span aria-hidden="true" class="star" style="left:94%;top:70%;font-size:12px">✦</span><div class="top"><div class="banner-cross">✝</div><div class="brand">장평성당 주일학교</div><div class="sub">함께 배우고, 함께 자라는 신앙 공동체</div><div class="banner-en">✦ SUNDAY SCHOOL ✦</div></div></header><main>
-<div class="note"><b>실제 인증 연결 시험판 v0.149</b><br>프로젝트 소유자 본인만 테스트하세요. 학생·학부모의 실제 정보 및 실제 사진을 입력하지 마세요. 체험판은 별도로 유지됩니다.</div>
+<div class="note"><b>실제 인증 연결 시험판 v0.150</b><br>프로젝트 소유자 본인만 테스트하세요. 학생·학부모의 실제 정보 및 실제 사진을 입력하지 마세요. 체험판은 별도로 유지됩니다.</div>
 <section id="authPanel"><h2>회원 인증</h2><div class="tabs"><button id="loginTab" type="button">로그인</button><button id="signupTab" class="secondary" type="button">계정 만들기</button></div>
 <form id="authForm"><label for="email">이메일 (인증용 · 임시 로그인 수단)</label><input id="email" type="email" required maxlength="254" autocomplete="email" autocapitalize="none"><label for="password">비밀번호</label><input id="password" type="password" required minlength="8" maxlength="128" autocomplete="current-password"><div id="confirmBox" hidden><label for="passwordConfirm">비밀번호 확인</label><input id="passwordConfirm" type="password" minlength="8" maxlength="128" autocomplete="new-password"></div><p class="hint">가입 희망 아이디는 이메일 인증 후 등록합니다. 현재는 이메일과 비밀번호로 로그인하며, 아이디 로그인은 별도 보안 연동 전입니다.</p><p class="hint">이 브라우저에서 로그인 상태를 유지합니다. 공용 기기에서는 사용 후 반드시 로그아웃하세요.</p><button id="authSubmit" class="full" type="submit">로그인</button></form>
 <p class="hint">기본 인증 메일은 프로젝트 팀원 주소에만 발송될 수 있습니다. 인증 링크가 작동하지 않으면 Supabase의 URL 설정을 확인하세요.</p></section>
