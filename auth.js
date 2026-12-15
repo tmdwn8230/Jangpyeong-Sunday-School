@@ -207,14 +207,38 @@ function classLessonUrls(value){const urls=[...new Set(String(value||'').split(/
 function appendLessonLinks(root,urls){for(const raw of urls||[]){try{const [url]=classLessonUrls(raw);if(url){const a=serverCalLink(url,url);a.style.overflowWrap='anywhere';root.append(a);}}catch{}}}
 async function renderPrivateClassDiary(root,p,live,reopen){
  root.append(node('p','교리일지 원문은 관리자·담당 교사 전용입니다. 학생에게는 별도로 작성하고 공개한 교리 내용만 보입니다.','hint'));
- let locked=false;const form=node('section','','ops-card');root.append(form);
- const title=opsField(form,'교리일지 제목','input',''),memo=opsField(form,'관리자 전용 교리일지','textarea','');title.maxLength=120;memo.maxLength=4000;
- const save=actionButton('비공개 교리일지 등록',async()=>{if(locked||!live()||!memo.value.trim())return;locked=true;save.disabled=true;try{const {error}=await client.rpc('jp_class_post_add',{p_class:p.class_id,p_kind:'diary',p_title:title.value,p_body:memo.value,p_media:null,p_consent:false});if(error)throw error;if(live()){opsDirty=false;await reopen();}}catch{if(live())personalMsg('교리일지 저장 실패',true,true);}finally{locked=false;save.disabled=false;}});form.append(save);
+ let locked=false,createdId=null;const form=node('section','','ops-card class-diary-compose');root.append(form);
+ form.append(node('h3','교리일지 작성'),node('p','작성 화면 v0.212 · 비공개 기록과 교리실 자료를 한 번에 저장합니다.','hint'));
+ const date=opsField(form,'교리 날짜','input',opsToday());date.type='date';
+ const title=opsField(form,'교리 주제','input','');title.maxLength=120;
+ const memo=opsField(form,'교리일지 내용 (관리자 전용)','textarea','');memo.maxLength=4000;
+ form.append(node('h3','달란트 마을 교리실 연동'),node('p','아래 내용만 학생에게 공개할 수 있습니다. 관리자 전용 일지는 공개되지 않습니다.','hint'));
+ const summary=opsField(form,'학생용 교리 내용','textarea','');summary.maxLength=4000;summary.placeholder='아이들이 복습할 수 있는 수업 내용만 작성하세요.';
+ const verse=opsField(form,'오늘의 성구','textarea','');verse.maxLength=500;
+ const url=opsField(form,'참고 자료 URL (선택 · 줄마다 하나)','textarea','');url.placeholder='https://…';url.maxLength=8000;
+ const publish=opsCheck(form,'교리실에 공개',false),ai=opsCheck(form,'AI 복습 초안 생성',false);
+ const msg=node('p','','hint');msg.setAttribute('role','status');form.append(msg);
+ const preview=node('section','','ops-card');preview.hidden=true;form.append(preview);let pending=null;
+ const save=actionButton('교리일지 등록',async()=>{if(locked||!live())return;
+ let links,hasLesson;try{links=classLessonUrls(url.value);hasLesson=!!(summary.value.trim()||verse.value.trim()||links.length||publish.checked||ai.checked);if(!date.value||!title.value.trim()||!memo.value.trim())throw Error('날짜, 주제와 관리자 전용 내용을 작성해 주세요.');if(hasLesson&&!summary.value.trim())throw Error('교리실에 연동하려면 학생용 교리 내용을 작성해 주세요.');}catch(e){msg.textContent=e.message;return;}
+ locked=true;save.disabled=true;pending=null;preview.hidden=true;
+ try{
+ if(!createdId){const {data,error}=await client.rpc('jp_class_post_add',{p_class:p.class_id,p_kind:'diary',p_title:title.value.trim(),p_body:memo.value.trim(),p_media:null,p_consent:false});if(error||!data)throw error||Error('diary');createdId=data;memo.readOnly=title.readOnly=true;}
+ if(hasLesson){const {error}=await client.from('jp_class_lessons').upsert({diary_id:createdId,class_id:p.class_id,lesson_date:date.value,topic:title.value.trim(),summary:summary.value.trim(),scripture:verse.value.trim(),urls:links,published:publish.checked,ai_enabled:ai.checked},{onConflict:'diary_id'});if(error)throw error;}
+ if(!live())return;opsDirty=false;msg.textContent='교리일지 등록 완료';
+ if(hasLesson&&ai.checked){msg.textContent+=' · AI 복습 초안 생성 중…';try{const r=await client.functions.invoke('jp-class-review',{body:{diary_id:createdId}});if(!live())return;if(r.error||!r.data?.enabled||!r.data?.review){msg.textContent='교리일지 등록 완료 · AI 설정 또는 이용 한도를 확인해 주세요.';return;}pending=r.data;preview.hidden=false;preview.replaceChildren(node('strong','AI 복습 초안 · 교사 검토 후 승인'),node('p',pending.review.explanation));for(const q of pending.review.questions||[])preview.append(node('p',q.q),node('p',q.a.join(' / ')+' · 정답: '+q.a[q.correct]),node('p',q.ex));msg.textContent='저장 완료 · AI 복습 초안을 검토해 주세요.';return;}catch{if(live())msg.textContent='교리일지 등록 완료 · AI 초안 생성 실패';return;}}
+ await reopen();
+ }catch{if(live())msg.textContent=createdId?'교리일지는 저장되었지만 교리실 연동에 실패했습니다. 입력 내용을 확인하고 다시 등록 버튼을 누르세요.':'교리일지 저장 실패';}
+ finally{locked=false;save.disabled=false;if(createdId)save.textContent='교리실 연동 다시 저장';}
+ });
+ form.append(save,actionButton('AI 초안 승인',async()=>{if(locked||!live()||!createdId||!pending){msg.textContent='AI 복습 초안을 먼저 생성해 주세요.';return;}locked=true;try{const {data,error}=await client.from('jp_class_lessons').update({review:pending.review}).eq('diary_id',createdId).eq('updated_at',pending.updated_at).select('diary_id').maybeSingle();if(error||!data)throw Error('changed');if(live()){pending=null;opsDirty=false;await reopen();}}catch{if(live())msg.textContent='승인 실패 · 교리실 자료를 다시 저장해 주세요.';}finally{locked=false;}},true));
+ form.addEventListener('input',()=>{if(live())opsDirty=true;});
+ root.append(node('h3','등록된 교리일지'));
  const result=await client.from('jp_class_posts').select('id,title,body,created_at,revision').eq('class_id',p.class_id).eq('kind','diary').order('created_at',{ascending:false}).limit(100);if(!live())return;if(result.error){root.append(node('p','교리일지를 불러오지 못했습니다.','hint'));return;}
  const lessons=await client.from('jp_class_lessons').select('*').eq('class_id',p.class_id);if(!live())return;if(lessons.error){root.append(node('p','교리실 연동 정보를 불러오지 못했습니다.','hint'));return;}
  const byId=new Map((lessons.data||[]).map(r=>[r.diary_id,r]));
  for(const diary of result.data||[]){const card=node('article','','ops-card'),details=node('details');details.append(node('summary',diary.title||'교리일지'),node('p',new Date(diary.created_at).toLocaleDateString('ko-KR')),node('p',diary.body));card.append(details);root.append(card);
- const old=byId.get(diary.id),panel=node('details');panel.append(node('summary','달란트 마을 교리실 연동 · '+(old?.published?'공개 중':'비공개')));card.append(panel);
+ const old=byId.get(diary.id),panel=node('details');panel.open=true;panel.append(node('summary','달란트 마을 교리실 연동 · '+(old?.published?'공개 중':'비공개')));card.append(panel);
  const date=opsField(panel,'교리 날짜','input',old?.lesson_date||opsToday());date.type='date';
  const topic=opsField(panel,'교리 주제 (칠판)','input',old?.topic||'');topic.maxLength=120;
  const summary=opsField(panel,'학생 공개용 교리 내용','textarea',old?.summary||'');summary.maxLength=4000;
