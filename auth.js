@@ -386,7 +386,79 @@ if(hymnMode==='library'){if(admin)content.append(actionButton('성가 등록',()
 const res=await client.from('jp_hymn_sets').select('*').eq('mass','주일학교 미사').gte('service_date',start).lte('service_date',end).order('service_date').limit(100);if(!hymnActive(seq,admin,run))return;if(res.error)throw res.error;const sets=res.data||[],byId=new Map(all.map(h=>[h.id,h])),byNumber=hymnNumberLookup(all),wrap=node('div','','hymn-month-grid'),table=node('table','','hymn-month-table'),head=node('tr');for(const title of ['날짜',...hymnRolesServer])head.append(node('th',title));table.append(head);for(const row of hymnMonthRows(hymnMonthServer,sets)){const tr=node('tr'),first=node('td');first.append(node('div',row.service_date.slice(5)+' '+(row.mass==='주일학교 미사'?'':row.mass)));if(admin)first.append(actionButton('편집',()=>editSet(row,all),true));tr.append(first);for(const key of hymnKeysServer){const cell=resolveHymnCell(row,key,byId,byNumber),td=node('td');if(cell.hymn){const b=actionButton(hymnDisplay(cell.hymn),()=>previewHymnScore(cell.hymn,b,wrap),true);b.classList.add('hymn-score-preview-button');b.setAttribute('aria-label',hymnDisplay(cell.hymn)+' 악보 미리보기');td.append(b);}else td.textContent=cell.number?cell.number+'번':'—';tr.append(td);}table.append(tr);}wrap.append(table);const guide=node('p','🎼 성가 번호 또는 제목을 누르면 등록된 악보를 팝업으로 미리 볼 수 있습니다.','hymn-score-guide');content.append(guide,wrap,node('p','좌우로 밀어서 전체 성가를 확인하세요.','hint'));appendHymnExport(content,hymnMonthServer,sets,byId,()=>root.isConnected&&hymnActive(seq,admin,run)&&content.contains(wrap)); }
 async function previewHymnScore(h,button,wrap){if(busy||!hymnActive(seq,admin,run)||!wrap.isConnected)return;const gen=++hymnMonthPreviewRun,live=()=>hymnActive(seq,admin,run)&&root.isConnected&&wrap.isConnected&&content.contains(wrap)&&gen===hymnMonthPreviewRun;button.disabled=true;try{const r=await client.storage.from(scoreBucket).list(h.id,{limit:100,sortBy:{column:'created_at',order:'asc'}});if(!live())return;if(r.error)throw r.error;const files=(r.data||[]).filter(f=>f.id&&/^[0-9a-f-]{36}\.(pdf|jpg|png)$/.test(f.name));openScoreViewer(h,files,0,live,null,'등록된 악보가 없습니다.',true);}catch(e){if(live())openScoreViewer(h,[],0,live,null,'악보 목록을 불러오지 못했습니다. 닫고 다시 시도해 주세요.',true);}finally{button.disabled=false;}}
 function back(){if(busy||!hymnActive(seq,admin,run))return;if(admin&&opsDirty&&!confirm('저장하지 않은 변경을 취소할까요?'))return;opsDirty=false;renderHymnPage(root,seq,admin);}
-function editHymn(h){if(!admin||busy||!hymnActive(seq,admin,run))return;opsDirty=true;content.replaceChildren();const number=opsField(content,'성가 번호','input',h?.number||''),title=opsField(content,'성가 제목','input',h?.title||''),season=opsField(content,'전례 시기','input',h?.season||'연중');number.maxLength=20;title.maxLength=120;season.maxLength=40;const active=opsCheck(content,'사용 중',h?.active??true);if(!h)active.disabled=true;const actions=node('div','','actions');actions.append(actionButton('저장',async()=>{if(busy||!hymnActive(seq,admin,run))return;if(!number.value.trim()||!title.value.trim()||!season.value.trim())return opsMessage('번호, 제목, 전례 시기를 입력하세요.',true);setBusy(true);try{const {error}=await client.rpc('jp_hymn_save',{p_id:h?.id||null,p_revision:h?.revision??null,p_number:number.value,p_title:title.value,p_season:season.value.trim(),p_active:active.checked});if(error)throw error;opsDirty=false;await renderHymnPage(root,seq,admin);opsMessage('성가 정보 저장 완료');}catch(e){opsMessage(e.code==='23505'?'이미 등록된 성가 번호입니다.':opsError(e),true);}finally{setBusy(false);}}),actionButton('취소',back,true));content.append(actions);}
+function editHymn(h){
+ if(!admin||busy||!hymnActive(seq,admin,run))return;
+ opsDirty=true;content.replaceChildren();
+ const number=opsField(content,'성가 번호','input',h?.number||''),title=opsField(content,'성가 제목','input',h?.title||''),season=opsField(content,'전례 시기','input',h?.season||'연중');
+ number.maxLength=20;title.maxLength=120;season.maxLength=40;
+ const active=opsCheck(content,'사용 중',h?.active??true);if(!h)active.disabled=true;
+ let input=null,consent=null,selection=null,registeredId=null,pending=[],uploaded=0;
+ if(!h){
+  const scoreLabel=node('label','악보 첨부 (선택)');scoreLabel.htmlFor='hymnRegistrationFiles';
+  input=node('input');input.type='file';input.id='hymnRegistrationFiles';input.accept='.pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png';input.multiple=true;
+  selection=node('p','선택된 악보 없음','hymn-score-note');selection.setAttribute('role','status');
+  content.append(scoreLabel,input,selection,node('p','PDF·JPG·PNG · 여러 파일 선택 가능 · 최대 40개, 총 40 MB','hymn-score-note'));
+  consent=opsCheck(content,'직접 제작했거나 복제·공유 허락을 받은 악보만 등록합니다.',false);
+  input.onchange=()=>{const files=Array.from(input.files||[]);selection.textContent=files.length?'악보 '+files.length+'개 선택 · '+(files.reduce((n,f)=>n+f.size,0)/1048576).toFixed(1)+' MB':'선택된 악보 없음';};
+ }
+ const actions=node('div','','actions'),live=()=>hymnActive(seq,admin,run)&&content.contains(actions);
+ const save=actionButton(h?'저장':'성가 등록',async()=>{
+  if(busy||!live())return;
+  let prepared=[];
+  if(!registeredId){
+   if(!number.value.trim()||!title.value.trim()||!season.value.trim())return opsMessage('번호, 제목, 전례 시기를 입력하세요.',true);
+   const files=Array.from(input?.files||[]);
+   if(files.length){
+    if(!consent.checked)return opsMessage('악보 공유 권한 확인이 필요합니다.',true);
+    if(files.some(f=>!scoreTypes[f.type]||f.size<=0||f.size>41943040))return opsMessage('PDF·JPG·PNG 파일을 확인하세요.',true);
+    if(files.length>40||files.reduce((n,f)=>n+f.size,0)>41943040)return opsMessage('한 곡당 40개·총 40 MB 제한을 초과했습니다.',true);
+    prepared=files.map(file=>({file,name:crypto.randomUUID()+'.'+scoreTypes[file.type]}));
+   }
+  }
+  setBusy(true);save.disabled=true;cancel.disabled=true;
+  for(const field of [number,title,season,active,input,consent].filter(Boolean))field.disabled=true;
+  try{
+   if(!registeredId){
+    const {data,error}=await client.rpc('jp_hymn_save',{p_id:h?.id||null,p_revision:h?.revision??null,p_number:number.value,p_title:title.value,p_season:season.value.trim(),p_active:active.checked});
+    if(error)throw error;
+    if(!h){if(typeof data!=='string'||!/^[0-9a-f-]{36}$/.test(data))throw Error('Hymn ID missing');registeredId=data;pending=prepared;}
+   }
+   if(registeredId&&pending.length){
+    const storage=client.storage.from(scoreBucket);
+    const r=await storage.list(registeredId,{limit:100});
+    if(r.error)throw r.error;
+    const existing=(r.data||[]).filter(f=>f.id&&/^[0-9a-f-]{36}\.(pdf|jpg|png)$/.test(f.name)),names=new Set(existing.map(f=>f.name));
+    const remaining=pending.filter(job=>!names.has(job.name));
+    if(existing.length+remaining.length>40||existing.reduce((n,f)=>n+Number(f.metadata?.size||0),0)+remaining.reduce((n,job)=>n+job.file.size,0)>41943040)throw Error('LIMIT');
+    while(pending.length){
+     if(!live())return;
+     const job=pending[0];opsMessage('악보 업로드 중… ('+(uploaded+1)+'/'+(uploaded+pending.length)+')');
+     if(!names.has(job.name)){
+      const {error}=await storage.upload(registeredId+'/'+job.name,job.file,{contentType:job.file.type,upsert:false,cacheControl:'0'});
+      if(error)throw error;
+     }
+     pending.shift();uploaded++;
+     selection.textContent='악보 '+uploaded+'개 업로드 완료 · 남은 파일 '+pending.length+'개';
+    }
+   }
+   if(!live())return;
+   opsDirty=false;await renderHymnPage(root,seq,admin);
+   opsMessage(h?'성가 정보 저장 완료':uploaded?'성가 등록 및 악보 '+uploaded+'개 업로드 완료':'성가 등록 완료');
+  }catch(e){
+   if(!live())return;
+   if(registeredId){
+    opsDirty=true;save.textContent='남은 악보 다시 업로드';cancel.textContent='나중에 업로드';
+    selection.textContent='악보 '+uploaded+'개 완료 · 남은 파일 '+pending.length+'개';
+    opsMessage(e.message==='LIMIT'?'성가 정보는 저장되었습니다. 악보 40개·총 40 MB 제한을 확인하세요.':'성가 정보는 저장되었습니다. 남은 악보를 다시 업로드하거나 악보 관리에서 추가할 수 있습니다.',true);
+   }else opsMessage(e.code==='23505'?'이미 등록된 성가 번호입니다.':opsError(e),true);
+  }finally{
+   setBusy(false);save.disabled=false;cancel.disabled=false;
+   if(!registeredId){for(const field of [number,title,season,input,consent].filter(Boolean))field.disabled=false;active.disabled=!h;}
+  }
+ });
+ const cancel=actionButton('취소',()=>{if(registeredId){if(busy||!live()||!confirm('성가 정보와 업로드된 악보는 저장되었습니다. 남은 악보는 나중에 악보 관리에서 추가할 수 있습니다. 자료실로 돌아갈까요?'))return;opsDirty=false;renderHymnPage(root,seq,admin);}else back();},true);
+ actions.append(save,cancel);content.append(actions);
+}
 function editSet(row,all){if(!row||row.mass!=='주일학교 미사'||!admin||busy||!hymnActive(seq,admin,run))return;opsDirty=true;content.replaceChildren();const date=serviceDateField(content,'주일학교 미사 날짜',row.service_date,'2100-01-01');date.disabled=true;const byId=new Map(all.map(h=>[h.id,h])),byNumber=hymnNumberLookup(all);const info=liturgicalDay(row.service_date),seasonPanel=node('div','','hymn-recommend-context'),recent=new Set(),recommendRefresh=[];let recommendationPreviewRun=0;seasonPanel.append(node('strong',info.special||info.title),node('p',info.season+' · '+info.cycle+' · 등록된 반석성가 기준 추천','hint'));content.append(seasonPanel,node('p','추천 성가를 누르면 악보를 미리 볼 수 있습니다. 팝업에서 이 곡 선택을 누르거나 번호를 직접 입력하세요. 미지정 역할은 비워 두세요.','hint'));const selectors=hymnKeysServer.map((key,i)=>{const label=node('label',hymnRolesServer[i],'hymn-entry-role'),line=node('div','','hymn-number-entry'),input=node('input'),match=node('span','','hymn-number-match');input.type='text';input.inputMode='numeric';input.autocomplete='off';input.maxLength=20;input.placeholder='번호';input.value=resolveHymnCell(row,key,byId,byNumber).number;input.setAttribute('aria-label',hymnRolesServer[i]+' 번호');match.setAttribute('aria-live','polite');function show(){const number=input.value.trim(),h=byNumber.get(number);match.className='hymn-number-match';if(!number)match.textContent='미지정';else if(h&&(h.active||h.id===row[key]))match.textContent=h.title;else if(h){match.textContent='비활성 성가 · 다른 번호를 선택하세요';match.classList.add('inactive');}else{match.textContent='자료실 미등록 · 번호만 저장';match.classList.add('unmatched');}}input.oninput=show;show();line.append(input,match);const recommendations=node('details','','hymn-recommendations'),summary=node('summary','추천 성가'),list=node('div','','hymn-recommend-list');recommendations.append(summary,list);function refreshRecommendations(){const ranked=hymnRankRecommendations(all,info,i,recent);summary.textContent='추천 성가 ('+ranked.length+'곡)';list.replaceChildren();if(!ranked.length){list.append(node('p',i===0||i===4?'해당 전례 시기 또는 축일로 등록된 성가가 없습니다.':'해당 미사 역할로 분류된 성가가 없습니다.','hint'));return;}for(const {h,recent:used} of ranked){const b=actionButton('',async()=>{if(busy||!hymnActive(seq,admin,run)||!list.isConnected)return;const previewRun=++recommendationPreviewRun,live=()=>hymnActive(seq,admin,run)&&list.isConnected&&previewRun===recommendationPreviewRun,choose=()=>{if(!live())return;input.value=String(h.number);opsDirty=true;show();recommendations.open=false;};b.disabled=true;try{const r=await client.storage.from(scoreBucket).list(h.id,{limit:100,sortBy:{column:'created_at',order:'asc'}});if(!live())return;if(r.error)throw r.error;const files=(r.data||[]).filter(f=>f.id&&/^[0-9a-f-]{36}\.(pdf|jpg|png)$/.test(f.name));openScoreViewer(h,files,0,live,choose);}catch(e){if(live())openScoreViewer(h,[],0,live,choose,'악보 목록을 불러오지 못했습니다. 다시 시도하거나 이 곡을 선택하세요.');}finally{b.disabled=false;}},true);b.className='hymn-recommend-choice secondary';b.append(node('strong',hymnDisplay(h)),node('small',h.season+(used?' · 최근 4주 사용':'')));list.append(b);}}recommendRefresh.push(refreshRecommendations);refreshRecommendations();content.append(label,line,recommendations);return input;});const previousDate=calISO(calAdd(calParse(row.service_date),-28));void (async()=>{try{const history=await client.from('jp_hymn_sets').select('*').eq('mass','주일학교 미사').gte('service_date',previousDate).lt('service_date',row.service_date).limit(100);if(history.error||!hymnActive(seq,admin,run)||!seasonPanel.isConnected)return;for(const item of history.data||[])for(const key of hymnKeysServer){const n=resolveHymnCell(item,key,byId,byNumber).number;if(n)recent.add(String(n).trim());}recommendRefresh.forEach(fn=>fn());}catch(e){/* recommendations remain available without history */}})();const actions=node('div','','actions');actions.append(actionButton('성가표 저장',async()=>{if(busy||!hymnActive(seq,admin,run))return;if(!serviceValidDate(date.value,'2100-01-01'))return opsMessage('날짜를 확인하세요.',true);const numbers=selectors.map(s=>s.value.trim()||null);if(numbers.some((n,i)=>n&&byNumber.has(n)&&!byNumber.get(n).active&&byNumber.get(n).id!==row[hymnKeysServer[i]]))return opsMessage('비활성 성가는 새로 배정할 수 없습니다.',true);if(!confirm(date.value+' 주일학교 미사 성가표를 저장할까요?'))return;setBusy(true);try{const {error}=await client.rpc('jp_hymn_set_numbers_save',{p_date:date.value,p_revision:row?.revision??null,p_numbers:numbers});if(error)throw error;opsDirty=false;hymnMonthServer=date.value.slice(0,7);saveNavState();await renderHymnPage(root,seq,admin);opsMessage('성가표 저장 완료');}catch(e){opsMessage(opsError(e),true);}finally{setBusy(false);}}),actionButton('취소',back,true));content.append(actions);}
 async function openScores(h){if(busy||!hymnActive(seq,admin,run))return;if(admin&&opsDirty&&!confirm('저장하지 않은 변경을 취소할까요?'))return;opsDirty=false;content.replaceChildren();content.append(actionButton('← 돌아가기',back,true),node('h3',hymnDisplay(h)),node('p','승인된 회원 전용 악보 자료실. 파일을 저장하지 않고 바로 미리볼 수 있습니다.','hint'));const list=node('div');content.append(list);
 async function refreshFiles(){const r=await client.storage.from(scoreBucket).list(h.id,{limit:100,sortBy:{column:'created_at',order:'asc'}});if(!hymnActive(seq,admin,run)||!content.contains(list))return null;if(r.error)throw r.error;const files=(r.data||[]).filter(f=>f.id&&/^[0-9a-f-]{36}\.(pdf|jpg|png)$/.test(f.name));list.replaceChildren();for(const [i,f] of files.entries()){const row=node('div','','hymn-file');row.append(node('span','악보 '+(i+1)+' · '+f.name.split('.').pop().toUpperCase()+' · ' +Math.ceil(Number(f.metadata?.size||0)/1024)+' KB'),actionButton('미리보기',()=>openScoreViewer(h,files,i,()=>hymnActive(seq,admin,run)&&content.contains(list),null,'등록된 악보가 없습니다.',true),true));if(admin)row.append(actionButton('삭제',async()=>{if(busy||!hymnActive(seq,admin,run)||!confirm('이 악보 파일을 삭제할까요? 다른 회원도 더 이상 열람할 수 없습니다.'))return;setBusy(true);try{const {error}=await client.storage.from(scoreBucket).remove([h.id+'/'+f.name]);if(error)throw error;await refreshFiles();opsMessage('악보 삭제 완료');}catch(e){opsMessage('악보 삭제 실패',true);}finally{setBusy(false);}},true));list.append(row);}if(!files.length)list.append(node('p','등록된 악보가 없습니다.','hint'));return files;}
