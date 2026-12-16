@@ -17,7 +17,7 @@ else if(section==='members'){
  controls.append(save);
  body.append(controls,node('p','결석으로 기록된 주만 계산합니다. 출석·지각·미확인은 연속 결석을 끊고, 기록이 없는 주는 건너뜁니다.','hint settings-absence-hint'));
  const links=node('div','','settings-member-links');
- for(const [title,tab] of [['회원 승인 관리','members'],['운영 현황 · 장기결석 확인','dashboard']]){
+ for(const [title,tab] of [['회원 승인 관리','members'],['출결 통계 · 장기결석 확인','dashboard']]){
   const b=actionButton(title,()=>showOpsTab(tab),true);b.classList.add('settings-member-link');const arrow=node('span','›');arrow.setAttribute('aria-hidden','true');b.append(arrow);links.append(b);
  }
  body.append(links);
