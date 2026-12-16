@@ -73,7 +73,47 @@ async function renderOperationalBackups(body,here,seq){
  selected.onchange=draw;draw();
 }
 
-async function appendServerAbsences(root,seq,date){const box=node('div','','ops-card');root.append(box);box.append(node('h3','장기결석 확인'));const r=await client.rpc('jp_long_absences',{p_date:date});if(!adminAllowed||opsSeq!==seq||!box.isConnected)return;if(r.error){box.append(node('p','장기결석 조회 실패','hint'));return;}for(const x of r.data||[])box.append(node('p',x.name+' · '+x.grade+' · '+(x.kind==='mass'?'미사':'교리')+' '+x.weeks+'주 · '+x.since+'부터'));if(!r.data?.length)box.append(node('p','기준에 해당하는 학생이 없습니다.','hint'));box.append(node('p','기록된 결석 주차를 기준으로 집계하며, 미기록 주차는 건너뜁니다. 휴교일 제외·연락 기록은 추후 연결합니다.','hint'));}
+// One follow-up history per student, for the current continuous absence period.
+const absenceFollowupLabels={attempted:'연락 시도',reached:'연락 완료',follow_up:'재연락 필요'};
+async function appendServerAbsences(root,seq,date){
+ const actor=user?.id,box=node('div','','ops-card absence-followup-box');root.append(box);const here=()=>!!actor&&user?.id===actor&&adminAllowed&&opsSeq===seq&&box.isConnected;
+ let data=null,filter='all',notice='',loading=false;const expanded=new Set();
+ function statusFor(student){const v=student.history?.[0]?.status;return Object.prototype.hasOwnProperty.call(absenceFollowupLabels,v)?v:'none';}
+ function statusLabel(key){return absenceFollowupLabels[key]||'연락 미기록';}
+ function draw(){
+  if(!here()||!data)return;
+  box.replaceChildren(node('h3','장기결석 확인'),node('p',data.as_of+' 기준 · '+data.students.length+'명','hint'));
+  box.append(node('p','결석으로 기록된 주만 계산하며, 미기록 주차는 건너뜁니다. 연락 기록은 출결과 달란트에 영향을 주지 않습니다.','hint'));
+  if(!data.can_record)box.append(node('p','지난 날짜의 연락 기록은 조회만 할 수 있어요. 새로운 기록은 오늘 기준으로 조회한 뒤 등록해 주세요.','hint'));
+  const feedback=node('p',notice,'absence-followup-notice');feedback.setAttribute('role','status');box.append(feedback);
+  if(!data.students.length){box.append(node('p','기준에 해당하는 학생이 없습니다.','hint'));return;}
+  const counts={none:0,attempted:0,reached:0,follow_up:0};for(const st of data.students)counts[statusFor(st)]++;
+  const controls=node('div','','absence-followup-controls');const options=[['all','전체 ('+data.students.length+')'],...['none','attempted','follow_up','reached'].map(k=>[k,statusLabel(k)+' ('+counts[k]+')'])];const choose=opsField(controls,'연락 상태','select',filter,options);choose.id='absenceFollowupFilter';choose.previousElementSibling.htmlFor=choose.id;choose.onchange=()=>{filter=choose.value;draw();};
+  controls.append(actionButton('새로고침',()=>{if(!busy){notice='';void load();}},true));box.append(controls);
+  const order={none:0,follow_up:1,attempted:2,reached:3},shown=data.students.filter(x=>filter==='all'||statusFor(x)===filter).sort((a,b)=>order[statusFor(a)]-order[statusFor(b)]);
+  const list=node('div','','absence-followup-list');box.append(list);
+  if(!shown.length){list.append(node('p','이 상태에 해당하는 학생이 없습니다.','hint'));return;}
+  for(const st of shown){
+   const row=node('article','','absence-followup-row'),top=node('div','','absence-followup-top'),identity=node('div','','absence-followup-identity'),key=statusFor(st),latest=st.history[0];
+   identity.append(node('strong',[st.name,st.baptism_name].filter(Boolean).join(' ')),node('p',st.grade||'학년 미등록','hint'));top.append(identity,node('span',statusLabel(key),'absence-followup-badge '+key));row.append(top);
+   for(const streak of st.streaks){const p=node('p',(streak.kind==='mass'?'미사':'교리')+' '+streak.weeks+'주 결석 · '+streak.since+'부터','absence-followup-streak');row.append(p);}
+   if(latest)row.append(node('p','최근 기록 · '+latest.contact_date+' · '+latest.teacher,'hint absence-followup-latest'));
+   const details=node('details','','absence-followup-details');details.open=expanded.has(st.student_id);details.append(node('summary',data.can_record?'연락 기록 보기 · 추가':'연락 기록 보기'));details.addEventListener('toggle',()=>{if(!here()||!row.isConnected)return;if(details.open)expanded.add(st.student_id);else expanded.delete(st.student_id);});row.append(details);
+   if(st.history.length){const log=node('div','','absence-followup-history');log.append(node('strong','최근 연락 기록'));for(const event of st.history){const e=node('div','','absence-followup-event');e.append(node('span',event.contact_date+' · '+statusLabel(event.status)),node('small',event.teacher));log.append(e);}details.append(log);}else details.append(node('p','저장된 연락 기록이 없습니다.','hint'));
+   if(data.can_record){
+    const currentDate=data.today,asOf=data.as_of,form=node('div','','absence-followup-form'),fields=node('div','','absence-followup-fields');
+    const contactDate=opsField(fields,'기록 날짜','input',currentDate);contactDate.type='date';contactDate.min=st.since;contactDate.max=currentDate;contactDate.value=currentDate;contactDate.id='absenceDate-'+st.student_id;contactDate.previousElementSibling.htmlFor=contactDate.id;
+    const state=opsField(fields,'연락 결과','select','',[['','선택하세요'],...Object.entries(absenceFollowupLabels)]);state.id='absenceResult-'+st.student_id;state.previousElementSibling.htmlFor=state.id;form.append(fields);
+    let requestId=null;const formStatus=node('p','','absence-followup-notice');formStatus.setAttribute('role','status');const valid=()=>serviceValidDate(contactDate.value,currentDate)&&contactDate.value>=st.since&&Object.prototype.hasOwnProperty.call(absenceFollowupLabels,state.value);
+    const save=actionButton('연락 기록 저장',async()=>{if(!here()||busy||!valid())return;setBusy(true);save.disabled=true;formStatus.textContent='저장 중…';try{requestId=requestId||crypto.randomUUID();const {error}=await client.rpc('jp_absence_followup_add',{p_student:st.student_id,p_as_of:asOf,p_since:st.since,p_contact_date:contactDate.value,p_status:state.value,p_request:requestId});if(error)throw error;if(!here())return;expanded.add(st.student_id);notice='연락 기록을 저장했어요.';await load();}catch(e){if(here())formStatus.textContent=e?.code==='40001'?'장기결석 현황이 변경되었어요. 새로고침 후 확인해 주세요.':e?.code==='22023'?'날짜와 연락 결과를 확인해 주세요.':'저장하지 못했어요. 다시 시도해 주세요.';}finally{setBusy(false);save.disabled=!valid();}});
+    const change=()=>{requestId=null;save.disabled=!valid();formStatus.textContent='';};contactDate.onchange=state.onchange=change;save.disabled=true;form.append(save,formStatus);details.append(form);
+   }
+   list.append(row);
+  }
+ }
+ async function load(){if(!here()||loading)return;loading=true;if(!data)box.replaceChildren(node('h3','장기결석 확인'),node('p','장기결석 현황 불러오는 중…','hint'));try{const r=await client.rpc('jp_absence_followup_list',{p_date:date});if(!here())return;if(r.error||!r.data||!Array.isArray(r.data.students)||typeof r.data.can_record!=='boolean'||r.data.students.some(x=>!Array.isArray(x.streaks)||!Array.isArray(x.history)))throw r.error||Error('invalid follow-up list');data=r.data;draw();}catch(e){if(here()){data=null;box.replaceChildren(node('h3','장기결석 확인'),node('p','장기결석 현황을 불러오지 못했어요.','hint'),actionButton('다시 조회',()=>{if(!busy)void load();},true));}}finally{loading=false;}}
+ await load();
+}
 
 function notificationQuietAt(p,hourMinute){const from=String(p.quiet_from).slice(0,5),to=String(p.quiet_to).slice(0,5);return !!p.quiet&&(from<to?hourMinute>=from&&hourMinute<to:hourMinute>=from||hourMinute<to);}
 function notificationAllowed(p,hourMinute,muted=false){return p.enabled&&p.chat_enabled&&!muted&&!notificationQuietAt(p,hourMinute);}
