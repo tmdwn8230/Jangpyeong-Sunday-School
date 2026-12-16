@@ -1297,7 +1297,14 @@ function mountVillageSocial(map,dialog,barActions,actor,getScene,stopMovement,on
  input.addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.isComposing||e.keyCode===229)){e.preventDefault();}else if(e.key==='Escape'){e.preventDefault();e.stopPropagation();input.blur();}});
  form.onsubmit=e=>{e.preventDefault();submitComposer();};dialog.addEventListener('cancel',e=>{if(document.activeElement===input){e.preventDefault();input.blur();}});
  updateComposer();
- list.setAttribute('role','log');list.setAttribute('aria-live','off');panel.append(head,tools,status,list,form);map.append(panel);const roomCall=async(action,extra={})=>{if(user?.id!==actor||(action!=='leave'&&(!live()||!joined)))throw Error('room session unavailable');const {data,error}=action==='save-layout'?await client.rpc('jp_village_room_layout_save',{p_session:session,...extra}):await client.rpc('jp_village_room',{p_action:action,p_session:session,...extra});if(error)throw error;return data;};const interactions=mountVillageInteractions(map,dialog,actor,session,()=>live()&&joined,stopMovement,()=>{closeComposer();if(mode!=='chat'){mode='chat';epoch++;lastData=null;chatSignature='';}panel.hidden=false;chatCollapsed=true;render();},roomCall,onVisit,updateDuelNotice,updateTradeNotice);
+ list.setAttribute('role','log');list.setAttribute('aria-live','off');panel.append(head,tools,status,list,form);map.append(panel);const roomCall=async(action,extra={})=>{
+ const leaving=action==='leave'||action==='presence-leave';
+ if(user?.id!==actor||(!leaving&&(!live()||!joined)))throw Error('room session unavailable');
+ const {data,error}=action==='presence'||action==='presence-leave'
+  ?await client.rpc('jp_village_room_pulse',{p_session:session,p_visit:extra.p_visit??null,p_x:extra.p_x??null,p_y:extra.p_y??null,p_face:extra.p_face??null,p_variant:extra.p_variant??null,p_leave:action==='presence-leave'})
+  :action==='save-layout'?await client.rpc('jp_village_room_layout_save',{p_session:session,...extra}):await client.rpc('jp_village_room',{p_action:action,p_session:session,...extra});
+ if(error)throw error;return data;
+};const interactions=mountVillageInteractions(map,dialog,actor,session,()=>live()&&joined,stopMovement,()=>{closeComposer();if(mode!=='chat'){mode='chat';epoch++;lastData=null;chatSignature='';}panel.hidden=false;chatCollapsed=true;render();},roomCall,onVisit,updateDuelNotice,updateTradeNotice);
  function open(next){if(!live())return;closeComposer();interactions.close();stopMovement();mode=next;panel.hidden=false;if(next==='chat')chatCollapsed=false;epoch++;lastData=null;chatSignature='';render();void request('pulse',{},next==='moderate'?()=>{void request('moderate');}:undefined);}
  function setScope(next){if(next==='map'&&!canMap()||composeSending)return;closeComposer();scope=next;epoch++;lastData=null;render();void request('pulse');}
  function render(){const hud=mode==='chat';panel.classList.toggle('village-chat-hud',hud);panel.classList.toggle('village-chat-collapsed',hud&&chatCollapsed);panel.classList.toggle('village-chat-tools-open',hud&&chatToolsOpen&&!chatCollapsed);closeBtn.textContent=hud?(chatCollapsed?'펼치기':'접기'):'닫기';closeBtn.setAttribute('aria-expanded',String(!hud||!chatCollapsed));settingsBtn.hidden=!hud||chatCollapsed;settingsBtn.setAttribute('aria-expanded',String(chatToolsOpen));tools.hidden=hud&&(chatCollapsed||!chatToolsOpen);status.hidden=hud&&chatCollapsed;list.hidden=hud&&chatCollapsed;title.textContent=mode==='online'?'온라인 친구 목록':mode==='moderate'?'채팅 신고 관리':scope==='map'?'현재 맵 채팅':'마을 채팅';allBtn.hidden=mapBtn.hidden=noticeLabel.hidden=mode!=='chat';mapBtn.disabled=!canMap();allBtn.setAttribute('aria-pressed',String(scope==='all'));mapBtn.setAttribute('aria-pressed',String(scope==='map'));reportBtn.hidden=!adminAllowed||mode==='moderate';form.hidden=mode!=='chat'||chatCollapsed;if(panel.hidden||hud&&chatCollapsed)return;
@@ -1951,7 +1958,7 @@ function mountOriginalVillage(map,dialog,designFiles,avatarRole,barActions){
  }
 
  function restoreInteriorMarker(){if(marker.parentNode!==svg)svg.append(marker);interiorDepth=null;interiorDepthItems=[];}
- function updateInteriorDepth(){if(!interiorTest||!interiorDepth||marker.parentNode!==interiorDepth)return;const next=interiorDepthItems.find(p=>p.z>y)?.g||null;if(marker.nextSibling!==next)interiorDepth.insertBefore(marker,next);}
+ function updateInteriorDepth(){if(!interiorTest||!interiorDepth||marker.parentNode!==interiorDepth)return;if(scene==='room'&&roomPeerMarks.size){sortRoomPeerDepth(performance.now());return;}const next=interiorDepthItems.find(p=>p.z>y)?.g||null;if(marker.nextSibling!==next)interiorDepth.insertBefore(marker,next);}
  /* v0.182: preserve actual approved artwork as individual alpha-masked props.
   * Coordinates are in the original 1672x941 concept art. No complete mockup is drawn.
   * Occluded props keep their existing placeholder until a clean sprite is available.
@@ -2282,7 +2289,7 @@ function mountOriginalVillage(map,dialog,designFiles,avatarRole,barActions){
   }
   roomTimer=setInterval(refresh,4000);requestAnimationFrame(refresh);
  }
- function clearRoomVisit(){roomEpoch++;clearInterval(roomTimer);roomTimer=0;const old=roomGuest;roomGuest=null;if(old)void old.call('leave',{p_visit:old.id}).catch(()=>{});}
+ function clearRoomVisit(){roomPeerExit();roomEpoch++;clearInterval(roomTimer);roomTimer=0;const old=roomGuest;roomGuest=null;if(old)void old.call('leave',{p_visit:old.id}).catch(()=>{});}
  function returnPlaza(){restoreInteriorMarker();closeChurchPanel(false);clearRoomVisit();stop();stopPriestNpcPoll();scene='plaza';interiorTest=false;interiorPosition=null;adoptRoomLayout([]);[x,y]=plazaPosition;svg.setAttribute('viewBox','0 0 '+villageWorldW+' '+villageWorldH);svg.setAttribute('aria-label','달란트 마을 중앙 광장');interiorLayer.setAttribute('display','none');interiorLayer.setAttribute('visibility','hidden');interiorLayer.setAttribute('aria-hidden','true');portalLayer.setAttribute('visibility','visible');terrain.removeAttribute('display');schematic.setAttribute('visibility',mapReady?'hidden':'visible');source.setAttribute('visibility',mapReady?'visible':'hidden');facility.hidden=true;facility.replaceChildren();svg.style.visibility='';joy.hidden=false;controls.hidden=false;sceneMenu.hidden=true;readout.dataset.ready='';paint();presenceTransition();joy.focus();}
  function startInteriorTest(id){if(!dialog.open||user?.id!==actor||(!avatarRole&&!adminAllowed)||!villageInteriorTests[id])return;closeChurchPanel(false);closeGuide(true);clearRoomVisit();stop();stopPriestNpcPoll();if(id==='room'&&scene!=='room'&&scene!=='avatar-editor')adoptRoomLayout([]);scene=id;interiorTest=true;[x,y]=interiorPosition?.id===id?interiorPosition.xy:villageInteriorTests[id].spawn;if(id==='room'&&!villageInteriorWalkable('room',x,y,roomCollisionObjects))[x,y]=villageInteriorTests.room.spawn;interiorPosition=null;svg.setAttribute('viewBox','0 0 1536 864');svg.setAttribute('aria-label',sceneNames[id]+' 내부 이동');portalLayer.setAttribute('visibility','hidden');terrain.setAttribute('display','none');drawInteriorTest(id);interiorLayer.removeAttribute('display');interiorLayer.setAttribute('visibility','visible');interiorLayer.setAttribute('aria-hidden','false');facility.hidden=true;facility.replaceChildren();svg.style.visibility='';joy.hidden=false;controls.hidden=false;sceneMenu.hidden=false;readout.dataset.ready='';paint();presenceTransition();if(id==='room')watchRoomInterior();if(id==='church')startPriestNpcPoll();if(id==='class'){const board=interiorLayer.querySelector('[data-class-lesson-topic]');void ownPublishedLessons().then(rows=>{if(scene!=='class'||!board?.isConnected||user?.id!==actor)return;const topic=rows[0]?.topic||'등록된 교리 주제가 없어요';board.textContent=topic.length>19?topic.slice(0,18)+'…':topic;}).catch(()=>{if(board?.isConnected)board.textContent='교리 주제 조회 실패';});}joy.focus();}
  async function renderVillageReadOnly(root,id){const live=()=>dialog.open&&user?.id===actor&&scene===id&&root.isConnected;root.append(node('p','서버에서 불러오는 중…','hint'));try{const result=id==='class'?await client.from('jp_class_pages').select('class_id,greeting,scripture').order('class_id'):await client.from('jp_notices').select('title,body,publish_at,pinned').lte('publish_at',new Date().toISOString()).order('pinned',{ascending:false}).order('publish_at',{ascending:false}).limit(50);if(!live())return;if(result.error)throw result.error;root.replaceChildren(node('h3',id==='class'?'교리실 · 우리 반 말씀':'게시판 · 공지사항'));for(const row of result.data||[]){const card=node('article','','ops-card');if(id==='class'){card.append(node('strong',opsClasses[Number(row.class_id)-1]||'교리반'),node('p',row.greeting||'등록된 인사말이 없습니다.'),node('p',row.scripture||'등록된 성구가 없습니다.'));}else{card.append(node('strong',(row.pinned?'📌 ':'')+row.title),node('p',row.body||''));}root.append(card);}if(!result.data?.length)root.append(node('p','표시할 자료가 없습니다.','hint'));}catch{if(live())root.replaceChildren(node('p','자료를 불러오지 못했습니다. 시설 메뉴를 다시 열어 주세요.','hint'));}}
@@ -2305,7 +2312,7 @@ function mountOriginalVillage(map,dialog,designFiles,avatarRole,barActions){
  if(scene==='garden'){renderPrayerReader(body);body.append(node('p','나의 기도 지향은 개인 기록 기능 구현 전까지 보류합니다.','hint'));}
  else {body.append(node('p',spot[4]),node('p','시설 내부 이동 시험판 · 원본 시안에서 분리한 개별 리소스와 충돌 오브젝트를 사용합니다. 아직 분리하지 못한 소품은 임시 그래픽입니다.','hint'));}
  facility.append(body);facility.hidden=false;head.querySelector('button')?.focus();}
- function paint(){if(scene==='plaza'||interiorTest){const aspect=svg.clientWidth&&svg.clientHeight?svg.clientWidth/svg.clientHeight:16/9;const view=interiorTest&&['church','class'].includes(scene)?[0,0,1536,864]:villageCameraView(x,y,aspect,interiorTest?864:villageWorldH),viewText=view.join(' ');if(svg.getAttribute('viewBox')!==viewText)svg.setAttribute('viewBox',viewText);updatePortalEffects(view);}setVillageAttr(marker,'transform','translate('+x+' '+y+')');updateInteriorDepth();paintSprite();paintGuide();parkFit();if(interiorTest){const atExit=villageInteriorAtExit(scene,x,y);const exitPortal=interiorLayer.querySelector('[data-exit="1"]');if(exitPortal)setVillageAttr(exitPortal,'data-active',atExit?'1':'0');const station=roomGuest?null:villageInteriorStation(scene,x,y),status=scene+':'+(roomGuest?'guest':atExit?'exit':station?station[0]:'walk');if(readout.dataset.ready!==status){readout.dataset.ready=status;readout.textContent=roomGuest?roomGuest.label+'의 방 · 방문 중':atExit?'광장으로 이동 가능':station?station[0]+' 앞':'시설 안을 이동하세요';enter.textContent=roomGuest||atExit?'중앙 광장으로':station?(['npc','class-npc'].includes(station[4])?'이야기하기':(scene==='church'?({'church-prayer':'기도하기','church-info':'미사 안내','church-reading':'오늘의 독서'}[station[4]]||station[0]):station[0]+' 이용')):'상호작용';enter.disabled=!roomGuest&&!atExit&&!station;for(const g of interiorLayer.querySelectorAll('[data-station]'))setVillageAttr(g,'data-near',!atExit&&g.dataset.station===station?.[0]?'1':'0');}return;}const n=villageNear(x,y);if(n?.[0]!==nearby?.[0]||!readout.dataset.ready){for(const [id,g] of portals){const active=n?.[0]===id;g.setAttribute('data-active',active?'1':'0');}nearby=n;const usable=n&&n[0]!=='plaza';readout.textContent=usable?n[1]+' 앞':guideSpot?'목적지: '+guideSpot[1]:'시설 가까이 이동';enter.textContent=usable?n[1]+' 입장':'시설 입장';enter.disabled=!usable;readout.dataset.ready='1';}}
+ function paint(){if(scene==='plaza'||interiorTest){const aspect=svg.clientWidth&&svg.clientHeight?svg.clientWidth/svg.clientHeight:16/9;const view=interiorTest&&['church','class'].includes(scene)?[0,0,1536,864]:villageCameraView(x,y,aspect,interiorTest?864:villageWorldH),viewText=view.join(' ');if(svg.getAttribute('viewBox')!==viewText)svg.setAttribute('viewBox',viewText);updatePortalEffects(view);}setVillageAttr(marker,'transform','translate('+x+' '+y+')');updateInteriorDepth();paintSprite();paintGuide();parkFit();if(interiorTest){const atExit=villageInteriorAtExit(scene,x,y);const exitPortal=interiorLayer.querySelector('[data-exit="1"]');if(exitPortal)setVillageAttr(exitPortal,'data-active',atExit?'1':'0');const station=roomGuest?null:villageInteriorStation(scene,x,y),status=scene+':'+(roomGuest?'guest':atExit?'exit':station?station[0]:'walk');if(readout.dataset.ready!==status){readout.dataset.ready=status;readout.textContent=roomGuest?roomGuest.label+'의 방 · '+roomPeerSummary():atExit?'광장으로 이동 가능':station?station[0]+' 앞':scene==='room'?'개인 방 · '+roomPeerSummary():'시설 안을 이동하세요';enter.textContent=roomGuest||atExit?'중앙 광장으로':station?(['npc','class-npc'].includes(station[4])?'이야기하기':(scene==='church'?({'church-prayer':'기도하기','church-info':'미사 안내','church-reading':'오늘의 독서'}[station[4]]||station[0]):station[0]+' 이용')):'상호작용';enter.disabled=!roomGuest&&!atExit&&!station;for(const g of interiorLayer.querySelectorAll('[data-station]'))setVillageAttr(g,'data-near',!atExit&&g.dataset.station===station?.[0]?'1':'0');}return;}const n=villageNear(x,y);if(n?.[0]!==nearby?.[0]||!readout.dataset.ready){for(const [id,g] of portals){const active=n?.[0]===id;g.setAttribute('data-active',active?'1':'0');}nearby=n;const usable=n&&n[0]!=='plaza';readout.textContent=usable?n[1]+' 앞':guideSpot?'목적지: '+guideSpot[1]:'시설 가까이 이동';enter.textContent=usable?n[1]+' 입장':'시설 입장';enter.disabled=!usable;readout.dataset.ready='1';}}
  function move(dx,dy,dt){if(!dialog.open||facility.classList.contains('village-church-overlay')||(scene!=='plaza'&&!interiorTest))return;const len=Math.hypot(dx,dy);if(len<.08){if(walking){walking=false;walkDistance=0;paintSprite();const v=svg.viewBox.baseVal;updatePortalEffects([v.x,v.y,v.width,v.height],true);}return;}const scale=Math.min(1,len)/len;dx*=scale;dy*=scale;face=Math.abs(dx)>Math.abs(dy)?(dx<0?'left':'right'):(dy<0?'up':'down');const oldX=x,oldY=y,walkable=interiorTest?(a,b)=>villageInteriorWalkable(scene,a,b,scene==='room'?roomCollisionObjects:villageInteriorObjects[scene]):villageWalkable,travel=320*Math.max(0,Math.min(dt,.1)),steps=Math.max(1,Math.ceil(travel/8));for(let i=0;i<steps;i++){const nx=x+dx*travel/steps,ny=y+dy*travel/steps;if(walkable(nx,ny)){x=nx;y=ny;}else{if(walkable(nx,y))x=nx;if(walkable(x,ny))y=ny;}}const traveled=Math.hypot(x-oldX,y-oldY),wasWalking=walking;walking=traveled>.01;walkDistance=walking?walkDistance+traveled:0;if(walking||wasWalking)paint();else paintSprite();}
  function tick(now){frame=0;if(!dialog.open||!dialog.isConnected||(scene!=='plaza'&&!interiorTest)){stop();return;}const dt=last?Math.min(.05,(now-last)/1000):.016;last=now;let dx=vx,dy=vy;if(activePointer===null){dx=Number(keys.has('ArrowRight'))-Number(keys.has('ArrowLeft'));dy=Number(keys.has('ArrowDown'))-Number(keys.has('ArrowUp'));}move(dx,dy,dt);if(activePointer!==null||keys.size)frame=requestAnimationFrame(tick);else{last=0;walking=false;walkDistance=0;paintSprite();const v=svg.viewBox.baseVal;updatePortalEffects([v.x,v.y,v.width,v.height],true);}}
  function start(){if(!frame){last=0;frame=requestAnimationFrame(tick);}}
@@ -2488,7 +2495,88 @@ function drawPriestCelebrant(root,color='white',pose='host'){
  const presenceStatus=node('p','광장 접속 연결 중…','village-presence-status');presenceStatus.setAttribute('role','status');
  const peersLayer=s('g',{});svg.insertBefore(peersLayer,marker);
  let presenceBusy=false,presenceJoined=false,presenceClosed=false,presenceTimer=0,peerFrame=0,presenceEpoch=0,presencePending=false;
- const peerMarks=new Map();
+ const peerMarks=new Map(),roomPeerMarks=new Map();
+ 
+ // Room peers share the existing character artwork but never the plaza's peer layer.
+ let roomPeerFrame=0,roomPeerEpoch=0,roomPeerConnected=false,roomPresenceBusy=false,roomPresenceLast=null,roomLeavePending=null;
+ const roomPeerLive=()=>!presenceClosed&&dialog.open&&dialog.isConnected&&user?.id===actor&&villageAvatarRole(villageMembership)===avatarRole&&scene==='room'&&interiorTest&&!document.hidden;
+ function roomPeerSummary(){return roomPeerConnected?(roomPeerMarks.size+1)+'명':'연결 중';}
+ function clearRoomPeers(){cancelAnimationFrame(roomPeerFrame);roomPeerFrame=0;for(const p of roomPeerMarks.values())p.g.remove();roomPeerMarks.clear();roomPeerConnected=false;}
+ function sortRoomPeerDepth(now){
+  if(!interiorDepth||!interiorTest||scene!=='room')return;
+  const ordered=[...interiorDepthItems,{g:marker,z:y},...Array.from(roomPeerMarks.values(),p=>({g:p.g,z:villagePeerPosition(p,now)[1]}))].sort((a,b)=>a.z-b.z);
+  let next=null;
+  for(let i=ordered.length-1;i>=0;i--){const g=ordered[i].g;if(g.parentNode!==interiorDepth||g.nextSibling!==next)interiorDepth.insertBefore(g,next);next=g;}
+ }
+ function makeRoomPeer(row,now){
+  const g=s('g',{role:'button',tabindex:0,'aria-label':'친구 상호작용',class:'village-peer-interactive','data-room-peer':'1'},interiorDepth);
+  const activate=e=>{if(!roomPeerLive()||!roomPeerMarks.has(row.id))return;e.stopPropagation();social.openPeer(row.id);};
+  g.addEventListener('click',activate);g.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();activate(e);}});
+  s('rect',{x:-37,y:-125,width:74,height:135,fill:'transparent','pointer-events':'all'},g);
+  s('ellipse',{cx:0,cy:0,rx:14,ry:5,fill:'#49385F','fill-opacity':.25},g);
+  const fallback=s('g',{'shape-rendering':'crispEdges'},g);
+  s('rect',{x:-15,y:-72,width:30,height:32,fill:'#6B4D61'},fallback);
+  s('rect',{x:-12,y:-67,width:24,height:25,fill:'#F3D6B9'},fallback);
+  s('rect',{x:-14,y:-73,width:28,height:10,fill:'#6B4D61'},fallback);
+  for(const a of [-7,5])s('rect',{x:a,y:-57,width:3,height:4,fill:'#49385F'},fallback);
+  s('rect',{x:-12,y:-40,width:24,height:28,fill:'#9A81BD'},fallback);
+  s('rect',{x:-10,y:-12,width:8,height:10,fill:'#594B68'},fallback);
+  s('rect',{x:2,y:-12,width:8,height:10,fill:'#594B68'},fallback);
+  const direction=s('path',{d:'M0 -21 L-4 -12 L4 -12 Z',fill:'#426A52',visibility:'hidden'},fallback);
+  const peerArt=s('svg',{x:-30,y:-103,width:60,height:103,viewBox:'0 0 144 248',overflow:'hidden',display:'none','pointer-events':'none'},g),
+  peerImage=s('image',{x:0,y:0,width:576,height:248,preserveAspectRatio:'none','image-rendering':'pixelated'},peerArt),
+  wear=s('g',{'pointer-events':'none'},g),pet=s('g',{'pointer-events':'none',transform:'translate(45 1)'},g),peerBase=s('g',{},g);
+  peerBase.append(peerArt);g.insertBefore(peerBase,wear);
+  const label=s('text',{x:0,y:-115,'text-anchor':'middle','font-size':17,'font-weight':700,fill:'#59466F',stroke:'#FFF8EF','stroke-width':4,'paint-order':'stroke','pointer-events':'none'},g);
+  return {g,direction,fallback,peerArt,peerBase,peerImage,wear,pet,label,equipSig:'',asset:'',artToken:0,fromX:row.x,fromY:row.y,toX:row.x,toY:row.y,started:now,duration:1,face:row.face};
+ }
+ function roomPeerTick(now){
+  roomPeerFrame=0;if(!roomPeerLive()){clearRoomPeers();return;}
+  let moving=false;for(const p of roomPeerMarks.values()){drawPeer(p,now);if(now<p.started+p.duration&&(p.fromX!==p.toX||p.fromY!==p.toY))moving=true;}
+  sortRoomPeerDepth(now);if(moving)roomPeerFrame=requestAnimationFrame(roomPeerTick);
+ }
+ function showRoomPeers(rows){
+  if(!roomPeerLive()||!interiorDepth)return;
+  const now=performance.now(),seen=new Set(),oldCount=roomPeerMarks.size,wasConnected=roomPeerConnected;roomPeerConnected=true;
+  for(const row of Array.isArray(rows)?rows.slice(0,30):[]){
+   if(!row||typeof row.id!=='string'||!/^[0-9a-f-]{36}$/i.test(row.id)||!Number.isInteger(row.x)||!Number.isInteger(row.y)||row.x<130||row.x>1406||row.y<317||row.y>818||!['down','up','left','right'].includes(row.face)||!['student','guardian','teacher','priest'].includes(row.avatar_role))continue;
+   seen.add(row.id);let p=roomPeerMarks.get(row.id);
+   if(!p){p=makeRoomPeer(row,now);roomPeerMarks.set(row.id,p);}
+   else {const [px,py]=villagePeerPosition(p,now),distance=Math.hypot(row.x-px,row.y-py),snap=distance>340;
+    p.fromX=snap?row.x:px;p.fromY=snap?row.y:py;p.toX=row.x;p.toY=row.y;p.started=now;p.duration=snap?1:Math.max(180,Math.min(900,distance/320*1000));p.face=row.face;
+    if(p.g.parentNode!==interiorDepth)interiorDepth.append(p.g);
+   }
+   const label=String(row.label||'친구').slice(0,24)+(row.host?' · 방 주인':'');p.label.textContent=label;p.g.setAttribute('aria-label',label+' 상호작용');
+   updatePeerAppearance(p,row);drawPeer(p,now);
+  }
+  for(const [id,p] of roomPeerMarks)if(!seen.has(id)){p.g.remove();roomPeerMarks.delete(id);}
+  sortRoomPeerDepth(now);
+  if(!roomPeerFrame&&roomPeerMarks.size)roomPeerFrame=requestAnimationFrame(roomPeerTick);
+  presenceStatus.textContent='방 표시 '+roomPeerSummary();
+  if(!wasConnected||oldCount!==roomPeerMarks.size){readout.dataset.ready='';paint();}
+ }
+ async function flushRoomPeerLeave(){
+  if(roomPresenceBusy||!roomLeavePending||user?.id!==actor)return;
+  const ctx=roomLeavePending;roomLeavePending=null;roomPresenceBusy=true;
+  try{await social.roomCall('presence-leave',{p_visit:ctx.visit});}catch{}finally{roomPresenceBusy=false;if(roomLeavePending)void flushRoomPeerLeave();}
+ }
+ function roomPeerExit(){
+  roomPeerEpoch++;clearRoomPeers();
+  if(roomPresenceLast){roomLeavePending=roomPresenceLast;roomPresenceLast=null;}
+  if(roomLeavePending&&!roomPresenceBusy)void flushRoomPeerLeave();
+ }
+ async function roomPresencePulse(){
+  if(!roomPeerLive()){if(roomPresenceLast||roomPeerMarks.size||roomPeerConnected)roomPeerExit();return;}
+  if(roomPresenceBusy||roomLeavePending){if(!roomPresenceBusy)void flushRoomPeerLeave();return;}
+  const epoch=roomPeerEpoch,visit=roomGuest?.id||null;roomPresenceLast={visit};roomPresenceBusy=true;
+  try{
+   const data=await social.roomCall('presence',{p_visit:visit,p_x:Math.max(130,Math.min(1406,Math.round(x))),p_y:Math.max(317,Math.min(818,Math.round(y))),p_face:face,p_variant:avatarVariant()});
+   if(epoch!==roomPeerEpoch||!roomPeerLive()||(roomGuest?.id||null)!==visit)return;
+   if(!data?.active){const was=roomPeerConnected;clearRoomPeers();presenceStatus.textContent='방 연결 확인 중';if(was){readout.dataset.ready='';paint();}if(data?.reason==='visit'&&roomGuest){returnPlaza();alert('친구 방 방문이 종료되었습니다.');}return;}
+   showRoomPeers(data.peers);
+  }catch{if(epoch===roomPeerEpoch&&roomPeerLive()){const was=roomPeerConnected;clearRoomPeers();presenceStatus.textContent='방 연결 확인 중';if(was){readout.dataset.ready='';paint();}}}
+  finally{roomPresenceBusy=false;if(roomLeavePending)void flushRoomPeerLeave();}
+ }
  const plazaLive=()=>!presenceClosed&&dialog.open&&dialog.isConnected&&user?.id===actor&&villageAvatarRole(villageMembership)===avatarRole&&scene==='plaza'&&!interiorTest&&!document.hidden;
  function clearPeers(){cancelAnimationFrame(peerFrame);peerFrame=0;for(const p of peerMarks.values())p.g.remove();peerMarks.clear();}
 
@@ -2500,8 +2588,8 @@ function drawPriestCelebrant(root,color='white',pose='host'){
  function peerTick(now){peerFrame=0;if(!plazaLive()){clearPeers();return;}let moving=false;for(const p of peerMarks.values()){drawPeer(p,now);if(now<p.started+p.duration&&(p.fromX!==p.toX||p.fromY!==p.toY))moving=true;}if(moving)peerFrame=requestAnimationFrame(peerTick);}
  function showPeers(rows){const now=performance.now(),seen=new Set();for(let row of Array.isArray(rows)?rows.slice(0,100):[]){if(!row||typeof row.id!=='string'||!/^[0-9a-f-]{36}$/i.test(row.id)||!Number.isInteger(row.x)||!Number.isInteger(row.y)||row.x<0||row.x>1536||row.y<0||row.y>1024||!['down','up','left','right'].includes(row.face))continue;row={...row,x:row.x*villageWorldScale,y:row.y*villageWorldScale};seen.add(row.id);let p=peerMarks.get(row.id);if(!p){const g=s('g',{role:'button',tabindex:0,'aria-label':'친구 상호작용',class:'village-peer-interactive'},peersLayer);g.addEventListener('click',e=>{e.stopPropagation();social.openPeer(row.id);});g.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();e.stopPropagation();social.openPeer(row.id);}});s('rect',{x:-37,y:-125,width:74,height:135,fill:'transparent','pointer-events':'all'},g);s('ellipse',{cx:0,cy:0,rx:14,ry:5,fill:'#49385F','fill-opacity':.25},g);const fallback=s('g',{},g);s('circle',{cx:0,cy:-13,r:12,fill:'#A8CDB4',stroke:'#fff','stroke-width':3},fallback);const direction=s('path',{d:'M0 -21 L-4 -12 L4 -12 Z',fill:'#426A52'},fallback);const peerArt=s('svg',{x:-30,y:-103,width:60,height:103,viewBox:'0 0 144 248',overflow:'hidden',display:'none','pointer-events':'none'},g),peerImage=s('image',{x:0,y:0,width:576,height:248,preserveAspectRatio:'none','image-rendering':'pixelated'},peerArt),wear=s('g',{'pointer-events':'none'},g),pet=s('g',{'pointer-events':'none',transform:'translate(45 1)'},g);const peerBase=s('g',{},g);peerBase.append(peerArt);g.insertBefore(peerBase,wear);p={g,direction,fallback,peerArt,peerBase,peerImage,wear,pet,equipSig:'',asset:'',artToken:0,fromX:row.x,fromY:row.y,toX:row.x,toY:row.y,started:now,duration:1,face:row.face};peerMarks.set(row.id,p);}else{const [px,py]=villagePeerPosition(p,now),distance=Math.hypot(row.x-px,row.y-py);const snap=distance>340;p.fromX=snap?row.x:px;p.fromY=snap?row.y:py;p.toX=row.x;p.toY=row.y;p.started=now;p.duration=snap?1:Math.max(180,Math.min(900,distance/320*1000));p.face=row.face;}updatePeerAppearance(p,row);drawPeer(p,now);}
  for(const [id,p] of peerMarks)if(!seen.has(id)){p.g.remove();peerMarks.delete(id);}presenceStatus.textContent='광장 표시 '+(peerMarks.size+1)+'명'+(peerMarks.size===100?' 이상':'');if(!peerFrame&&peerMarks.size)peerFrame=requestAnimationFrame(peerTick);}
- async function pulse(){if(user?.id!==actor)return;if(presenceBusy){presencePending=true;return;}const live=plazaLive(),epoch=presenceEpoch;if(!live){clearPeers();presenceStatus.textContent='광장 연결 대기';if(!presenceJoined)return;if(presenceClosed&&el('jpVillagePreview')?.open)return;}presenceBusy=true;presencePending=false;try{const {data,error}=await client.rpc('jp_village_pulse_v2',{p_x:Math.round((live?x:plazaPosition[0])/villageWorldScale),p_y:Math.round((live?y:plazaPosition[1])/villageWorldScale),p_face:face,p_leave:!live,p_variant:avatarVariant()});if(error)throw error;presenceJoined=live;if(live&&plazaLive()&&epoch===presenceEpoch)showPeers(data);else clearPeers();}catch{clearPeers();if(plazaLive())presenceStatus.textContent='광장 연결 불가 · 다시 연결 중';}finally{presenceBusy=false;if(presenceClosed&&el('jpVillagePreview')?.open){presencePending=false;return;}if(presencePending||(presenceJoined&&!plazaLive()&&live)){presencePending=false;void pulse();}}}
- function refreshPresence(){if(!plazaLive()){clearPeers();presenceStatus.textContent='광장 연결 대기';}void pulse();}
+ async function pulse(){if(user?.id!==actor)return;if(presenceBusy){presencePending=true;return;}const live=plazaLive(),epoch=presenceEpoch;if(!live){clearPeers();if(!roomPeerLive())presenceStatus.textContent='광장 연결 대기';if(!presenceJoined)return;if(presenceClosed&&el('jpVillagePreview')?.open)return;}presenceBusy=true;presencePending=false;try{const {data,error}=await client.rpc('jp_village_pulse_v2',{p_x:Math.round((live?x:plazaPosition[0])/villageWorldScale),p_y:Math.round((live?y:plazaPosition[1])/villageWorldScale),p_face:face,p_leave:!live,p_variant:avatarVariant()});if(error)throw error;presenceJoined=live;if(live&&plazaLive()&&epoch===presenceEpoch)showPeers(data);else clearPeers();}catch{clearPeers();if(plazaLive())presenceStatus.textContent='광장 연결 불가 · 다시 연결 중';}finally{presenceBusy=false;if(presenceClosed&&el('jpVillagePreview')?.open){presencePending=false;return;}if(presencePending||(presenceJoined&&!plazaLive()&&live)){presencePending=false;void pulse();}}}
+ function refreshPresence(){if(!plazaLive()){clearPeers();if(!roomPeerLive())presenceStatus.textContent='광장 연결 대기';}void pulse();void roomPresencePulse();}
  function presenceTransition(){presenceEpoch++;refreshPresence();social?.transition();if(scene!=='plaza'||interiorTest)for(const g of portals.values())g.dataset.fx='off';if(!interiorTest){const exit=interiorLayer.querySelector('[data-exit="1"]');if(exit)exit.dataset.fx='off';}if(scene==='plaza'||interiorTest){const v=svg.viewBox.baseVal;updatePortalEffects([v.x,v.y,v.width,v.height],true);}if(scene!=='plaza'||interiorTest)parkClose();}
  presenceTimer=setInterval(refreshPresence,1200);document.addEventListener('visibilitychange',presenceTransition);
  dialog.addEventListener('close',()=>{presenceClosed=true;clearInterval(presenceTimer);document.removeEventListener('visibilitychange',presenceTransition);presenceTransition();},{once:true});
