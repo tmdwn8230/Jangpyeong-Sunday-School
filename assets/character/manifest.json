@@ -55,88 +55,40 @@
   },
   "parts": {
     "body.boy": {
-      "file": "body_base/default-boy.png",
-      "fallback": {
-        "atlas": "base",
-        "tile": 0
-      }
+      "file": "body_base/default-boy.png"
     },
     "back.boy": {
-      "file": "back_hair/default-boy.png",
-      "fallback": {
-        "atlas": "base",
-        "tile": 1
-      }
+      "file": "back_hair/default-boy.png"
     },
     "front.boy": {
-      "file": "front_hair/default-boy.png",
-      "fallback": {
-        "atlas": "base",
-        "tile": 2
-      }
+      "file": "front_hair/default-boy.png"
     },
     "bottom.boy": {
-      "file": "bottom/default-boy.png",
-      "fallback": {
-        "atlas": "base",
-        "tile": 10
-      }
+      "file": "bottom/default-boy.png"
     },
     "top.boy": {
-      "file": "top/default-boy.png",
-      "fallback": {
-        "atlas": "base",
-        "tile": 9
-      }
+      "file": "top/default-boy.png"
     },
     "shoes.boy": {
-      "file": "shoes/default-boy.png",
-      "fallback": {
-        "atlas": "base",
-        "tile": 12
-      }
+      "file": "shoes/default-boy.png"
     },
     "body.girl": {
-      "file": "body_base/default-girl.png",
-      "fallback": {
-        "atlas": "base",
-        "tile": 0
-      }
+      "file": "body_base/default-girl.png"
     },
     "back.girl": {
-      "file": "back_hair/default-girl.png",
-      "fallback": {
-        "atlas": "base",
-        "tile": 3
-      }
+      "file": "back_hair/default-girl.png"
     },
     "front.girl": {
-      "file": "front_hair/default-girl.png",
-      "fallback": {
-        "atlas": "base",
-        "tile": 4
-      }
+      "file": "front_hair/default-girl.png"
     },
     "bottom.girl": {
-      "file": "bottom/default-girl.png",
-      "fallback": {
-        "atlas": "base",
-        "tile": 11
-      }
+      "file": "bottom/default-girl.png"
     },
     "top.girl": {
-      "file": "top/default-girl.png",
-      "fallback": {
-        "atlas": "base",
-        "tile": 9
-      }
+      "file": "top/default-girl.png"
     },
     "shoes.girl": {
-      "file": "shoes/default-girl.png",
-      "fallback": {
-        "atlas": "base",
-        "tile": 13
-      }
+      "file": "shoes/default-girl.png"
     },
     "face.smile": {
       "file": "face_expression/smile.png",
@@ -1544,6 +1496,36 @@
         "atlas": "layers",
         "tile": 128
       }
+    },
+    "bang.boy": {
+      "file": "bangs/default-boy.png"
+    },
+    "face.boy.smile": {
+      "file": "face_expression/boy/smile.png"
+    },
+    "face.boy.joy": {
+      "file": "face_expression/boy/joy.png"
+    },
+    "face.boy.prayer": {
+      "file": "face_expression/boy/prayer.png"
+    },
+    "face.boy.greeting": {
+      "file": "face_expression/boy/greeting.png"
+    },
+    "bang.girl": {
+      "file": "bangs/default-girl.png"
+    },
+    "face.girl.smile": {
+      "file": "face_expression/girl/smile.png"
+    },
+    "face.girl.joy": {
+      "file": "face_expression/girl/joy.png"
+    },
+    "face.girl.prayer": {
+      "file": "face_expression/girl/prayer.png"
+    },
+    "face.girl.greeting": {
+      "file": "face_expression/girl/greeting.png"
     }
   },
   "hair": {
@@ -1552,319 +1534,202 @@
       "allowBangs": true,
       "defaultBangs": "see",
       "back_hair": {
-        "file": "hair/double-bun/back_hair.png",
-        "fallback": {
-          "atlas": "salon",
-          "tile": 0
-        }
+        "file": "hair/double-bun/back_hair.png"
       },
       "front_hair": {
-        "file": "hair/double-bun/front_hair.png",
-        "fallback": {
-          "atlas": "salon",
-          "tile": 1
-        }
+        "file": "hair/double-bun/front_hair.png"
       },
-      "coloredPath": "hair/double-bun/colors/{color}/{layer}.png"
+      "coloredPath": "hair/double-bun/colors/{color}/{layer}.png",
+      "height": 146
     },
     "twin-braids": {
       "name": "양갈래 땋은 머리",
       "allowBangs": true,
       "defaultBangs": "side",
       "back_hair": {
-        "file": "hair/twin-braids/back_hair.png",
-        "fallback": {
-          "atlas": "salon",
-          "tile": 2
-        }
+        "file": "hair/twin-braids/back_hair.png"
       },
       "front_hair": {
-        "file": "hair/twin-braids/front_hair.png",
-        "fallback": {
-          "atlas": "salon",
-          "tile": 3
-        }
+        "file": "hair/twin-braids/front_hair.png"
       },
-      "coloredPath": "hair/twin-braids/colors/{color}/{layer}.png"
+      "coloredPath": "hair/twin-braids/colors/{color}/{layer}.png",
+      "height": 227
     },
     "hippie-long": {
       "name": "장발 히피펌",
       "allowBangs": true,
       "defaultBangs": "see",
       "back_hair": {
-        "file": "hair/hippie-long/back_hair.png",
-        "fallback": {
-          "atlas": "salon",
-          "tile": 4
-        }
+        "file": "hair/hippie-long/back_hair.png"
       },
       "front_hair": {
-        "file": "hair/hippie-long/front_hair.png",
-        "fallback": {
-          "atlas": "salon",
-          "tile": 5
-        }
+        "file": "hair/hippie-long/front_hair.png"
       },
-      "coloredPath": "hair/hippie-long/colors/{color}/{layer}.png"
+      "coloredPath": "hair/hippie-long/colors/{color}/{layer}.png",
+      "height": 224
     },
     "wave-bob": {
       "name": "단발 물결펌",
       "allowBangs": true,
       "defaultBangs": "see",
       "back_hair": {
-        "file": "hair/wave-bob/back_hair.png",
-        "fallback": {
-          "atlas": "salon",
-          "tile": 6
-        }
+        "file": "hair/wave-bob/back_hair.png"
       },
       "front_hair": {
-        "file": "hair/wave-bob/front_hair.png",
-        "fallback": {
-          "atlas": "salon",
-          "tile": 7
-        }
+        "file": "hair/wave-bob/front_hair.png"
       },
-      "coloredPath": "hair/wave-bob/colors/{color}/{layer}.png"
+      "coloredPath": "hair/wave-bob/colors/{color}/{layer}.png",
+      "height": 162
     },
     "straight-long": {
       "name": "긴 생머리",
       "allowBangs": true,
       "defaultBangs": "side",
       "back_hair": {
-        "file": "hair/straight-long/back_hair.png",
-        "fallback": {
-          "atlas": "salon",
-          "tile": 8
-        }
+        "file": "hair/straight-long/back_hair.png"
       },
       "front_hair": {
-        "file": "hair/straight-long/front_hair.png",
-        "fallback": {
-          "atlas": "salon",
-          "tile": 9
-        }
+        "file": "hair/straight-long/front_hair.png"
       },
-      "coloredPath": "hair/straight-long/colors/{color}/{layer}.png"
+      "coloredPath": "hair/straight-long/colors/{color}/{layer}.png",
+      "height": 228
     },
     "blunt-bob": {
       "name": "칼단발",
       "allowBangs": true,
       "defaultBangs": "full",
       "back_hair": {
-        "file": "hair/blunt-bob/back_hair.png",
-        "fallback": {
-          "atlas": "salon",
-          "tile": 10
-        }
+        "file": "hair/blunt-bob/back_hair.png"
       },
       "front_hair": {
-        "file": "hair/blunt-bob/front_hair.png",
-        "fallback": {
-          "atlas": "salon",
-          "tile": 11
-        }
+        "file": "hair/blunt-bob/front_hair.png"
       },
-      "coloredPath": "hair/blunt-bob/colors/{color}/{layer}.png"
+      "coloredPath": "hair/blunt-bob/colors/{color}/{layer}.png",
+      "height": 152
     },
     "layered-long": {
       "name": "레이어드컷",
       "allowBangs": true,
       "defaultBangs": "see",
       "back_hair": {
-        "file": "hair/layered-long/back_hair.png",
-        "fallback": {
-          "atlas": "salon",
-          "tile": 12
-        }
+        "file": "hair/layered-long/back_hair.png"
       },
       "front_hair": {
-        "file": "hair/layered-long/front_hair.png",
-        "fallback": {
-          "atlas": "salon",
-          "tile": 13
-        }
+        "file": "hair/layered-long/front_hair.png"
       },
-      "coloredPath": "hair/layered-long/colors/{color}/{layer}.png"
+      "coloredPath": "hair/layered-long/colors/{color}/{layer}.png",
+      "height": 221
     },
     "high-bun": {
       "name": "올림머리",
       "allowBangs": true,
       "defaultBangs": "see",
       "back_hair": {
-        "file": "hair/high-bun/back_hair.png",
-        "fallback": {
-          "atlas": "salon",
-          "tile": 14
-        }
+        "file": "hair/high-bun/back_hair.png"
       },
       "front_hair": {
-        "file": "hair/high-bun/front_hair.png",
-        "fallback": {
-          "atlas": "salon",
-          "tile": 15
-        }
+        "file": "hair/high-bun/front_hair.png"
       },
-      "coloredPath": "hair/high-bun/colors/{color}/{layer}.png"
+      "coloredPath": "hair/high-bun/colors/{color}/{layer}.png",
+      "height": 166
     },
     "pony": {
       "name": "포니테일",
       "allowBangs": true,
       "defaultBangs": "side",
       "back_hair": {
-        "file": "hair/pony/back_hair.png",
-        "fallback": {
-          "atlas": "salon",
-          "tile": 16
-        }
+        "file": "hair/pony/back_hair.png"
       },
       "front_hair": {
-        "file": "hair/pony/front_hair.png",
-        "fallback": {
-          "atlas": "salon",
-          "tile": 17
-        }
+        "file": "hair/pony/front_hair.png"
       },
-      "coloredPath": "hair/pony/colors/{color}/{layer}.png"
+      "coloredPath": "hair/pony/colors/{color}/{layer}.png",
+      "height": 219
     },
     "wave-pony": {
       "name": "웨이브 포니테일",
       "allowBangs": true,
       "defaultBangs": "see",
       "back_hair": {
-        "file": "hair/wave-pony/back_hair.png",
-        "fallback": {
-          "atlas": "salon",
-          "tile": 18
-        }
+        "file": "hair/wave-pony/back_hair.png"
       },
       "front_hair": {
-        "file": "hair/wave-pony/front_hair.png",
-        "fallback": {
-          "atlas": "salon",
-          "tile": 19
-        }
+        "file": "hair/wave-pony/front_hair.png"
       },
-      "coloredPath": "hair/wave-pony/colors/{color}/{layer}.png"
+      "coloredPath": "hair/wave-pony/colors/{color}/{layer}.png",
+      "height": 221
     },
     "low-bun": {
       "name": "로우번",
       "allowBangs": true,
       "defaultBangs": "side",
       "back_hair": {
-        "file": "hair/low-bun/back_hair.png",
-        "fallback": {
-          "atlas": "salon",
-          "tile": 20
-        }
+        "file": "hair/low-bun/back_hair.png"
       },
       "front_hair": {
-        "file": "hair/low-bun/front_hair.png",
-        "fallback": {
-          "atlas": "salon",
-          "tile": 21
-        }
+        "file": "hair/low-bun/front_hair.png"
       },
-      "coloredPath": "hair/low-bun/colors/{color}/{layer}.png"
+      "coloredPath": "hair/low-bun/colors/{color}/{layer}.png",
+      "height": 153
     },
     "two-block": {
       "name": "투블럭",
       "allowBangs": true,
       "defaultBangs": "side",
       "back_hair": {
-        "file": "hair/two-block/back_hair.png",
-        "fallback": {
-          "atlas": "salon",
-          "tile": 22
-        }
+        "file": "hair/two-block/back_hair.png"
       },
       "front_hair": {
-        "file": "hair/two-block/front_hair.png",
-        "fallback": {
-          "atlas": "salon",
-          "tile": 23
-        }
+        "file": "hair/two-block/front_hair.png"
       },
-      "coloredPath": "hair/two-block/colors/{color}/{layer}.png"
+      "coloredPath": "hair/two-block/colors/{color}/{layer}.png",
+      "height": 148
     },
     "pomade": {
       "name": "포마드",
       "allowBangs": false,
       "defaultBangs": "fixed",
       "back_hair": {
-        "file": "hair/pomade/back_hair.png",
-        "fallback": {
-          "atlas": "salon",
-          "tile": 24
-        }
+        "file": "hair/pomade/back_hair.png"
       },
       "front_hair": {
-        "file": "hair/pomade/front_hair.png",
-        "fallback": {
-          "atlas": "salon",
-          "tile": 25
-        }
+        "file": "hair/pomade/front_hair.png"
       },
-      "coloredPath": "hair/pomade/colors/{color}/{layer}.png"
+      "coloredPath": "hair/pomade/colors/{color}/{layer}.png",
+      "height": 140
     },
     "mushroom": {
       "name": "버섯머리",
       "allowBangs": true,
       "defaultBangs": "full",
       "back_hair": {
-        "file": "hair/mushroom/back_hair.png",
-        "fallback": {
-          "atlas": "salon",
-          "tile": 26
-        }
+        "file": "hair/mushroom/back_hair.png"
       },
       "front_hair": {
-        "file": "hair/mushroom/front_hair.png",
-        "fallback": {
-          "atlas": "salon",
-          "tile": 27
-        }
+        "file": "hair/mushroom/front_hair.png"
       },
-      "coloredPath": "hair/mushroom/colors/{color}/{layer}.png"
+      "coloredPath": "hair/mushroom/colors/{color}/{layer}.png",
+      "height": 147
     },
     "buzz": {
       "name": "반삭",
       "allowBangs": false,
       "defaultBangs": "fixed",
       "back_hair": {
-        "file": "hair/buzz/back_hair.png",
-        "fallback": {
-          "atlas": "salon",
-          "tile": 28
-        }
+        "file": "hair/buzz/back_hair.png"
       },
       "front_hair": {
-        "file": "hair/buzz/front_hair.png",
-        "fallback": {
-          "atlas": "salon",
-          "tile": 29
-        }
+        "file": "hair/buzz/front_hair.png"
       },
-      "coloredPath": "hair/buzz/colors/{color}/{layer}.png"
+      "coloredPath": "hair/buzz/colors/{color}/{layer}.png",
+      "height": 150
     },
     "bald": {
       "name": "대머리",
       "allowBangs": false,
       "defaultBangs": "fixed",
-      "back_hair": {
-        "file": "hair/bald/back_hair.png",
-        "fallback": {
-          "atlas": "salon",
-          "tile": 30
-        }
-      },
-      "front_hair": {
-        "file": "hair/bald/front_hair.png",
-        "fallback": {
-          "atlas": "salon",
-          "tile": 31
-        }
-      },
+      "back_hair": null,
+      "front_hair": null,
       "coloredPath": "hair/bald/colors/{color}/{layer}.png"
     },
     "dandy": {
@@ -1872,93 +1737,60 @@
       "allowBangs": true,
       "defaultBangs": "see",
       "back_hair": {
-        "file": "hair/dandy/back_hair.png",
-        "fallback": {
-          "atlas": "salon",
-          "tile": 32
-        }
+        "file": "hair/dandy/back_hair.png"
       },
       "front_hair": {
-        "file": "hair/dandy/front_hair.png",
-        "fallback": {
-          "atlas": "salon",
-          "tile": 33
-        }
+        "file": "hair/dandy/front_hair.png"
       },
-      "coloredPath": "hair/dandy/colors/{color}/{layer}.png"
+      "coloredPath": "hair/dandy/colors/{color}/{layer}.png",
+      "height": 148
     },
     "ivy": {
       "name": "아이비리그컷",
       "allowBangs": false,
       "defaultBangs": "fixed",
       "back_hair": {
-        "file": "hair/ivy/back_hair.png",
-        "fallback": {
-          "atlas": "salon",
-          "tile": 34
-        }
+        "file": "hair/ivy/back_hair.png"
       },
       "front_hair": {
-        "file": "hair/ivy/front_hair.png",
-        "fallback": {
-          "atlas": "salon",
-          "tile": 35
-        }
+        "file": "hair/ivy/front_hair.png"
       },
-      "coloredPath": "hair/ivy/colors/{color}/{layer}.png"
+      "coloredPath": "hair/ivy/colors/{color}/{layer}.png",
+      "height": 142
     },
     "leaf": {
       "name": "리프컷",
       "allowBangs": true,
       "defaultBangs": "side",
       "back_hair": {
-        "file": "hair/leaf/back_hair.png",
-        "fallback": {
-          "atlas": "salon",
-          "tile": 36
-        }
+        "file": "hair/leaf/back_hair.png"
       },
       "front_hair": {
-        "file": "hair/leaf/front_hair.png",
-        "fallback": {
-          "atlas": "salon",
-          "tile": 37
-        }
+        "file": "hair/leaf/front_hair.png"
       },
-      "coloredPath": "hair/leaf/colors/{color}/{layer}.png"
+      "coloredPath": "hair/leaf/colors/{color}/{layer}.png",
+      "height": 156
     }
   },
   "bangs": {
     "full": {
       "name": "풀뱅",
       "part": {
-        "file": "bangs/full.png",
-        "fallback": {
-          "atlas": "salon",
-          "tile": 38
-        }
+        "file": "bangs/full.png"
       },
       "coloredPath": "bangs/full/colors/{color}.png"
     },
     "see": {
       "name": "시스루뱅",
       "part": {
-        "file": "bangs/see.png",
-        "fallback": {
-          "atlas": "salon",
-          "tile": 39
-        }
+        "file": "bangs/see.png"
       },
       "coloredPath": "bangs/see/colors/{color}.png"
     },
     "side": {
       "name": "사이드뱅",
       "part": {
-        "file": "bangs/side.png",
-        "fallback": {
-          "atlas": "salon",
-          "tile": 40
-        }
+        "file": "bangs/side.png"
       },
       "coloredPath": "bangs/side/colors/{color}.png"
     }
@@ -1980,9 +1812,9 @@
     "black": {
       "key": "black",
       "name": "쿨 블랙",
-      "shadow": "#242330",
-      "mid": "#353441",
-      "highlight": "#59576A",
+      "shadow": "#302936",
+      "mid": "#3A3240",
+      "highlight": "#766F80",
       "end": null,
       "price": 80,
       "direction": "root_to_tip",
@@ -2136,9 +1968,9 @@
     "black-platinum": {
       "key": "black-platinum",
       "name": "다크 옴브레",
-      "shadow": "#242330",
-      "mid": "#353441",
-      "highlight": "#59576A",
+      "shadow": "#302936",
+      "mid": "#3A3240",
+      "highlight": "#766F80",
       "end": "platinum",
       "price": 150,
       "direction": "root_to_tip",
@@ -2330,5 +2162,137 @@
   "priest": {
     "preview": "priest/stand.png",
     "atlas": "priest/atlas.png"
+  },
+  "artRevision": 290,
+  "styleReference": "달란트 마을 — 기본 캐릭터 도트 디자인 (사용자 제공 시트)",
+  "defaultHair": {
+    "boy": {
+      "name": "기본 헤어",
+      "allowBangs": true,
+      "defaultBangs": "preset",
+      "back_hair": {
+        "file": "back_hair/default-boy.png"
+      },
+      "front_hair": {
+        "file": "front_hair/default-boy.png"
+      },
+      "bangs": {
+        "file": "bangs/default-boy.png"
+      }
+    },
+    "girl": {
+      "name": "기본 헤어",
+      "allowBangs": true,
+      "defaultBangs": "preset",
+      "back_hair": {
+        "file": "back_hair/default-girl.png"
+      },
+      "front_hair": {
+        "file": "front_hair/default-girl.png"
+      },
+      "bangs": {
+        "file": "bangs/default-girl.png"
+      }
+    }
+  },
+  "requiredPngs": [
+    "body_base/default-boy.png",
+    "back_hair/default-boy.png",
+    "front_hair/default-boy.png",
+    "bangs/default-boy.png",
+    "top/default-boy.png",
+    "bottom/default-boy.png",
+    "shoes/default-boy.png",
+    "face_expression/boy/smile.png",
+    "face_expression/boy/joy.png",
+    "face_expression/boy/prayer.png",
+    "face_expression/boy/greeting.png",
+    "poses/prayer/body_base/default-boy.png",
+    "poses/prayer/top/default-boy.png",
+    "poses/wave/body_base/default-boy.png",
+    "poses/wave/top/default-boy.png",
+    "body_base/default-girl.png",
+    "back_hair/default-girl.png",
+    "front_hair/default-girl.png",
+    "bangs/default-girl.png",
+    "top/default-girl.png",
+    "bottom/default-girl.png",
+    "shoes/default-girl.png",
+    "face_expression/girl/smile.png",
+    "face_expression/girl/joy.png",
+    "face_expression/girl/prayer.png",
+    "face_expression/girl/greeting.png",
+    "poses/prayer/body_base/default-girl.png",
+    "poses/prayer/top/default-girl.png",
+    "poses/wave/body_base/default-girl.png",
+    "poses/wave/top/default-girl.png",
+    "hair/double-bun/back_hair.png",
+    "hair/double-bun/front_hair.png",
+    "hair/twin-braids/back_hair.png",
+    "hair/twin-braids/front_hair.png",
+    "hair/hippie-long/back_hair.png",
+    "hair/hippie-long/front_hair.png",
+    "hair/wave-bob/back_hair.png",
+    "hair/wave-bob/front_hair.png",
+    "hair/straight-long/back_hair.png",
+    "hair/straight-long/front_hair.png",
+    "hair/blunt-bob/back_hair.png",
+    "hair/blunt-bob/front_hair.png",
+    "hair/layered-long/back_hair.png",
+    "hair/layered-long/front_hair.png",
+    "hair/high-bun/back_hair.png",
+    "hair/high-bun/front_hair.png",
+    "hair/pony/back_hair.png",
+    "hair/pony/front_hair.png",
+    "hair/wave-pony/back_hair.png",
+    "hair/wave-pony/front_hair.png",
+    "hair/low-bun/back_hair.png",
+    "hair/low-bun/front_hair.png",
+    "hair/two-block/back_hair.png",
+    "hair/two-block/front_hair.png",
+    "hair/pomade/back_hair.png",
+    "hair/pomade/front_hair.png",
+    "hair/mushroom/back_hair.png",
+    "hair/mushroom/front_hair.png",
+    "hair/buzz/back_hair.png",
+    "hair/buzz/front_hair.png",
+    "hair/dandy/back_hair.png",
+    "hair/dandy/front_hair.png",
+    "hair/ivy/back_hair.png",
+    "hair/ivy/front_hair.png",
+    "hair/leaf/back_hair.png",
+    "hair/leaf/front_hair.png",
+    "bangs/full.png",
+    "bangs/see.png",
+    "bangs/side.png",
+    "poses/book/top/default-girl.png",
+    "poses/book/body_base/default-girl.png",
+    "poses/book/top/default-boy.png",
+    "poses/book/body_base/default-boy.png",
+    "poses/wave-2/body_base/default-girl.png",
+    "poses/wave-2/top/default-girl.png",
+    "poses/wave-2/body_base/default-boy.png",
+    "poses/wave-2/top/default-boy.png"
+  ],
+  "naturalColor": {
+    "key": "natural",
+    "name": "기본 차콜",
+    "shadow": "#302936",
+    "mid": "#3A3240",
+    "highlight": "#766F80",
+    "end": null
+  },
+  "legacyHairAliases": {
+    "crop-bangs": "two-block",
+    "round-bob": "blunt-bob",
+    "side-bangs": "dandy",
+    "slick": "pomade",
+    "curl-short": "mushroom",
+    "straight-long": "straight-long",
+    "center-long": "straight-long",
+    "wave-bangs": "hippie-long",
+    "wave-center": "layered-long",
+    "side-pony-bangs": "pony",
+    "side-pony": "wave-pony"
   }
 }

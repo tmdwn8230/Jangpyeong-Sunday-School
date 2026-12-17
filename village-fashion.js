@@ -110,15 +110,15 @@ function villageFashionEditor(panel,role,actor,back,onSaved){
   if(slot==='hair'){
    if((salonTab==='bangs'&&!hairMode.bangs)||(salonTab==='colors'&&!hairMode.color))salonTab='styles';
    const nav=node('div','','ref-salon-tabs');
-   for(const [id,label] of [['styles','헤어스타일'],['bangs','앞머리'],['colors','염색'],['legacy','기존 헤어']]){const btn=actionButton(label,()=>{if(busy)return;salonTab=id;selected=null;grid.scrollTop=0;render();},true);btn.setAttribute('aria-pressed',String(salonTab===id));btn.disabled=busy||(id==='bangs'&&!hairMode.bangs)||(id==='colors'&&!hairMode.color);nav.append(btn);}
+   for(const [id,label] of [['styles','헤어스타일'],['bangs','앞머리'],['colors','염색']]){const btn=actionButton(label,()=>{if(busy)return;salonTab=id;selected=null;grid.scrollTop=0;render();},true);btn.setAttribute('aria-pressed',String(salonTab===id));btn.disabled=busy||(id==='bangs'&&!hairMode.bangs)||(id==='colors'&&!hairMode.color);nav.append(btn);}
    grid.append(nav);
   }
   const groupVisible=g=>{if(slot==='hair'){
    if(salonTab==='styles')return g.slot==='hair'&&(g.salonType==='style'||g.key==='bald');
    if(salonTab==='bangs')return g.slot==='bangs'&&hairMode.bangs;
    if(salonTab==='colors')return g.slot==='haircolor'&&hairMode.color;
-   return g.slot==='hair'&&!g.salonType&&g.key!=='bald';
-  }if(slot==='all')return (g.slot!=='bangs'||hairMode.bangs)&&(g.slot!=='haircolor'||hairMode.color);return slot===(g.category||g.slot);};
+   return false;
+  }if(slot==='all')return (g.slot!=='hair'||g.salonType==='style'||g.key==='bald')&&(g.slot!=='bangs'||hairMode.bangs)&&(g.slot!=='haircolor'||hairMode.color);return slot===(g.category||g.slot);};
   const groups=wardrobe.groups.filter(g=>groupVisible(g)&&((g.basic&&ownCheck.checked)||g.variants.some(eligible)));
   for(const g of groups){
    const picked=group===g&&v?v:choice(g),isOwned=!!g.basic||owned(picked?.id);
