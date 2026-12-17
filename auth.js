@@ -982,9 +982,9 @@ const villageAppearanceOptions={
  face:[['round','둥근 얼굴'],['soft','부드러운 얼굴'],['oval','타원형 얼굴']],
  glasses:[['none','없음'],['round','둥근 안경']]
 };
-function villageAppearanceDefault(role){return {...(role==='student'?{uniform:'trousers',top:'uniform',topColor:'lilac',shoes:'school',accessory:'none'}:{}),...(villageAdultRole(role)?{preset:villageAdultPresets[0][0]}:{}),hairStyle:role==='priest'?'wavy-short':(role==='teacher'||role==='guardian')?'long':'short',hairColor:'brown',eyeShape:'round',eyeColor:role==='priest'?'purple':'brown',skin:'light',face:'round',glasses:role==='priest'?'round':'none'};}
+function villageAppearanceDefault(role){return {...(role==='priest'?{}:{bodyPreset:'boy',expression:'smile'}),...(role==='student'?{uniform:'trousers',top:'uniform',topColor:'lilac',shoes:'school',accessory:'none'}:{}),...(villageAdultRole(role)?{preset:villageAdultPresets[0][0]}:{}),hairStyle:role==='priest'?'wavy-short':(role==='teacher'||role==='guardian')?'long':'short',hairColor:'brown',eyeShape:'round',eyeColor:role==='priest'?'purple':'brown',skin:'light',face:'round',glasses:role==='priest'?'round':'none'};}
 function villageAppearanceFields(role){return Object.keys(villageAppearanceOptions).filter(k=>(k!=='glasses'||role==='priest')&&(!['uniform','top','topColor','shoes','accessory'].includes(k)||role==='student'));}
-function villageAppearanceNormalize(role,value){const result=villageAppearanceDefault(role);if(villageAdultRole(role)&&villageAdultPresets.some(([id])=>id===value?.preset))result.preset=value.preset;for(const k of villageAppearanceFields(role)){if(villageAppearanceOptions[k].some(([id])=>id===value?.[k]))result[k]=value[k];}return result;}
+function villageAppearanceNormalize(role,value){const result=villageAppearanceDefault(role);if(role!=='priest'){if(['boy','girl'].includes(value?.bodyPreset))result.bodyPreset=value.bodyPreset;if(['smile','joy','prayer','greeting'].includes(value?.expression))result.expression=value.expression;}if(villageAdultRole(role)&&villageAdultPresets.some(([id])=>id===value?.preset))result.preset=value.preset;for(const k of villageAppearanceFields(role)){if(villageAppearanceOptions[k].some(([id])=>id===value?.[k]))result[k]=value[k];}return result;}
 function villageAppearanceKey(actor,role){return 'jp-village-appearance-v2:'+actor+':'+role;}
 function villageAppearanceLoad(actor,role){try{return villageAppearanceNormalize(role,JSON.parse(localStorage.getItem(villageAppearanceKey(actor,role))||'null'));}catch{return villageAppearanceDefault(role);}}
 function villageAppearanceSave(actor,role,value){try{localStorage.setItem(villageAppearanceKey(actor,role),JSON.stringify(villageAppearanceNormalize(role,value)));return true;}catch{return false;}}
@@ -1508,20 +1508,27 @@ function mountOriginalVillage(map,dialog,designFiles,avatarRole,barActions){
  function setAdultArt(i){for(const {part,x,y,w,h} of adultParts)part.setAttribute('viewBox',[32*i+x,y,w,h].join(' '));}
  function paintAdultWalk(){setVillageAttr(adultFeet,'transform',face==='left'?'translate(32 0) scale(-1 1)':'');const phase=walking?Math.sin(walkDistance*Math.PI/24):0,liftL=Math.max(0,phase),liftR=Math.max(0,-phase);setVillageAttr(adultLegL,'transform','translate('+(-.6*liftL).toFixed(2)+' '+(-2.6*liftL).toFixed(2)+')');setVillageAttr(adultLegR,'transform','translate('+( .6*liftR).toFixed(2)+' '+(-2.6*liftR).toFixed(2)+')');setVillageAttr(adultBody,'transform',(face==='left'?'translate(32 0) scale(-1 1) ':'')+'translate(0 '+(-.35*Math.abs(phase)).toFixed(2)+')');}
 
+ let villagePose='stand',villagePosePhase=0,villagePoseTimer=0;
  async function loadAvatar(){
   if(window.JPVillagePixel.referenceOnly(avatarRole)){await window.JPVillageWardrobe.ready;if(!dialog.open||!dialog.isConnected)return;}
-  const appearance={...villageWorldAppearance(actor,avatarRole),seasonal:seasonalData?.equipment||{}},asset=villageSpriteAsset(avatarRole,appearance);
+  const appearance={...villageWorldAppearance(actor,avatarRole),seasonal:seasonalData?.equipment||{},pose:villagePose,posePhase:villagePosePhase},asset=villageSpriteAsset(avatarRole,appearance);
   const original=null;
   const generated=window.JPVillagePixel&&avatarRole?window.JPVillagePixel.atlas(avatarRole,appearance):null;
   const url=original||generated;if(!url){spriteFailed=true;assetMessage();return;}
   if(url===currentAvatarUrl&&spriteReady)return;
-  const seq=++avatarSeq;currentAvatarUrl=url;spriteReady=false;spriteFailed=false;adultReferenceReady=false;
-  sprite.setAttribute('visibility','hidden');adultSprite.setAttribute('visibility','hidden');dot.setAttribute('visibility','visible');assetMessage();
+  const seq=++avatarSeq;currentAvatarUrl=url;const swapping=spriteReady&&villagePose==='wave';if(!swapping){spriteReady=false;spriteFailed=false;adultReferenceReady=false;
+  sprite.setAttribute('visibility','hidden');adultSprite.setAttribute('visibility','hidden');dot.setAttribute('visibility','visible');assetMessage();}
   try{const img=new Image();img.src=url;await img.decode();if(seq!==avatarSeq||!dialog.open||!dialog.isConnected)return;
    if(img.naturalWidth!==576||![248,1240].includes(img.naturalHeight))throw Error('atlas dimensions');
    spriteRows=img.naturalHeight===1240?5:1;art.setAttribute('height',String(img.naturalHeight));art.setAttribute('href',url);
    spriteReady=true;seasonalSig='';paintSprite();if(seasonalOpen)renderSeasonal();assetMessage();
   }catch{if(seq!==avatarSeq||!dialog.open)return;spriteFailed=true;spriteReady=false;assetMessage();}
+ }
+ if(window.JPVillagePixel.referenceOnly(avatarRole)&&barActions){
+ const motionMenu=node('details','','village-motion-menu'),motionToggle=node('summary','동작'),motionChoices=node('div','','village-motion-choices');
+ motionMenu.append(motionToggle,motionChoices);for(const [id,label] of [['stand','기본 자세'],['prayer','기도하기'],['book','성경 읽기'],['wave','인사하기']]){
+ const button=actionButton(label,()=>{villagePose=id;villagePosePhase=0;clearInterval(villagePoseTimer);if(id==='wave')villagePoseTimer=setInterval(()=>{if(!dialog.open||!dialog.isConnected){clearInterval(villagePoseTimer);return;}villagePosePhase=1-villagePosePhase;void loadAvatar();},400);motionToggle.textContent=id==='stand'?'동작':label;motionMenu.open=false;void loadAvatar();},true);motionChoices.append(button);}
+ barActions.append(motionMenu);dialog.addEventListener('close',()=>clearInterval(villagePoseTimer),{once:true});dialog.addEventListener('pointerdown',e=>{if(motionMenu.open&&!motionMenu.contains(e.target))motionMenu.open=false;});
  }
  function setVillageAttr(el,key,value){if(el.getAttribute(key)!==value)el.setAttribute(key,value);}
  function paintSprite(){setVillageAttr(outfitSprite,'visibility','hidden');setVillageAttr(adultSprite,'visibility',adultReferenceReady?'visible':'hidden');setVillageAttr(sprite,'visibility',spriteReady&&!adultReferenceReady?'visible':'hidden');setVillageAttr(dot,'visibility',!adultReferenceReady&&!spriteReady?'visible':'hidden');if(adultReferenceReady)paintAdultWalk();else setVillageAttr(sprite,'viewBox',villageSpriteCell(face,walking,walkDistance,spriteRows).join(' '));syncLocalWardrobe();}
