@@ -1,0 +1,2334 @@
+{
+  "version": 1,
+  "canvas": {
+    "width": 144,
+    "height": 248,
+    "acceptedScale": [
+      1,
+      2
+    ],
+    "transparent": true,
+    "headAnchor": [
+      72,
+      50
+    ],
+    "shoulderAnchor": [
+      72,
+      108
+    ],
+    "waistAnchor": [
+      72,
+      176
+    ],
+    "groundAnchor": [
+      72,
+      248
+    ]
+  },
+  "layerOrder": [
+    "back_hair",
+    "body_base",
+    "face_expression",
+    "bottom",
+    "top",
+    "dress",
+    "shoes",
+    "front_hair",
+    "bangs",
+    "accessory"
+  ],
+  "dressHides": [
+    "top",
+    "bottom"
+  ],
+  "assets": {
+    "base": "fallback/base.png",
+    "layers": "fallback/items.png",
+    "rear": "fallback/rear.png",
+    "icons": "fallback/icons.png",
+    "salon": "fallback/salon.png",
+    "poseArms": "fallback/pose-arms.png",
+    "masks": "fallback/masks.png",
+    "bodyVariants": "fallback/body-variants.png",
+    "priestAtlas": "fallback/priest-atlas.png",
+    "priest": "fallback/priest.png"
+  },
+  "parts": {
+    "body.boy": {
+      "file": "body_base/default-boy.png",
+      "fallback": {
+        "atlas": "base",
+        "tile": 0
+      }
+    },
+    "back.boy": {
+      "file": "back_hair/default-boy.png",
+      "fallback": {
+        "atlas": "base",
+        "tile": 1
+      }
+    },
+    "front.boy": {
+      "file": "front_hair/default-boy.png",
+      "fallback": {
+        "atlas": "base",
+        "tile": 2
+      }
+    },
+    "bottom.boy": {
+      "file": "bottom/default-boy.png",
+      "fallback": {
+        "atlas": "base",
+        "tile": 10
+      }
+    },
+    "top.boy": {
+      "file": "top/default-boy.png",
+      "fallback": {
+        "atlas": "base",
+        "tile": 9
+      }
+    },
+    "shoes.boy": {
+      "file": "shoes/default-boy.png",
+      "fallback": {
+        "atlas": "base",
+        "tile": 12
+      }
+    },
+    "body.girl": {
+      "file": "body_base/default-girl.png",
+      "fallback": {
+        "atlas": "base",
+        "tile": 0
+      }
+    },
+    "back.girl": {
+      "file": "back_hair/default-girl.png",
+      "fallback": {
+        "atlas": "base",
+        "tile": 3
+      }
+    },
+    "front.girl": {
+      "file": "front_hair/default-girl.png",
+      "fallback": {
+        "atlas": "base",
+        "tile": 4
+      }
+    },
+    "bottom.girl": {
+      "file": "bottom/default-girl.png",
+      "fallback": {
+        "atlas": "base",
+        "tile": 11
+      }
+    },
+    "top.girl": {
+      "file": "top/default-girl.png",
+      "fallback": {
+        "atlas": "base",
+        "tile": 9
+      }
+    },
+    "shoes.girl": {
+      "file": "shoes/default-girl.png",
+      "fallback": {
+        "atlas": "base",
+        "tile": 13
+      }
+    },
+    "face.smile": {
+      "file": "face_expression/smile.png",
+      "fallback": {
+        "atlas": "base",
+        "tile": 5
+      }
+    },
+    "face.joy": {
+      "file": "face_expression/joy.png",
+      "fallback": {
+        "atlas": "base",
+        "tile": 6
+      }
+    },
+    "face.prayer": {
+      "file": "face_expression/prayer.png",
+      "fallback": {
+        "atlas": "base",
+        "tile": 7
+      }
+    },
+    "face.greeting": {
+      "file": "face_expression/greeting.png",
+      "fallback": {
+        "atlas": "base",
+        "tile": 8
+      }
+    },
+    "face.alt": {
+      "file": "face_expression/eyes-alt.png",
+      "fallback": {
+        "atlas": "base",
+        "tile": 14
+      }
+    },
+    "face.blush": {
+      "file": "face_expression/blush.png",
+      "fallback": {
+        "atlas": "masks",
+        "tile": 2
+      }
+    },
+    "legacy.back.ref-crop-bangs-brown": {
+      "file": "back_hair/ref-crop-bangs-brown.png",
+      "fallback": {
+        "atlas": "rear",
+        "tile": 0
+      }
+    },
+    "legacy.front.ref-crop-bangs-brown": {
+      "file": "front_hair/ref-crop-bangs-brown.png",
+      "fallback": {
+        "atlas": "layers",
+        "tile": 0
+      }
+    },
+    "legacy.back.ref-crop-bangs-black": {
+      "file": "back_hair/ref-crop-bangs-black.png",
+      "fallback": {
+        "atlas": "rear",
+        "tile": 1
+      }
+    },
+    "legacy.front.ref-crop-bangs-black": {
+      "file": "front_hair/ref-crop-bangs-black.png",
+      "fallback": {
+        "atlas": "layers",
+        "tile": 1
+      }
+    },
+    "legacy.back.ref-crop-bangs-caramel": {
+      "file": "back_hair/ref-crop-bangs-caramel.png",
+      "fallback": {
+        "atlas": "rear",
+        "tile": 2
+      }
+    },
+    "legacy.front.ref-crop-bangs-caramel": {
+      "file": "front_hair/ref-crop-bangs-caramel.png",
+      "fallback": {
+        "atlas": "layers",
+        "tile": 2
+      }
+    },
+    "legacy.back.ref-crop-bangs-blond": {
+      "file": "back_hair/ref-crop-bangs-blond.png",
+      "fallback": {
+        "atlas": "rear",
+        "tile": 3
+      }
+    },
+    "legacy.front.ref-crop-bangs-blond": {
+      "file": "front_hair/ref-crop-bangs-blond.png",
+      "fallback": {
+        "atlas": "layers",
+        "tile": 3
+      }
+    },
+    "legacy.back.ref-crop-bangs-silver": {
+      "file": "back_hair/ref-crop-bangs-silver.png",
+      "fallback": {
+        "atlas": "rear",
+        "tile": 4
+      }
+    },
+    "legacy.front.ref-crop-bangs-silver": {
+      "file": "front_hair/ref-crop-bangs-silver.png",
+      "fallback": {
+        "atlas": "layers",
+        "tile": 4
+      }
+    },
+    "legacy.back.ref-crop-bangs-red": {
+      "file": "back_hair/ref-crop-bangs-red.png",
+      "fallback": {
+        "atlas": "rear",
+        "tile": 5
+      }
+    },
+    "legacy.front.ref-crop-bangs-red": {
+      "file": "front_hair/ref-crop-bangs-red.png",
+      "fallback": {
+        "atlas": "layers",
+        "tile": 5
+      }
+    },
+    "legacy.back.ref-round-bob-brown": {
+      "file": "back_hair/ref-round-bob-brown.png",
+      "fallback": {
+        "atlas": "rear",
+        "tile": 6
+      }
+    },
+    "legacy.front.ref-round-bob-brown": {
+      "file": "front_hair/ref-round-bob-brown.png",
+      "fallback": {
+        "atlas": "layers",
+        "tile": 6
+      }
+    },
+    "legacy.back.ref-round-bob-black": {
+      "file": "back_hair/ref-round-bob-black.png",
+      "fallback": {
+        "atlas": "rear",
+        "tile": 7
+      }
+    },
+    "legacy.front.ref-round-bob-black": {
+      "file": "front_hair/ref-round-bob-black.png",
+      "fallback": {
+        "atlas": "layers",
+        "tile": 7
+      }
+    },
+    "legacy.back.ref-round-bob-caramel": {
+      "file": "back_hair/ref-round-bob-caramel.png",
+      "fallback": {
+        "atlas": "rear",
+        "tile": 8
+      }
+    },
+    "legacy.front.ref-round-bob-caramel": {
+      "file": "front_hair/ref-round-bob-caramel.png",
+      "fallback": {
+        "atlas": "layers",
+        "tile": 8
+      }
+    },
+    "legacy.back.ref-round-bob-blond": {
+      "file": "back_hair/ref-round-bob-blond.png",
+      "fallback": {
+        "atlas": "rear",
+        "tile": 9
+      }
+    },
+    "legacy.front.ref-round-bob-blond": {
+      "file": "front_hair/ref-round-bob-blond.png",
+      "fallback": {
+        "atlas": "layers",
+        "tile": 9
+      }
+    },
+    "legacy.back.ref-round-bob-silver": {
+      "file": "back_hair/ref-round-bob-silver.png",
+      "fallback": {
+        "atlas": "rear",
+        "tile": 10
+      }
+    },
+    "legacy.front.ref-round-bob-silver": {
+      "file": "front_hair/ref-round-bob-silver.png",
+      "fallback": {
+        "atlas": "layers",
+        "tile": 10
+      }
+    },
+    "legacy.back.ref-round-bob-red": {
+      "file": "back_hair/ref-round-bob-red.png",
+      "fallback": {
+        "atlas": "rear",
+        "tile": 11
+      }
+    },
+    "legacy.front.ref-round-bob-red": {
+      "file": "front_hair/ref-round-bob-red.png",
+      "fallback": {
+        "atlas": "layers",
+        "tile": 11
+      }
+    },
+    "legacy.back.ref-side-bangs-brown": {
+      "file": "back_hair/ref-side-bangs-brown.png",
+      "fallback": {
+        "atlas": "rear",
+        "tile": 12
+      }
+    },
+    "legacy.front.ref-side-bangs-brown": {
+      "file": "front_hair/ref-side-bangs-brown.png",
+      "fallback": {
+        "atlas": "layers",
+        "tile": 12
+      }
+    },
+    "legacy.back.ref-side-bangs-black": {
+      "file": "back_hair/ref-side-bangs-black.png",
+      "fallback": {
+        "atlas": "rear",
+        "tile": 13
+      }
+    },
+    "legacy.front.ref-side-bangs-black": {
+      "file": "front_hair/ref-side-bangs-black.png",
+      "fallback": {
+        "atlas": "layers",
+        "tile": 13
+      }
+    },
+    "legacy.back.ref-side-bangs-caramel": {
+      "file": "back_hair/ref-side-bangs-caramel.png",
+      "fallback": {
+        "atlas": "rear",
+        "tile": 14
+      }
+    },
+    "legacy.front.ref-side-bangs-caramel": {
+      "file": "front_hair/ref-side-bangs-caramel.png",
+      "fallback": {
+        "atlas": "layers",
+        "tile": 14
+      }
+    },
+    "legacy.back.ref-side-bangs-blond": {
+      "file": "back_hair/ref-side-bangs-blond.png",
+      "fallback": {
+        "atlas": "rear",
+        "tile": 15
+      }
+    },
+    "legacy.front.ref-side-bangs-blond": {
+      "file": "front_hair/ref-side-bangs-blond.png",
+      "fallback": {
+        "atlas": "layers",
+        "tile": 15
+      }
+    },
+    "legacy.back.ref-side-bangs-silver": {
+      "file": "back_hair/ref-side-bangs-silver.png",
+      "fallback": {
+        "atlas": "rear",
+        "tile": 16
+      }
+    },
+    "legacy.front.ref-side-bangs-silver": {
+      "file": "front_hair/ref-side-bangs-silver.png",
+      "fallback": {
+        "atlas": "layers",
+        "tile": 16
+      }
+    },
+    "legacy.back.ref-side-bangs-red": {
+      "file": "back_hair/ref-side-bangs-red.png",
+      "fallback": {
+        "atlas": "rear",
+        "tile": 17
+      }
+    },
+    "legacy.front.ref-side-bangs-red": {
+      "file": "front_hair/ref-side-bangs-red.png",
+      "fallback": {
+        "atlas": "layers",
+        "tile": 17
+      }
+    },
+    "legacy.back.ref-slick-brown": {
+      "file": "back_hair/ref-slick-brown.png",
+      "fallback": {
+        "atlas": "rear",
+        "tile": 18
+      }
+    },
+    "legacy.front.ref-slick-brown": {
+      "file": "front_hair/ref-slick-brown.png",
+      "fallback": {
+        "atlas": "layers",
+        "tile": 18
+      }
+    },
+    "legacy.back.ref-slick-black": {
+      "file": "back_hair/ref-slick-black.png",
+      "fallback": {
+        "atlas": "rear",
+        "tile": 19
+      }
+    },
+    "legacy.front.ref-slick-black": {
+      "file": "front_hair/ref-slick-black.png",
+      "fallback": {
+        "atlas": "layers",
+        "tile": 19
+      }
+    },
+    "legacy.back.ref-slick-caramel": {
+      "file": "back_hair/ref-slick-caramel.png",
+      "fallback": {
+        "atlas": "rear",
+        "tile": 20
+      }
+    },
+    "legacy.front.ref-slick-caramel": {
+      "file": "front_hair/ref-slick-caramel.png",
+      "fallback": {
+        "atlas": "layers",
+        "tile": 20
+      }
+    },
+    "legacy.back.ref-slick-blond": {
+      "file": "back_hair/ref-slick-blond.png",
+      "fallback": {
+        "atlas": "rear",
+        "tile": 21
+      }
+    },
+    "legacy.front.ref-slick-blond": {
+      "file": "front_hair/ref-slick-blond.png",
+      "fallback": {
+        "atlas": "layers",
+        "tile": 21
+      }
+    },
+    "legacy.back.ref-slick-silver": {
+      "file": "back_hair/ref-slick-silver.png",
+      "fallback": {
+        "atlas": "rear",
+        "tile": 22
+      }
+    },
+    "legacy.front.ref-slick-silver": {
+      "file": "front_hair/ref-slick-silver.png",
+      "fallback": {
+        "atlas": "layers",
+        "tile": 22
+      }
+    },
+    "legacy.back.ref-slick-red": {
+      "file": "back_hair/ref-slick-red.png",
+      "fallback": {
+        "atlas": "rear",
+        "tile": 23
+      }
+    },
+    "legacy.front.ref-slick-red": {
+      "file": "front_hair/ref-slick-red.png",
+      "fallback": {
+        "atlas": "layers",
+        "tile": 23
+      }
+    },
+    "legacy.back.ref-curl-short-brown": {
+      "file": "back_hair/ref-curl-short-brown.png",
+      "fallback": {
+        "atlas": "rear",
+        "tile": 24
+      }
+    },
+    "legacy.front.ref-curl-short-brown": {
+      "file": "front_hair/ref-curl-short-brown.png",
+      "fallback": {
+        "atlas": "layers",
+        "tile": 24
+      }
+    },
+    "legacy.back.ref-curl-short-black": {
+      "file": "back_hair/ref-curl-short-black.png",
+      "fallback": {
+        "atlas": "rear",
+        "tile": 25
+      }
+    },
+    "legacy.front.ref-curl-short-black": {
+      "file": "front_hair/ref-curl-short-black.png",
+      "fallback": {
+        "atlas": "layers",
+        "tile": 25
+      }
+    },
+    "legacy.back.ref-curl-short-caramel": {
+      "file": "back_hair/ref-curl-short-caramel.png",
+      "fallback": {
+        "atlas": "rear",
+        "tile": 26
+      }
+    },
+    "legacy.front.ref-curl-short-caramel": {
+      "file": "front_hair/ref-curl-short-caramel.png",
+      "fallback": {
+        "atlas": "layers",
+        "tile": 26
+      }
+    },
+    "legacy.back.ref-curl-short-blond": {
+      "file": "back_hair/ref-curl-short-blond.png",
+      "fallback": {
+        "atlas": "rear",
+        "tile": 27
+      }
+    },
+    "legacy.front.ref-curl-short-blond": {
+      "file": "front_hair/ref-curl-short-blond.png",
+      "fallback": {
+        "atlas": "layers",
+        "tile": 27
+      }
+    },
+    "legacy.back.ref-curl-short-silver": {
+      "file": "back_hair/ref-curl-short-silver.png",
+      "fallback": {
+        "atlas": "rear",
+        "tile": 28
+      }
+    },
+    "legacy.front.ref-curl-short-silver": {
+      "file": "front_hair/ref-curl-short-silver.png",
+      "fallback": {
+        "atlas": "layers",
+        "tile": 28
+      }
+    },
+    "legacy.back.ref-curl-short-red": {
+      "file": "back_hair/ref-curl-short-red.png",
+      "fallback": {
+        "atlas": "rear",
+        "tile": 29
+      }
+    },
+    "legacy.front.ref-curl-short-red": {
+      "file": "front_hair/ref-curl-short-red.png",
+      "fallback": {
+        "atlas": "layers",
+        "tile": 29
+      }
+    },
+    "legacy.back.ref-straight-long-brown": {
+      "file": "back_hair/ref-straight-long-brown.png",
+      "fallback": {
+        "atlas": "rear",
+        "tile": 30
+      }
+    },
+    "legacy.front.ref-straight-long-brown": {
+      "file": "front_hair/ref-straight-long-brown.png",
+      "fallback": {
+        "atlas": "layers",
+        "tile": 30
+      }
+    },
+    "legacy.back.ref-straight-long-black": {
+      "file": "back_hair/ref-straight-long-black.png",
+      "fallback": {
+        "atlas": "rear",
+        "tile": 31
+      }
+    },
+    "legacy.front.ref-straight-long-black": {
+      "file": "front_hair/ref-straight-long-black.png",
+      "fallback": {
+        "atlas": "layers",
+        "tile": 31
+      }
+    },
+    "legacy.back.ref-straight-long-caramel": {
+      "file": "back_hair/ref-straight-long-caramel.png",
+      "fallback": {
+        "atlas": "rear",
+        "tile": 32
+      }
+    },
+    "legacy.front.ref-straight-long-caramel": {
+      "file": "front_hair/ref-straight-long-caramel.png",
+      "fallback": {
+        "atlas": "layers",
+        "tile": 32
+      }
+    },
+    "legacy.back.ref-straight-long-blond": {
+      "file": "back_hair/ref-straight-long-blond.png",
+      "fallback": {
+        "atlas": "rear",
+        "tile": 33
+      }
+    },
+    "legacy.front.ref-straight-long-blond": {
+      "file": "front_hair/ref-straight-long-blond.png",
+      "fallback": {
+        "atlas": "layers",
+        "tile": 33
+      }
+    },
+    "legacy.back.ref-straight-long-silver": {
+      "file": "back_hair/ref-straight-long-silver.png",
+      "fallback": {
+        "atlas": "rear",
+        "tile": 34
+      }
+    },
+    "legacy.front.ref-straight-long-silver": {
+      "file": "front_hair/ref-straight-long-silver.png",
+      "fallback": {
+        "atlas": "layers",
+        "tile": 34
+      }
+    },
+    "legacy.back.ref-straight-long-red": {
+      "file": "back_hair/ref-straight-long-red.png",
+      "fallback": {
+        "atlas": "rear",
+        "tile": 35
+      }
+    },
+    "legacy.front.ref-straight-long-red": {
+      "file": "front_hair/ref-straight-long-red.png",
+      "fallback": {
+        "atlas": "layers",
+        "tile": 35
+      }
+    },
+    "legacy.back.ref-center-long-brown": {
+      "file": "back_hair/ref-center-long-brown.png",
+      "fallback": {
+        "atlas": "rear",
+        "tile": 36
+      }
+    },
+    "legacy.front.ref-center-long-brown": {
+      "file": "front_hair/ref-center-long-brown.png",
+      "fallback": {
+        "atlas": "layers",
+        "tile": 36
+      }
+    },
+    "legacy.back.ref-center-long-black": {
+      "file": "back_hair/ref-center-long-black.png",
+      "fallback": {
+        "atlas": "rear",
+        "tile": 37
+      }
+    },
+    "legacy.front.ref-center-long-black": {
+      "file": "front_hair/ref-center-long-black.png",
+      "fallback": {
+        "atlas": "layers",
+        "tile": 37
+      }
+    },
+    "legacy.back.ref-center-long-caramel": {
+      "file": "back_hair/ref-center-long-caramel.png",
+      "fallback": {
+        "atlas": "rear",
+        "tile": 38
+      }
+    },
+    "legacy.front.ref-center-long-caramel": {
+      "file": "front_hair/ref-center-long-caramel.png",
+      "fallback": {
+        "atlas": "layers",
+        "tile": 38
+      }
+    },
+    "legacy.back.ref-center-long-blond": {
+      "file": "back_hair/ref-center-long-blond.png",
+      "fallback": {
+        "atlas": "rear",
+        "tile": 39
+      }
+    },
+    "legacy.front.ref-center-long-blond": {
+      "file": "front_hair/ref-center-long-blond.png",
+      "fallback": {
+        "atlas": "layers",
+        "tile": 39
+      }
+    },
+    "legacy.back.ref-center-long-silver": {
+      "file": "back_hair/ref-center-long-silver.png",
+      "fallback": {
+        "atlas": "rear",
+        "tile": 40
+      }
+    },
+    "legacy.front.ref-center-long-silver": {
+      "file": "front_hair/ref-center-long-silver.png",
+      "fallback": {
+        "atlas": "layers",
+        "tile": 40
+      }
+    },
+    "legacy.back.ref-center-long-red": {
+      "file": "back_hair/ref-center-long-red.png",
+      "fallback": {
+        "atlas": "rear",
+        "tile": 41
+      }
+    },
+    "legacy.front.ref-center-long-red": {
+      "file": "front_hair/ref-center-long-red.png",
+      "fallback": {
+        "atlas": "layers",
+        "tile": 41
+      }
+    },
+    "legacy.back.ref-wave-bangs-brown": {
+      "file": "back_hair/ref-wave-bangs-brown.png",
+      "fallback": {
+        "atlas": "rear",
+        "tile": 42
+      }
+    },
+    "legacy.front.ref-wave-bangs-brown": {
+      "file": "front_hair/ref-wave-bangs-brown.png",
+      "fallback": {
+        "atlas": "layers",
+        "tile": 42
+      }
+    },
+    "legacy.back.ref-wave-bangs-black": {
+      "file": "back_hair/ref-wave-bangs-black.png",
+      "fallback": {
+        "atlas": "rear",
+        "tile": 43
+      }
+    },
+    "legacy.front.ref-wave-bangs-black": {
+      "file": "front_hair/ref-wave-bangs-black.png",
+      "fallback": {
+        "atlas": "layers",
+        "tile": 43
+      }
+    },
+    "legacy.back.ref-wave-bangs-caramel": {
+      "file": "back_hair/ref-wave-bangs-caramel.png",
+      "fallback": {
+        "atlas": "rear",
+        "tile": 44
+      }
+    },
+    "legacy.front.ref-wave-bangs-caramel": {
+      "file": "front_hair/ref-wave-bangs-caramel.png",
+      "fallback": {
+        "atlas": "layers",
+        "tile": 44
+      }
+    },
+    "legacy.back.ref-wave-bangs-blond": {
+      "file": "back_hair/ref-wave-bangs-blond.png",
+      "fallback": {
+        "atlas": "rear",
+        "tile": 45
+      }
+    },
+    "legacy.front.ref-wave-bangs-blond": {
+      "file": "front_hair/ref-wave-bangs-blond.png",
+      "fallback": {
+        "atlas": "layers",
+        "tile": 45
+      }
+    },
+    "legacy.back.ref-wave-bangs-silver": {
+      "file": "back_hair/ref-wave-bangs-silver.png",
+      "fallback": {
+        "atlas": "rear",
+        "tile": 46
+      }
+    },
+    "legacy.front.ref-wave-bangs-silver": {
+      "file": "front_hair/ref-wave-bangs-silver.png",
+      "fallback": {
+        "atlas": "layers",
+        "tile": 46
+      }
+    },
+    "legacy.back.ref-wave-bangs-red": {
+      "file": "back_hair/ref-wave-bangs-red.png",
+      "fallback": {
+        "atlas": "rear",
+        "tile": 47
+      }
+    },
+    "legacy.front.ref-wave-bangs-red": {
+      "file": "front_hair/ref-wave-bangs-red.png",
+      "fallback": {
+        "atlas": "layers",
+        "tile": 47
+      }
+    },
+    "legacy.back.ref-wave-center-brown": {
+      "file": "back_hair/ref-wave-center-brown.png",
+      "fallback": {
+        "atlas": "rear",
+        "tile": 48
+      }
+    },
+    "legacy.front.ref-wave-center-brown": {
+      "file": "front_hair/ref-wave-center-brown.png",
+      "fallback": {
+        "atlas": "layers",
+        "tile": 48
+      }
+    },
+    "legacy.back.ref-wave-center-black": {
+      "file": "back_hair/ref-wave-center-black.png",
+      "fallback": {
+        "atlas": "rear",
+        "tile": 49
+      }
+    },
+    "legacy.front.ref-wave-center-black": {
+      "file": "front_hair/ref-wave-center-black.png",
+      "fallback": {
+        "atlas": "layers",
+        "tile": 49
+      }
+    },
+    "legacy.back.ref-wave-center-caramel": {
+      "file": "back_hair/ref-wave-center-caramel.png",
+      "fallback": {
+        "atlas": "rear",
+        "tile": 50
+      }
+    },
+    "legacy.front.ref-wave-center-caramel": {
+      "file": "front_hair/ref-wave-center-caramel.png",
+      "fallback": {
+        "atlas": "layers",
+        "tile": 50
+      }
+    },
+    "legacy.back.ref-wave-center-blond": {
+      "file": "back_hair/ref-wave-center-blond.png",
+      "fallback": {
+        "atlas": "rear",
+        "tile": 51
+      }
+    },
+    "legacy.front.ref-wave-center-blond": {
+      "file": "front_hair/ref-wave-center-blond.png",
+      "fallback": {
+        "atlas": "layers",
+        "tile": 51
+      }
+    },
+    "legacy.back.ref-wave-center-silver": {
+      "file": "back_hair/ref-wave-center-silver.png",
+      "fallback": {
+        "atlas": "rear",
+        "tile": 52
+      }
+    },
+    "legacy.front.ref-wave-center-silver": {
+      "file": "front_hair/ref-wave-center-silver.png",
+      "fallback": {
+        "atlas": "layers",
+        "tile": 52
+      }
+    },
+    "legacy.back.ref-wave-center-red": {
+      "file": "back_hair/ref-wave-center-red.png",
+      "fallback": {
+        "atlas": "rear",
+        "tile": 53
+      }
+    },
+    "legacy.front.ref-wave-center-red": {
+      "file": "front_hair/ref-wave-center-red.png",
+      "fallback": {
+        "atlas": "layers",
+        "tile": 53
+      }
+    },
+    "legacy.back.ref-side-pony-bangs-brown": {
+      "file": "back_hair/ref-side-pony-bangs-brown.png",
+      "fallback": {
+        "atlas": "rear",
+        "tile": 54
+      }
+    },
+    "legacy.front.ref-side-pony-bangs-brown": {
+      "file": "front_hair/ref-side-pony-bangs-brown.png",
+      "fallback": {
+        "atlas": "layers",
+        "tile": 54
+      }
+    },
+    "legacy.back.ref-side-pony-bangs-black": {
+      "file": "back_hair/ref-side-pony-bangs-black.png",
+      "fallback": {
+        "atlas": "rear",
+        "tile": 55
+      }
+    },
+    "legacy.front.ref-side-pony-bangs-black": {
+      "file": "front_hair/ref-side-pony-bangs-black.png",
+      "fallback": {
+        "atlas": "layers",
+        "tile": 55
+      }
+    },
+    "legacy.back.ref-side-pony-bangs-caramel": {
+      "file": "back_hair/ref-side-pony-bangs-caramel.png",
+      "fallback": {
+        "atlas": "rear",
+        "tile": 56
+      }
+    },
+    "legacy.front.ref-side-pony-bangs-caramel": {
+      "file": "front_hair/ref-side-pony-bangs-caramel.png",
+      "fallback": {
+        "atlas": "layers",
+        "tile": 56
+      }
+    },
+    "legacy.back.ref-side-pony-bangs-blond": {
+      "file": "back_hair/ref-side-pony-bangs-blond.png",
+      "fallback": {
+        "atlas": "rear",
+        "tile": 57
+      }
+    },
+    "legacy.front.ref-side-pony-bangs-blond": {
+      "file": "front_hair/ref-side-pony-bangs-blond.png",
+      "fallback": {
+        "atlas": "layers",
+        "tile": 57
+      }
+    },
+    "legacy.back.ref-side-pony-bangs-silver": {
+      "file": "back_hair/ref-side-pony-bangs-silver.png",
+      "fallback": {
+        "atlas": "rear",
+        "tile": 58
+      }
+    },
+    "legacy.front.ref-side-pony-bangs-silver": {
+      "file": "front_hair/ref-side-pony-bangs-silver.png",
+      "fallback": {
+        "atlas": "layers",
+        "tile": 58
+      }
+    },
+    "legacy.back.ref-side-pony-bangs-red": {
+      "file": "back_hair/ref-side-pony-bangs-red.png",
+      "fallback": {
+        "atlas": "rear",
+        "tile": 59
+      }
+    },
+    "legacy.front.ref-side-pony-bangs-red": {
+      "file": "front_hair/ref-side-pony-bangs-red.png",
+      "fallback": {
+        "atlas": "layers",
+        "tile": 59
+      }
+    },
+    "legacy.back.ref-side-pony-brown": {
+      "file": "back_hair/ref-side-pony-brown.png",
+      "fallback": {
+        "atlas": "rear",
+        "tile": 60
+      }
+    },
+    "legacy.front.ref-side-pony-brown": {
+      "file": "front_hair/ref-side-pony-brown.png",
+      "fallback": {
+        "atlas": "layers",
+        "tile": 60
+      }
+    },
+    "legacy.back.ref-side-pony-black": {
+      "file": "back_hair/ref-side-pony-black.png",
+      "fallback": {
+        "atlas": "rear",
+        "tile": 61
+      }
+    },
+    "legacy.front.ref-side-pony-black": {
+      "file": "front_hair/ref-side-pony-black.png",
+      "fallback": {
+        "atlas": "layers",
+        "tile": 61
+      }
+    },
+    "legacy.back.ref-side-pony-caramel": {
+      "file": "back_hair/ref-side-pony-caramel.png",
+      "fallback": {
+        "atlas": "rear",
+        "tile": 62
+      }
+    },
+    "legacy.front.ref-side-pony-caramel": {
+      "file": "front_hair/ref-side-pony-caramel.png",
+      "fallback": {
+        "atlas": "layers",
+        "tile": 62
+      }
+    },
+    "legacy.back.ref-side-pony-blond": {
+      "file": "back_hair/ref-side-pony-blond.png",
+      "fallback": {
+        "atlas": "rear",
+        "tile": 63
+      }
+    },
+    "legacy.front.ref-side-pony-blond": {
+      "file": "front_hair/ref-side-pony-blond.png",
+      "fallback": {
+        "atlas": "layers",
+        "tile": 63
+      }
+    },
+    "legacy.back.ref-side-pony-silver": {
+      "file": "back_hair/ref-side-pony-silver.png",
+      "fallback": {
+        "atlas": "rear",
+        "tile": 64
+      }
+    },
+    "legacy.front.ref-side-pony-silver": {
+      "file": "front_hair/ref-side-pony-silver.png",
+      "fallback": {
+        "atlas": "layers",
+        "tile": 64
+      }
+    },
+    "legacy.back.ref-side-pony-red": {
+      "file": "back_hair/ref-side-pony-red.png",
+      "fallback": {
+        "atlas": "rear",
+        "tile": 65
+      }
+    },
+    "legacy.front.ref-side-pony-red": {
+      "file": "front_hair/ref-side-pony-red.png",
+      "fallback": {
+        "atlas": "layers",
+        "tile": 65
+      }
+    },
+    "item.ref-puffer-sky": {
+      "file": "top/ref-puffer-sky.png",
+      "fallback": {
+        "atlas": "layers",
+        "tile": 66
+      }
+    },
+    "item.ref-puffer-pink": {
+      "file": "top/ref-puffer-pink.png",
+      "fallback": {
+        "atlas": "layers",
+        "tile": 67
+      }
+    },
+    "item.ref-puffer-white": {
+      "file": "top/ref-puffer-white.png",
+      "fallback": {
+        "atlas": "layers",
+        "tile": 68
+      }
+    },
+    "item.ref-puffer-cream": {
+      "file": "top/ref-puffer-cream.png",
+      "fallback": {
+        "atlas": "layers",
+        "tile": 69
+      }
+    },
+    "item.ref-puffer-olive": {
+      "file": "top/ref-puffer-olive.png",
+      "fallback": {
+        "atlas": "layers",
+        "tile": 70
+      }
+    },
+    "item.ref-jacket-brown": {
+      "file": "top/ref-jacket-brown.png",
+      "fallback": {
+        "atlas": "layers",
+        "tile": 71
+      }
+    },
+    "item.ref-jacket-black": {
+      "file": "top/ref-jacket-black.png",
+      "fallback": {
+        "atlas": "layers",
+        "tile": 72
+      }
+    },
+    "item.ref-hoodie-cream": {
+      "file": "top/ref-hoodie-cream.png",
+      "fallback": {
+        "atlas": "layers",
+        "tile": 73
+      }
+    },
+    "item.ref-hoodie-navy": {
+      "file": "top/ref-hoodie-navy.png",
+      "fallback": {
+        "atlas": "layers",
+        "tile": 74
+      }
+    },
+    "item.ref-hoodie-gray": {
+      "file": "top/ref-hoodie-gray.png",
+      "fallback": {
+        "atlas": "layers",
+        "tile": 75
+      }
+    },
+    "item.ref-hoodie-wine": {
+      "file": "top/ref-hoodie-wine.png",
+      "fallback": {
+        "atlas": "layers",
+        "tile": 76
+      }
+    },
+    "item.ref-hoodie-black": {
+      "file": "top/ref-hoodie-black.png",
+      "fallback": {
+        "atlas": "layers",
+        "tile": 77
+      }
+    },
+    "item.ref-logo-hood-navy": {
+      "file": "top/ref-logo-hood-navy.png",
+      "fallback": {
+        "atlas": "layers",
+        "tile": 78
+      }
+    },
+    "item.ref-logo-hood-gray": {
+      "file": "top/ref-logo-hood-gray.png",
+      "fallback": {
+        "atlas": "layers",
+        "tile": 79
+      }
+    },
+    "item.ref-knit-beige": {
+      "file": "top/ref-knit-beige.png",
+      "fallback": {
+        "atlas": "layers",
+        "tile": 80
+      }
+    },
+    "item.ref-knit-brown": {
+      "file": "top/ref-knit-brown.png",
+      "fallback": {
+        "atlas": "layers",
+        "tile": 81
+      }
+    },
+    "item.ref-knit-navy": {
+      "file": "top/ref-knit-navy.png",
+      "fallback": {
+        "atlas": "layers",
+        "tile": 82
+      }
+    },
+    "item.ref-knit-gray": {
+      "file": "top/ref-knit-gray.png",
+      "fallback": {
+        "atlas": "layers",
+        "tile": 83
+      }
+    },
+    "item.ref-knit-black": {
+      "file": "top/ref-knit-black.png",
+      "fallback": {
+        "atlas": "layers",
+        "tile": 84
+      }
+    },
+    "item.ref-black-pants-black": {
+      "file": "bottom/ref-black-pants-black.png",
+      "fallback": {
+        "atlas": "layers",
+        "tile": 85
+      }
+    },
+    "item.ref-black-pants-gray": {
+      "file": "bottom/ref-black-pants-gray.png",
+      "fallback": {
+        "atlas": "layers",
+        "tile": 86
+      }
+    },
+    "item.ref-black-pants-cream": {
+      "file": "bottom/ref-black-pants-cream.png",
+      "fallback": {
+        "atlas": "layers",
+        "tile": 87
+      }
+    },
+    "item.ref-black-pants-beige": {
+      "file": "bottom/ref-black-pants-beige.png",
+      "fallback": {
+        "atlas": "layers",
+        "tile": 88
+      }
+    },
+    "item.ref-black-pants-brown": {
+      "file": "bottom/ref-black-pants-brown.png",
+      "fallback": {
+        "atlas": "layers",
+        "tile": 89
+      }
+    },
+    "item.ref-pleats-cream": {
+      "file": "bottom/ref-pleats-cream.png",
+      "fallback": {
+        "atlas": "layers",
+        "tile": 90
+      }
+    },
+    "item.ref-pleats-beige": {
+      "file": "bottom/ref-pleats-beige.png",
+      "fallback": {
+        "atlas": "layers",
+        "tile": 91
+      }
+    },
+    "item.ref-pleats-brown": {
+      "file": "bottom/ref-pleats-brown.png",
+      "fallback": {
+        "atlas": "layers",
+        "tile": 92
+      }
+    },
+    "item.ref-pleats-navy": {
+      "file": "bottom/ref-pleats-navy.png",
+      "fallback": {
+        "atlas": "layers",
+        "tile": 93
+      }
+    },
+    "item.ref-pleats-gray": {
+      "file": "bottom/ref-pleats-gray.png",
+      "fallback": {
+        "atlas": "layers",
+        "tile": 94
+      }
+    },
+    "item.ref-pleats-black": {
+      "file": "bottom/ref-pleats-black.png",
+      "fallback": {
+        "atlas": "layers",
+        "tile": 95
+      }
+    },
+    "item.ref-wide-gray": {
+      "file": "bottom/ref-wide-gray.png",
+      "fallback": {
+        "atlas": "layers",
+        "tile": 96
+      }
+    },
+    "item.ref-wide-black": {
+      "file": "bottom/ref-wide-black.png",
+      "fallback": {
+        "atlas": "layers",
+        "tile": 97
+      }
+    },
+    "item.ref-denim-sky": {
+      "file": "bottom/ref-denim-sky.png",
+      "fallback": {
+        "atlas": "layers",
+        "tile": 98
+      }
+    },
+    "item.ref-denim-blue": {
+      "file": "bottom/ref-denim-blue.png",
+      "fallback": {
+        "atlas": "layers",
+        "tile": 99
+      }
+    },
+    "item.ref-denim-navy": {
+      "file": "bottom/ref-denim-navy.png",
+      "fallback": {
+        "atlas": "layers",
+        "tile": 100
+      }
+    },
+    "item.ref-denim-black": {
+      "file": "bottom/ref-denim-black.png",
+      "fallback": {
+        "atlas": "layers",
+        "tile": 101
+      }
+    },
+    "item.ref-flare-blue": {
+      "file": "bottom/ref-flare-blue.png",
+      "fallback": {
+        "atlas": "layers",
+        "tile": 102
+      }
+    },
+    "item.ref-flare-slate": {
+      "file": "bottom/ref-flare-slate.png",
+      "fallback": {
+        "atlas": "layers",
+        "tile": 103
+      }
+    },
+    "item.ref-flare-navy": {
+      "file": "bottom/ref-flare-navy.png",
+      "fallback": {
+        "atlas": "layers",
+        "tile": 104
+      }
+    },
+    "item.ref-flare-black": {
+      "file": "bottom/ref-flare-black.png",
+      "fallback": {
+        "atlas": "layers",
+        "tile": 105
+      }
+    },
+    "item.ref-cassock-black": {
+      "file": "dress/ref-cassock-black.png",
+      "fallback": {
+        "atlas": "layers",
+        "tile": 106
+      }
+    },
+    "item.ref-alb-white": {
+      "file": "dress/ref-alb-white.png",
+      "fallback": {
+        "atlas": "layers",
+        "tile": 107
+      }
+    },
+    "item.ref-altar-robe-navy": {
+      "file": "dress/ref-altar-robe-navy.png",
+      "fallback": {
+        "atlas": "layers",
+        "tile": 108
+      }
+    },
+    "item.ref-altar-robe-mint": {
+      "file": "dress/ref-altar-robe-mint.png",
+      "fallback": {
+        "atlas": "layers",
+        "tile": 109
+      }
+    },
+    "item.ref-altar-robe-red": {
+      "file": "dress/ref-altar-robe-red.png",
+      "fallback": {
+        "atlas": "layers",
+        "tile": 110
+      }
+    },
+    "item.ref-angel-dress-white": {
+      "file": "dress/ref-angel-dress-white.png",
+      "fallback": {
+        "atlas": "layers",
+        "tile": 111
+      }
+    },
+    "item.ref-loafers-black": {
+      "file": "shoes/ref-loafers-black.png",
+      "fallback": {
+        "atlas": "layers",
+        "tile": 112
+      }
+    },
+    "item.ref-loafers-white": {
+      "file": "shoes/ref-loafers-white.png",
+      "fallback": {
+        "atlas": "layers",
+        "tile": 113
+      }
+    },
+    "item.ref-loafers-brown": {
+      "file": "shoes/ref-loafers-brown.png",
+      "fallback": {
+        "atlas": "layers",
+        "tile": 114
+      }
+    },
+    "item.ref-sneakers-black": {
+      "file": "shoes/ref-sneakers-black.png",
+      "fallback": {
+        "atlas": "layers",
+        "tile": 115
+      }
+    },
+    "item.ref-sneakers-white": {
+      "file": "shoes/ref-sneakers-white.png",
+      "fallback": {
+        "atlas": "layers",
+        "tile": 116
+      }
+    },
+    "item.ref-sneakers-brown": {
+      "file": "shoes/ref-sneakers-brown.png",
+      "fallback": {
+        "atlas": "layers",
+        "tile": 117
+      }
+    },
+    "item.ref-boots-black": {
+      "file": "shoes/ref-boots-black.png",
+      "fallback": {
+        "atlas": "layers",
+        "tile": 118
+      }
+    },
+    "item.ref-boots-white": {
+      "file": "shoes/ref-boots-white.png",
+      "fallback": {
+        "atlas": "layers",
+        "tile": 119
+      }
+    },
+    "item.ref-boots-brown": {
+      "file": "shoes/ref-boots-brown.png",
+      "fallback": {
+        "atlas": "layers",
+        "tile": 120
+      }
+    },
+    "item.ref-blush-pink": {
+      "file": "face_expression/ref-blush-pink.png",
+      "fallback": {
+        "atlas": "layers",
+        "tile": 121
+      }
+    },
+    "item.ref-eyes-brown": {
+      "file": "face_expression/ref-eyes-brown.png",
+      "fallback": {
+        "atlas": "layers",
+        "tile": 122
+      }
+    },
+    "item.ref-check-scarf-sky": {
+      "file": "accessory/ref-check-scarf-sky.png",
+      "fallback": {
+        "atlas": "layers",
+        "tile": 123
+      }
+    },
+    "item.ref-check-scarf-navy": {
+      "file": "accessory/ref-check-scarf-navy.png",
+      "fallback": {
+        "atlas": "layers",
+        "tile": 124
+      }
+    },
+    "item.ref-check-scarf-brown": {
+      "file": "accessory/ref-check-scarf-brown.png",
+      "fallback": {
+        "atlas": "layers",
+        "tile": 125
+      }
+    },
+    "item.ref-cross-necklace-wood": {
+      "file": "accessory/ref-cross-necklace-wood.png",
+      "fallback": {
+        "atlas": "layers",
+        "tile": 126
+      }
+    },
+    "item.season-xmas-santa": {
+      "file": "dress/season-xmas-santa.png",
+      "fallback": {
+        "atlas": "layers",
+        "tile": 127
+      }
+    },
+    "item.season-xmas-reindeer-suit": {
+      "file": "dress/season-xmas-reindeer-suit.png",
+      "fallback": {
+        "atlas": "layers",
+        "tile": 128
+      }
+    }
+  },
+  "hair": {
+    "double-bun": {
+      "name": "양머리",
+      "allowBangs": true,
+      "defaultBangs": "see",
+      "back_hair": {
+        "file": "hair/double-bun/back_hair.png",
+        "fallback": {
+          "atlas": "salon",
+          "tile": 0
+        }
+      },
+      "front_hair": {
+        "file": "hair/double-bun/front_hair.png",
+        "fallback": {
+          "atlas": "salon",
+          "tile": 1
+        }
+      },
+      "coloredPath": "hair/double-bun/colors/{color}/{layer}.png"
+    },
+    "twin-braids": {
+      "name": "양갈래 땋은 머리",
+      "allowBangs": true,
+      "defaultBangs": "side",
+      "back_hair": {
+        "file": "hair/twin-braids/back_hair.png",
+        "fallback": {
+          "atlas": "salon",
+          "tile": 2
+        }
+      },
+      "front_hair": {
+        "file": "hair/twin-braids/front_hair.png",
+        "fallback": {
+          "atlas": "salon",
+          "tile": 3
+        }
+      },
+      "coloredPath": "hair/twin-braids/colors/{color}/{layer}.png"
+    },
+    "hippie-long": {
+      "name": "장발 히피펌",
+      "allowBangs": true,
+      "defaultBangs": "see",
+      "back_hair": {
+        "file": "hair/hippie-long/back_hair.png",
+        "fallback": {
+          "atlas": "salon",
+          "tile": 4
+        }
+      },
+      "front_hair": {
+        "file": "hair/hippie-long/front_hair.png",
+        "fallback": {
+          "atlas": "salon",
+          "tile": 5
+        }
+      },
+      "coloredPath": "hair/hippie-long/colors/{color}/{layer}.png"
+    },
+    "wave-bob": {
+      "name": "단발 물결펌",
+      "allowBangs": true,
+      "defaultBangs": "see",
+      "back_hair": {
+        "file": "hair/wave-bob/back_hair.png",
+        "fallback": {
+          "atlas": "salon",
+          "tile": 6
+        }
+      },
+      "front_hair": {
+        "file": "hair/wave-bob/front_hair.png",
+        "fallback": {
+          "atlas": "salon",
+          "tile": 7
+        }
+      },
+      "coloredPath": "hair/wave-bob/colors/{color}/{layer}.png"
+    },
+    "straight-long": {
+      "name": "긴 생머리",
+      "allowBangs": true,
+      "defaultBangs": "side",
+      "back_hair": {
+        "file": "hair/straight-long/back_hair.png",
+        "fallback": {
+          "atlas": "salon",
+          "tile": 8
+        }
+      },
+      "front_hair": {
+        "file": "hair/straight-long/front_hair.png",
+        "fallback": {
+          "atlas": "salon",
+          "tile": 9
+        }
+      },
+      "coloredPath": "hair/straight-long/colors/{color}/{layer}.png"
+    },
+    "blunt-bob": {
+      "name": "칼단발",
+      "allowBangs": true,
+      "defaultBangs": "full",
+      "back_hair": {
+        "file": "hair/blunt-bob/back_hair.png",
+        "fallback": {
+          "atlas": "salon",
+          "tile": 10
+        }
+      },
+      "front_hair": {
+        "file": "hair/blunt-bob/front_hair.png",
+        "fallback": {
+          "atlas": "salon",
+          "tile": 11
+        }
+      },
+      "coloredPath": "hair/blunt-bob/colors/{color}/{layer}.png"
+    },
+    "layered-long": {
+      "name": "레이어드컷",
+      "allowBangs": true,
+      "defaultBangs": "see",
+      "back_hair": {
+        "file": "hair/layered-long/back_hair.png",
+        "fallback": {
+          "atlas": "salon",
+          "tile": 12
+        }
+      },
+      "front_hair": {
+        "file": "hair/layered-long/front_hair.png",
+        "fallback": {
+          "atlas": "salon",
+          "tile": 13
+        }
+      },
+      "coloredPath": "hair/layered-long/colors/{color}/{layer}.png"
+    },
+    "high-bun": {
+      "name": "올림머리",
+      "allowBangs": true,
+      "defaultBangs": "see",
+      "back_hair": {
+        "file": "hair/high-bun/back_hair.png",
+        "fallback": {
+          "atlas": "salon",
+          "tile": 14
+        }
+      },
+      "front_hair": {
+        "file": "hair/high-bun/front_hair.png",
+        "fallback": {
+          "atlas": "salon",
+          "tile": 15
+        }
+      },
+      "coloredPath": "hair/high-bun/colors/{color}/{layer}.png"
+    },
+    "pony": {
+      "name": "포니테일",
+      "allowBangs": true,
+      "defaultBangs": "side",
+      "back_hair": {
+        "file": "hair/pony/back_hair.png",
+        "fallback": {
+          "atlas": "salon",
+          "tile": 16
+        }
+      },
+      "front_hair": {
+        "file": "hair/pony/front_hair.png",
+        "fallback": {
+          "atlas": "salon",
+          "tile": 17
+        }
+      },
+      "coloredPath": "hair/pony/colors/{color}/{layer}.png"
+    },
+    "wave-pony": {
+      "name": "웨이브 포니테일",
+      "allowBangs": true,
+      "defaultBangs": "see",
+      "back_hair": {
+        "file": "hair/wave-pony/back_hair.png",
+        "fallback": {
+          "atlas": "salon",
+          "tile": 18
+        }
+      },
+      "front_hair": {
+        "file": "hair/wave-pony/front_hair.png",
+        "fallback": {
+          "atlas": "salon",
+          "tile": 19
+        }
+      },
+      "coloredPath": "hair/wave-pony/colors/{color}/{layer}.png"
+    },
+    "low-bun": {
+      "name": "로우번",
+      "allowBangs": true,
+      "defaultBangs": "side",
+      "back_hair": {
+        "file": "hair/low-bun/back_hair.png",
+        "fallback": {
+          "atlas": "salon",
+          "tile": 20
+        }
+      },
+      "front_hair": {
+        "file": "hair/low-bun/front_hair.png",
+        "fallback": {
+          "atlas": "salon",
+          "tile": 21
+        }
+      },
+      "coloredPath": "hair/low-bun/colors/{color}/{layer}.png"
+    },
+    "two-block": {
+      "name": "투블럭",
+      "allowBangs": true,
+      "defaultBangs": "side",
+      "back_hair": {
+        "file": "hair/two-block/back_hair.png",
+        "fallback": {
+          "atlas": "salon",
+          "tile": 22
+        }
+      },
+      "front_hair": {
+        "file": "hair/two-block/front_hair.png",
+        "fallback": {
+          "atlas": "salon",
+          "tile": 23
+        }
+      },
+      "coloredPath": "hair/two-block/colors/{color}/{layer}.png"
+    },
+    "pomade": {
+      "name": "포마드",
+      "allowBangs": false,
+      "defaultBangs": "fixed",
+      "back_hair": {
+        "file": "hair/pomade/back_hair.png",
+        "fallback": {
+          "atlas": "salon",
+          "tile": 24
+        }
+      },
+      "front_hair": {
+        "file": "hair/pomade/front_hair.png",
+        "fallback": {
+          "atlas": "salon",
+          "tile": 25
+        }
+      },
+      "coloredPath": "hair/pomade/colors/{color}/{layer}.png"
+    },
+    "mushroom": {
+      "name": "버섯머리",
+      "allowBangs": true,
+      "defaultBangs": "full",
+      "back_hair": {
+        "file": "hair/mushroom/back_hair.png",
+        "fallback": {
+          "atlas": "salon",
+          "tile": 26
+        }
+      },
+      "front_hair": {
+        "file": "hair/mushroom/front_hair.png",
+        "fallback": {
+          "atlas": "salon",
+          "tile": 27
+        }
+      },
+      "coloredPath": "hair/mushroom/colors/{color}/{layer}.png"
+    },
+    "buzz": {
+      "name": "반삭",
+      "allowBangs": false,
+      "defaultBangs": "fixed",
+      "back_hair": {
+        "file": "hair/buzz/back_hair.png",
+        "fallback": {
+          "atlas": "salon",
+          "tile": 28
+        }
+      },
+      "front_hair": {
+        "file": "hair/buzz/front_hair.png",
+        "fallback": {
+          "atlas": "salon",
+          "tile": 29
+        }
+      },
+      "coloredPath": "hair/buzz/colors/{color}/{layer}.png"
+    },
+    "bald": {
+      "name": "대머리",
+      "allowBangs": false,
+      "defaultBangs": "fixed",
+      "back_hair": {
+        "file": "hair/bald/back_hair.png",
+        "fallback": {
+          "atlas": "salon",
+          "tile": 30
+        }
+      },
+      "front_hair": {
+        "file": "hair/bald/front_hair.png",
+        "fallback": {
+          "atlas": "salon",
+          "tile": 31
+        }
+      },
+      "coloredPath": "hair/bald/colors/{color}/{layer}.png"
+    },
+    "dandy": {
+      "name": "댄디컷",
+      "allowBangs": true,
+      "defaultBangs": "see",
+      "back_hair": {
+        "file": "hair/dandy/back_hair.png",
+        "fallback": {
+          "atlas": "salon",
+          "tile": 32
+        }
+      },
+      "front_hair": {
+        "file": "hair/dandy/front_hair.png",
+        "fallback": {
+          "atlas": "salon",
+          "tile": 33
+        }
+      },
+      "coloredPath": "hair/dandy/colors/{color}/{layer}.png"
+    },
+    "ivy": {
+      "name": "아이비리그컷",
+      "allowBangs": false,
+      "defaultBangs": "fixed",
+      "back_hair": {
+        "file": "hair/ivy/back_hair.png",
+        "fallback": {
+          "atlas": "salon",
+          "tile": 34
+        }
+      },
+      "front_hair": {
+        "file": "hair/ivy/front_hair.png",
+        "fallback": {
+          "atlas": "salon",
+          "tile": 35
+        }
+      },
+      "coloredPath": "hair/ivy/colors/{color}/{layer}.png"
+    },
+    "leaf": {
+      "name": "리프컷",
+      "allowBangs": true,
+      "defaultBangs": "side",
+      "back_hair": {
+        "file": "hair/leaf/back_hair.png",
+        "fallback": {
+          "atlas": "salon",
+          "tile": 36
+        }
+      },
+      "front_hair": {
+        "file": "hair/leaf/front_hair.png",
+        "fallback": {
+          "atlas": "salon",
+          "tile": 37
+        }
+      },
+      "coloredPath": "hair/leaf/colors/{color}/{layer}.png"
+    }
+  },
+  "bangs": {
+    "full": {
+      "name": "풀뱅",
+      "part": {
+        "file": "bangs/full.png",
+        "fallback": {
+          "atlas": "salon",
+          "tile": 38
+        }
+      },
+      "coloredPath": "bangs/full/colors/{color}.png"
+    },
+    "see": {
+      "name": "시스루뱅",
+      "part": {
+        "file": "bangs/see.png",
+        "fallback": {
+          "atlas": "salon",
+          "tile": 39
+        }
+      },
+      "coloredPath": "bangs/see/colors/{color}.png"
+    },
+    "side": {
+      "name": "사이드뱅",
+      "part": {
+        "file": "bangs/side.png",
+        "fallback": {
+          "atlas": "salon",
+          "tile": 40
+        }
+      },
+      "coloredPath": "bangs/side/colors/{color}.png"
+    }
+  },
+  "colors": {
+    "ash": {
+      "key": "ash",
+      "name": "애쉬 브라운",
+      "shadow": "#413942",
+      "mid": "#5D535E",
+      "highlight": "#7E7282",
+      "end": null,
+      "price": 0,
+      "direction": "root_to_tip",
+      "method": "solid",
+      "transitionStart": 0.35,
+      "transitionEnd": 1
+    },
+    "black": {
+      "key": "black",
+      "name": "쿨 블랙",
+      "shadow": "#242330",
+      "mid": "#353441",
+      "highlight": "#59576A",
+      "end": null,
+      "price": 80,
+      "direction": "root_to_tip",
+      "method": "solid",
+      "transitionStart": 0.35,
+      "transitionEnd": 1
+    },
+    "platinum": {
+      "key": "platinum",
+      "name": "백금발",
+      "shadow": "#C7CEDD",
+      "mid": "#E4E7F0",
+      "highlight": "#F3F4F8",
+      "end": null,
+      "price": 80,
+      "direction": "root_to_tip",
+      "method": "solid",
+      "transitionStart": 0.35,
+      "transitionEnd": 1
+    },
+    "silver": {
+      "key": "silver",
+      "name": "실버 애쉬",
+      "shadow": "#858997",
+      "mid": "#B4BACA",
+      "highlight": "#E2E5EF",
+      "end": null,
+      "price": 80,
+      "direction": "root_to_tip",
+      "method": "solid",
+      "transitionStart": 0.35,
+      "transitionEnd": 1
+    },
+    "lavender": {
+      "key": "lavender",
+      "name": "페일 라벤더",
+      "shadow": "#9A91BC",
+      "mid": "#BFB5E1",
+      "highlight": "#E2DAF5",
+      "end": null,
+      "price": 80,
+      "direction": "root_to_tip",
+      "method": "solid",
+      "transitionStart": 0.35,
+      "transitionEnd": 1
+    },
+    "sky": {
+      "key": "sky",
+      "name": "스카이블루",
+      "shadow": "#7EA3C2",
+      "mid": "#B1D5ED",
+      "highlight": "#DCEEF9",
+      "end": null,
+      "price": 80,
+      "direction": "root_to_tip",
+      "method": "solid",
+      "transitionStart": 0.35,
+      "transitionEnd": 1
+    },
+    "pink": {
+      "key": "pink",
+      "name": "소프트 쿨핑크",
+      "shadow": "#C58EA8",
+      "mid": "#E8B5CC",
+      "highlight": "#F8DCE9",
+      "end": null,
+      "price": 80,
+      "direction": "root_to_tip",
+      "method": "solid",
+      "transitionStart": 0.35,
+      "transitionEnd": 1
+    },
+    "mint": {
+      "key": "mint",
+      "name": "밀키 민트",
+      "shadow": "#82B5AF",
+      "mid": "#B7DDD5",
+      "highlight": "#E1F3EF",
+      "end": null,
+      "price": 80,
+      "direction": "root_to_tip",
+      "method": "solid",
+      "transitionStart": 0.35,
+      "transitionEnd": 1
+    },
+    "platinum-lavender": {
+      "key": "platinum-lavender",
+      "name": "라벤더 블룸",
+      "shadow": "#C7CEDD",
+      "mid": "#E4E7F0",
+      "highlight": "#F3F4F8",
+      "end": "lavender",
+      "price": 150,
+      "direction": "root_to_tip",
+      "method": "ombre",
+      "transitionStart": 0.35,
+      "transitionEnd": 1
+    },
+    "platinum-sky": {
+      "key": "platinum-sky",
+      "name": "아이스 블루",
+      "shadow": "#C7CEDD",
+      "mid": "#E4E7F0",
+      "highlight": "#F3F4F8",
+      "end": "sky",
+      "price": 150,
+      "direction": "root_to_tip",
+      "method": "ombre",
+      "transitionStart": 0.35,
+      "transitionEnd": 1
+    },
+    "platinum-pink": {
+      "key": "platinum-pink",
+      "name": "핑크 미스트",
+      "shadow": "#C7CEDD",
+      "mid": "#E4E7F0",
+      "highlight": "#F3F4F8",
+      "end": "pink",
+      "price": 150,
+      "direction": "root_to_tip",
+      "method": "ombre",
+      "transitionStart": 0.35,
+      "transitionEnd": 1
+    },
+    "platinum-mint": {
+      "key": "platinum-mint",
+      "name": "민트 프로스트",
+      "shadow": "#C7CEDD",
+      "mid": "#E4E7F0",
+      "highlight": "#F3F4F8",
+      "end": "mint",
+      "price": 150,
+      "direction": "root_to_tip",
+      "method": "ombre",
+      "transitionStart": 0.35,
+      "transitionEnd": 1
+    },
+    "ash-platinum": {
+      "key": "ash-platinum",
+      "name": "애쉬 옴브레",
+      "shadow": "#413942",
+      "mid": "#5D535E",
+      "highlight": "#7E7282",
+      "end": "platinum",
+      "price": 150,
+      "direction": "root_to_tip",
+      "method": "ombre",
+      "transitionStart": 0.35,
+      "transitionEnd": 1
+    },
+    "black-platinum": {
+      "key": "black-platinum",
+      "name": "다크 옴브레",
+      "shadow": "#242330",
+      "mid": "#353441",
+      "highlight": "#59576A",
+      "end": "platinum",
+      "price": 150,
+      "direction": "root_to_tip",
+      "method": "ombre",
+      "transitionStart": 0.35,
+      "transitionEnd": 1
+    }
+  },
+  "poses": {
+    "names": [
+      "stand",
+      "prayer",
+      "book",
+      "wave",
+      "wave-2"
+    ],
+    "filePattern": "poses/{pose}/{layer}/{item}.png",
+    "fallbackArmTiles": {
+      "default-top": {
+        "prayer": 0,
+        "book": 1,
+        "wave": 2,
+        "wave-2": 3
+      },
+      "ref-puffer-sky": {
+        "prayer": 4,
+        "book": 5,
+        "wave": 6,
+        "wave-2": 7
+      },
+      "ref-puffer-pink": {
+        "prayer": 8,
+        "book": 9,
+        "wave": 10,
+        "wave-2": 11
+      },
+      "ref-puffer-white": {
+        "prayer": 12,
+        "book": 13,
+        "wave": 14,
+        "wave-2": 15
+      },
+      "ref-puffer-cream": {
+        "prayer": 16,
+        "book": 17,
+        "wave": 18,
+        "wave-2": 19
+      },
+      "ref-puffer-olive": {
+        "prayer": 20,
+        "book": 21,
+        "wave": 22,
+        "wave-2": 23
+      },
+      "ref-jacket-brown": {
+        "prayer": 24,
+        "book": 25,
+        "wave": 26,
+        "wave-2": 27
+      },
+      "ref-jacket-black": {
+        "prayer": 28,
+        "book": 29,
+        "wave": 30,
+        "wave-2": 31
+      },
+      "ref-hoodie-cream": {
+        "prayer": 32,
+        "book": 33,
+        "wave": 34,
+        "wave-2": 35
+      },
+      "ref-hoodie-navy": {
+        "prayer": 36,
+        "book": 37,
+        "wave": 38,
+        "wave-2": 39
+      },
+      "ref-hoodie-gray": {
+        "prayer": 40,
+        "book": 41,
+        "wave": 42,
+        "wave-2": 43
+      },
+      "ref-hoodie-wine": {
+        "prayer": 44,
+        "book": 45,
+        "wave": 46,
+        "wave-2": 47
+      },
+      "ref-hoodie-black": {
+        "prayer": 48,
+        "book": 49,
+        "wave": 50,
+        "wave-2": 51
+      },
+      "ref-logo-hood-navy": {
+        "prayer": 52,
+        "book": 53,
+        "wave": 54,
+        "wave-2": 55
+      },
+      "ref-logo-hood-gray": {
+        "prayer": 56,
+        "book": 57,
+        "wave": 58,
+        "wave-2": 59
+      },
+      "ref-knit-beige": {
+        "prayer": 60,
+        "book": 61,
+        "wave": 62,
+        "wave-2": 63
+      },
+      "ref-knit-brown": {
+        "prayer": 64,
+        "book": 65,
+        "wave": 66,
+        "wave-2": 67
+      },
+      "ref-knit-navy": {
+        "prayer": 68,
+        "book": 69,
+        "wave": 70,
+        "wave-2": 71
+      },
+      "ref-knit-gray": {
+        "prayer": 72,
+        "book": 73,
+        "wave": 74,
+        "wave-2": 75
+      },
+      "ref-knit-black": {
+        "prayer": 76,
+        "book": 77,
+        "wave": 78,
+        "wave-2": 79
+      },
+      "ref-cassock-black": {
+        "prayer": 80,
+        "book": 81,
+        "wave": 82,
+        "wave-2": 83
+      },
+      "ref-alb-white": {
+        "prayer": 84,
+        "book": 85,
+        "wave": 86,
+        "wave-2": 87
+      },
+      "ref-altar-robe-navy": {
+        "prayer": 88,
+        "book": 89,
+        "wave": 90,
+        "wave-2": 91
+      },
+      "ref-altar-robe-mint": {
+        "prayer": 92,
+        "book": 93,
+        "wave": 94,
+        "wave-2": 95
+      },
+      "ref-altar-robe-red": {
+        "prayer": 96,
+        "book": 97,
+        "wave": 98,
+        "wave-2": 99
+      },
+      "ref-angel-dress-white": {
+        "prayer": 100,
+        "book": 101,
+        "wave": 102,
+        "wave-2": 103
+      },
+      "season-xmas-santa": {
+        "prayer": 104,
+        "book": 105,
+        "wave": 106,
+        "wave-2": 107
+      },
+      "season-xmas-reindeer-suit": {
+        "prayer": 108,
+        "book": 109,
+        "wave": 110,
+        "wave-2": 111
+      }
+    }
+  },
+  "priest": {
+    "preview": "priest/stand.png",
+    "atlas": "priest/atlas.png"
+  }
+}

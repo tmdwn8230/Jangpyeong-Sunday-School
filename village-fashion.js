@@ -145,5 +145,5 @@ function villageFashionEditor(panel,role,actor,back,onSaved){
   }else if(group)actions.append(actionButton(group.basic?'기본 아이템 착용':'착용 저장',()=>void saveDraft()));
 
  }
- render();reload().catch(()=>{if(live()){status.textContent='상점 연결에 실패했어요.';actions.append(actionButton('다시 시도',()=>void reload().catch(()=>{status.textContent='연결을 다시 확인해 주세요.';}),true));}});
+ const refreshArtwork=()=>{if(live())render();else document.removeEventListener?.('jp-character-assets-updated',refreshArtwork);};document.addEventListener?.('jp-character-assets-updated',refreshArtwork);render();reload().catch(()=>{if(live()){status.textContent='상점 연결에 실패했어요.';actions.append(actionButton('다시 시도',()=>void reload().catch(()=>{status.textContent='연결을 다시 확인해 주세요.';}),true));}});
 }

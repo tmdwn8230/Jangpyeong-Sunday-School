@@ -1,8 +1,8 @@
 const fs=require('fs'),vm=require('vm'),assert=require('node:assert/strict'),{createCanvas,Image}=require('@napi-rs/canvas');
 class E{constructor(tag){this.tagName=tag;this.children=[];this.dataset={};this.attributes={};this.isConnected=true;this.style={setProperty(){}};this.textContent=''}append(...els){this.children.push(...els)}replaceChildren(...els){this.children=els}replaceChild(newC,old){this.children[this.children.indexOf(old)]=newC}get firstChild(){return this.children[0]}setAttribute(k,v){this.attributes[k]=v}getAttribute(k){return this.attributes[k]}}
 function make(tag){if(tag==='canvas'){const c=createCanvas(1,1);c.setAttribute=()=>{};return c}return new E(tag)}
-class LocalImage extends Image{set src(v){super.src=fs.readFileSync(new URL(v).pathname.split('/').pop())}}
-const window={},document={currentScript:{src:'https://example.test/app/village-wardrobe.js'},createElement:make},ctx=vm.createContext({window,document,Image:LocalImage,URL,console,confirm:()=>true});
+class LocalImage extends Image {set src(v){const p=new URL(v).pathname.replace(/^\/app\//,'').replace(/^\//,'');try{super.src=fs.readFileSync(p)}catch(e){queueMicrotask(()=>this.onerror?.(e));}}}
+const window={},document={currentScript:{src:'https://example.test/app/village-wardrobe.js'},createElement:make},ctx=vm.createContext({window,document,Image:LocalImage,URL,console,Event,setTimeout,clearTimeout,fetch:async v=>({ok:true,json:async()=>JSON.parse(fs.readFileSync(new URL(v).pathname.replace(/^\/app\//,'').replace(/^\//,''),'utf8'))}),confirm:()=>true});
 for(const f of ['village-wardrobe.js','village-avatar.js','village-fashion.js'])vm.runInContext(fs.readFileSync(f,'utf8'),ctx);
 (async()=>{assert.equal(await window.JPVillageWardrobe.ready,true);vm.runInContext(`
 const user={id:'demo'},villageMembership={role:'student'};

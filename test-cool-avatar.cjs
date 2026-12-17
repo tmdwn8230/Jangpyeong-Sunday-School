@@ -1,6 +1,6 @@
 const fs=require('fs'),vm=require('vm'),assert=require('node:assert/strict'),{createCanvas,Image,loadImage}=require('@napi-rs/canvas');
-class LocalImage extends Image {set src(v){super.src=fs.readFileSync(new URL(v).pathname.split('/').pop())}}
-const window={},document={currentScript:{src:'https://example.invalid/village-wardrobe.js'},createElement(tag){const c=createCanvas(1,1);c.setAttribute=()=>{};return c}},ctx=vm.createContext({window,document,Image:LocalImage,URL,console});
+class LocalImage extends Image {set src(v){const p=new URL(v).pathname.replace(/^\/app\//,'').replace(/^\//,'');try{super.src=fs.readFileSync(p)}catch(e){queueMicrotask(()=>this.onerror?.(e));}}}
+const window={},document={currentScript:{src:'https://example.invalid/village-wardrobe.js'},createElement(tag){const c=createCanvas(1,1);c.setAttribute=()=>{};return c}},ctx=vm.createContext({window,document,Image:LocalImage,URL,console,Event,setTimeout,clearTimeout,fetch:async v=>({ok:true,json:async()=>JSON.parse(fs.readFileSync(new URL(v).pathname.replace(/^\/app\//,'').replace(/^\//,''),'utf8'))})});
 for(const f of ['village-wardrobe.js','village-avatar.js'])vm.runInContext(fs.readFileSync(f,'utf8'),ctx);
 (async()=>{const w=window.JPVillageWardrobe,api=window.JPVillagePixel;assert.equal(await w.ready,true);
 const load=async opts=>loadImage(Buffer.from(api.preview('student',opts).split(',')[1],'base64'));
