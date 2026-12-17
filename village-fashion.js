@@ -39,7 +39,12 @@ async function villageLookCall(actor,role,action='status',extra={}){
 }
 async function villageInitLook(actor,role){
  const look=await villageLookCall(actor,role);
- if(!look.base)await villageLookCall(actor,role,'init',{base:villageAppearanceLoad(actor,role)});
+ if(look.base)return true; // Never replace a previously saved account look.
+ const stored=villageAppearanceStored(actor,role);
+ let preset=villagePresetFromGender(stored?.bodyPreset)||villageInitialBodyPreset(actor,role);
+ if(role!=='priest'&&!preset){preset=await villageChooseInitialBodyPreset(actor,role);if(!preset)return false;}
+ if(actor!==user?.id||villageAvatarRole(villageMembership)!==role)return false;
+ await villageLookCall(actor,role,'init',{base:villageAppearanceNormalize(role,stored,preset||'boy')});return true;
 }
 async function villageSaveAccountLook(actor,role,base){
  await villageLookCall(actor,role,'save',{base:villageAppearanceNormalize(role,base)});
