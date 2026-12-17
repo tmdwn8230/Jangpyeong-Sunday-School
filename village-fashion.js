@@ -56,7 +56,7 @@ function villageFashionEditor(panel,role,actor,back,onSaved){
  reset.setAttribute('aria-label','미리보기 취소');save.setAttribute('aria-label','보유 아이템 착용 저장');
  const ownLabel=node('label'),ownCheck=node('input'),notLabel=node('label'),notCheck=node('input');ownCheck.type=notCheck.type='checkbox';ownCheck.checked=notCheck.checked=true;
  ownLabel.append(ownCheck,node('span','보유'));notLabel.append(notCheck,node('span','미보유'));ownCheck.onchange=notCheck.onchange=()=>{selected=null;render();};
- left.append(reset,save);right.append(ownLabel,notLabel);preview.append(left,portrait,right);const checkout=node('section','','ref-wardrobe-checkout');checkout.hidden=true;checkout.setAttribute('role','dialog');checkout.setAttribute('aria-label','선택 상품 구매 확인');body.append(preview,balance,title,tabs,grid,colorBar,actions,status,checkout);
+ left.append(reset,save);right.append(ownLabel,notLabel);preview.append(left,portrait,right);const checkout=node('section','','ref-wardrobe-checkout');checkout.hidden=true;checkout.setAttribute('role','dialog');checkout.setAttribute('aria-label','선택 상품 구매 확인');const footer=node('div','','ref-wardrobe-footer');footer.append(colorBar,actions,status);body.append(preview,balance,title,tabs,grid,footer,checkout);
  let data=null,look=villageLookRead(actor,role),draft={...look.equipped},slot='hair',selected=null,busy=false,loaded=false;
  const live=()=>user?.id===actor&&villageAvatarRole(villageMembership)===role&&body.isConnected;
  const tabsData=[['hair','헤어',109],['top','상의',110],['bottom','하의',111],['dress','전신',112],['shoes','신발',113],['accessory','장신구',114],['all','전체',115]];const tabButtons=new Map();

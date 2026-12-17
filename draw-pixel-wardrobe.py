@@ -1,9 +1,27 @@
-"""Hand-authored pixel wardrobe. All garments share the approved avatar's 72 x 124 body grid.
+"""Hand-authored pixel wardrobe. All garments share the approved avatar's 144 x 248 detailed pixel grid (72 x 124 logical body anchors).
 No screenshot pixels are used for inventory, its icons, or its clothing layers.
 """
 from PIL import Image, ImageDraw
+import numpy as np
+from scipy.ndimage import distance_transform_edt
 import json,sys,math
-W,H=72,124
+W,H=144,248
+# Draw on the actual 2x sprite lattice, not a nearest-neighbor enlargement.
+class PixelDraw:
+ def __init__(self,im):self.d=ImageDraw.Draw(im)
+ def points(self,xy):
+  if isinstance(xy[0],(list,tuple)):return [(round(x*2),round(y*2)) for x,y in xy]
+  return tuple(round(i*2) for i in xy)
+ def polygon(self,xy,fill=None,outline=None,width=1):
+  self.d.polygon(self.points(xy),fill=fill,outline=outline,width=max(1,round(width*1.7)))
+ def line(self,xy,fill=None,width=1):
+  self.d.line(self.points(xy),fill=fill,width=max(1,round(width*1.5)))
+ def rectangle(self,xy,fill=None,outline=None,width=1):
+  self.d.rectangle(self.points(xy),fill=fill,outline=outline,width=max(1,round(width*1.7)))
+ def ellipse(self,xy,fill=None,outline=None,width=1):
+  self.d.ellipse(self.points(xy),fill=fill,outline=outline,width=max(1,round(width*1.7)))
+def D(im):return PixelDraw(im)
+
 def blank():return Image.new("RGBA",(W,H))
 def rgb(h):return tuple(int(h.lstrip('#')[i:i+2],16) for i in (0,2,4))
 def mix(a,b,t):return tuple(round(x*(1-t)+y*t) for x,y in zip(a,b))
@@ -16,8 +34,19 @@ def ellipse(d,coords,fill,outline=None):d.ellipse(coords,fill=fill,outline=outli
 def clip_overlay(im,overlay):
  from PIL import ImageChops
  overlay.putalpha(ImageChops.multiply(overlay.getchannel('A'),im.getchannel('A')));im.alpha_composite(overlay)
+def soften(points,r=.9):
+ out=[]
+ for i,p in enumerate(points):
+  prev=points[(i-1)%len(points)];nxt=points[(i+1)%len(points)]
+  a=math.hypot(prev[0]-p[0],prev[1]-p[1]);b=math.hypot(nxt[0]-p[0],nxt[1]-p[1])
+  if min(a,b)<.01:continue
+  da=min(r,a*.32);db=min(r,b*.32)
+  u=(p[0]+(prev[0]-p[0])*da/a,p[1]+(prev[1]-p[1])*da/a)
+  v=(p[0]+(nxt[0]-p[0])*db/b,p[1]+(nxt[1]-p[1])*db/b)
+  out.extend((u,((u[0]+2*p[0]+v[0])/4,(u[1]+2*p[1]+v[1])/4),v))
+ return out
 def hair(key,hex):
- o,s,c,h,hi=shades(hex);back=blank();f=blank();bd=ImageDraw.Draw(back);d=ImageDraw.Draw(f)
+ o,s,c,h,hi=shades(hex);back=blank();f=blank();bd=D(back);d=D(f)
  long=key in ('straight-long','center-long','wave-bangs','wave-center','side-pony-bangs','side-pony')
  wave='wave' in key;pony='pony' in key;center=key in ('center-long','wave-center','side-pony')
  # The back layer has no skin or face painted in, so ears and clothing remain in front.
@@ -31,7 +60,7 @@ def hair(key,hex):
    pts=[(10,25),(12,12),(22,4),(51,4),(61,13),(63,26),(60,34),(63,39),(65,48),(63,56),(67,61),(67,67),(63,72),(55,74),(48,70),(47,64),(50,55),(49,47),(23,47),(16,42),(10,37)]
   else:
    pts=[(8,21),(11,10),(21,3),(51,3),(61,10),(64,21),(63,37),(64,50),(65,68),(68,75),(63,78),(59,76),(55,79),(49,77),(43,79),(36,77),(30,79),(24,77),(17,79),(11,77),(7,79),(3,74),(7,66),(8,49),(9,37)]
-  poly(bd,pts,c,o)
+  poly(bd,soften(pts,2.15 if wave else 1.15),c,o)
   if wave:
    for a in (0,1):
     tr=lambda p:(71-p[0],p[1]) if a else p
@@ -46,7 +75,7 @@ def hair(key,hex):
    for x in (10,15,21,50,56,61):
     line(bd,[(x,35),(x-1,48),(x+1,65),(x-1,74)],s if x in (10,21,50,61) else h,2 if x in (15,56) else 1)
  # Forehead and fringe. Always finishes before the ear line; shape rather than a cut rectangle.
- top=[(7,22),(8,14),(11,14),(11,10),(15,10),(15,7),(20,7),(20,4),(27,4),(27,2),(44,2),(44,4),(51,4),(51,7),(56,7),(56,10),(60,10),(60,14),(63,14),(64,22)]
+ top=[(8,24),(8.5,19),(10,14),(12.5,10.5),(16,7.2),(20,5),(25,3),(30,1.7),(36,1.3),(42,1.8),(47,3),(52,5),(56,7.7),(59.3,11.5),(62,16),(63.4,20),(64,24)]
  if key=='slick':
   top=[(7,23),(9,13),(13,10),(16,7),(24,6),(28,2),(46,2),(54,5),(59,8),(63,14),(64,23)]
   fringe=[(63,32),(59,29),(56,21),(50,18),(47,13),(38,12),(29,14),(23,18),(16,22),(12,30),(8,32)]
@@ -58,12 +87,12 @@ def hair(key,hex):
  elif key=='side-bangs':
   fringe=[(64,30),(60,32),(56,26),(50,27),(43,23),(35,16),(31,15),(30,23),(26,27),(24,19),(19,24),(13,30),(7,32)]
  elif key in ('wave-bangs','side-pony-bangs'):
-  fringe=[(64,31),(60,34),(56,29),(50,29),(47,25),(42,26),(39,19),(37,28),(33,28),(31,18),(28,24),(25,23),(24,16),(19,23),(16,28),(13,32),(8,32)]
+  fringe=[(64,31),(60.8,34),(58,31.2),(56.4,29),(54,29.7),(51.7,28.3),(48.4,26.2),(45.3,24.2),(43,18.2),(42.8,24.7),(41.2,27),(38.5,26.5),(36.6,22.2),(36,17.5),(34.6,25.8),(32.2,27.7),(30.2,25.6),(28.6,18.8),(27.6,23.7),(25.5,25.1),(23.2,22.2),(22.4,17.9),(19.4,23),(16.6,28.3),(13.3,32.4),(8,32)]
  else:
   fringe=[(64,30),(60,34),(56,26),(51,27),(45,27),(44,22),(42,27),(35,27),(34,21),(31,26),(25,26),(25,23),(22,26),(16,26),(13,32),(7,32)]
- poly(d,top+fringe,c,o)
+ poly(d,soften(top+fringe,.85),c,o)
  # Hand-drawn strand clusters and highlights inside the crown, clipped to its outline.
- detail=blank();dd=ImageDraw.Draw(detail)
+ detail=blank();dd=D(detail)
  poly(dd,[(9,15),(18,7),(27,4),(36,4),(31,7),(19,11),(14,17),(12,23),(9,24)],h)
  poly(dd,[(46,5),(54,8),(60,15),(63,25),(58,22),(54,14),(48,9)],s)
  if key=='slick':
@@ -81,11 +110,11 @@ def hair(key,hex):
  # Copy only the exterior outline as a clean, dark pixel seam (no screenshot halos).
  return back,f
 def bodytop(key,hex):
- o,s,c,h,hi=shades(hex);im=blank();d=ImageDraw.Draw(im)
+ o,s,c,h,hi=shades(hex);im=blank();d=D(im)
  if key=='puffer':s=mix(c,(95,81,73),.20);h=mix(c,(255,253,244),.40)
  # Neck x28..44, shoulders y52..57, sleeve openings y83..88, body hem y88.
  pts=[(26,52),(29,53),(34,55),(38,55),(43,53),(46,52),(52,54),(56,57),(60,63),(63,72),(65,81),(64,86),(61,88),(55,88),(52,85),(51,89),(21,89),(20,85),(17,88),(11,88),(8,86),(7,81),(9,72),(12,63),(16,57),(20,54)]
- poly(d,pts,c,o)
+ poly(d,soften(pts,.8),c,o)
  poly(d,[(16,58),(12,63),(9,74),(9,83),(12,86),(16,86),(17,82),(15,75),(17,63)],s)
  poly(d,[(56,58),(60,64),(63,75),(63,83),(60,86),(56,86),(55,82),(57,75),(55,63)],s)
  poly(d,[(22,59),(24,63),(23,80),(24,86),(46,86),(49,80),(48,66),(51,59),(52,85),(50,88),(22,88),(20,85)],s)
@@ -120,7 +149,7 @@ def bodytop(key,hex):
  for x in (12,15,57,60):line(d,[(x,86),(x,87)],h)
  return im
 def bottom(key,hex):
- o,s,c,h,hi=shades(hex);im=blank();d=ImageDraw.Draw(im)
+ o,s,c,h,hi=shades(hex);im=blank();d=D(im)
  if key=='pleats':
   poly(d,[(20,88),(52,88),(56,103),(48,105),(38,105),(32,106),(24,105),(16,103)],c,o)
   box(d,(21,88,51,91),s,o)
@@ -129,7 +158,7 @@ def bottom(key,hex):
  flare=key=='flare';wide=key in ('wide','black-pants');lx=16 if wide else 19;rx=71-lx
  pts=[(21,88),(51,88),(54,96),(54,106),(rx if flare or wide else 52,121),(39,121),(37,99),(35,99),(33,121),(lx if flare or wide else 19,121),(18,106),(18,96)]
  if flare:pts=[(22,88),(50,88),(52,95),(49,107),(55,121),(38,121),(36,100),(34,100),(32,121),(17,121),(23,107),(20,95)]
- poly(d,pts,c,o)
+ poly(d,soften(pts,.8),c,o)
  box(d,(22,88,50,91),s,o);line(d,[(36,92),(36,98)],s)
  line(d,[(21,94),(20,103),(lx+2,119)],s);line(d,[(50,94),(51,103),(rx-2,119)],s)
  line(d,[(29,101),(28,115),(29,119)],h,2);line(d,[(43,101),(44,115),(43,119)],h,2)
@@ -138,7 +167,7 @@ def bottom(key,hex):
  if wide:line(d,[(19,113),(24,116),(29,118)],s);line(d,[(53,113),(48,116),(43,118)],s)
  return im
 def dress(key,hex):
- im=blank();d=ImageDraw.Draw(im);o,s,c,h,hi=shades(hex);white=rgb('#f7f2e5');dark=(92,78,71);shade=(213,207,199)
+ im=blank();d=D(im);o,s,c,h,hi=shades(hex);white=rgb('#f7f2e5');dark=(92,78,71);shade=(213,207,199)
  if key=='cassock':body=rgb('#2b2730');outline=(41,28,29);shadow=(38,34,40);hem=121
  else:body=white;outline=dark;shadow=shade;hem=104
  if key=='angel-dress':
@@ -165,7 +194,7 @@ def dress(key,hex):
   line(d,[(31,62),(30,83),(29,102)],shade);line(d,[(41,62),(42,83),(43,102)],shade)
  return im
 def shoes(key,hex):
- o,s,c,h,hi=shades(hex);im=blank();d=ImageDraw.Draw(im)
+ o,s,c,h,hi=shades(hex);im=blank();d=D(im)
  for mir in (False,True):
   tr=lambda p:(71-p[0],p[1]) if mir else p
   if key=='boots':pts=[(20,111),(31,111),(32,118),(33,122),(32,123),(17,123),(16,121),(16,117),(20,115)]
@@ -177,7 +206,7 @@ def shoes(key,hex):
   else:line(d,[tr(p) for p in [(21,114),(30,114)]],h)
  return im
 def face(key):
- im=blank();d=ImageDraw.Draw(im)
+ im=blank();d=D(im)
  if key=='blush':
   for x in (21,51):
    ellipse(d,(x-4,40,x+4,44),(235,150,147));line(d,[(x-2,41),(x+2,41)],(246,169,158))
@@ -189,14 +218,14 @@ def face(key):
    line(d,[(x-6,31),(x-9,29),(x-7,33)],(69,42,33));box(d,(x-1,31,x+1,33),(255,249,231))
  return im
 def accessory(key,hex):
- im=blank();d=ImageDraw.Draw(im);o,s,c,h,hi=shades(hex)
+ im=blank();d=D(im);o,s,c,h,hi=shades(hex)
  if key=='cross-necklace':
   line(d,[(24,54),(26,58),(30,61),(36,65),(42,61),(46,58),(48,54)],(77,50,38))
   poly(d,[(34,64),(38,64),(38,68),(42,68),(42,71),(38,71),(38,78),(34,78),(34,71),(30,71),(30,68),(34,68)],c,o)
   line(d,[(36,66),(36,76)],h)
  else:
   poly(d,[(21,51),(25,51),(31,54),(38,54),(44,53),(49,51),(52,53),(51,60),(47,63),(50,80),(47,83),(44,82),(42,83),(39,81),(39,63),(30,63),(24,61),(20,57)],c,o)
-  overlay=blank();od=ImageDraw.Draw(overlay)
+  overlay=blank();od=D(overlay)
   for x in range(18,55,7):line(od,[(x,49),(x,84)],h,2)
   for y in range(53,85,7):line(od,[(18,y),(55,y)],h,2)
   clip_overlay(im,overlay)
@@ -204,7 +233,7 @@ def accessory(key,hex):
   for x in (40,42,44,47,49):line(d,[(x,80),(x,83)],o)
  return im
 def santa():
- im=blank();d=ImageDraw.Draw(im);o=(86,42,38);red=(162,32,40);shadow=(116,28,34);highlight=(211,57,56);white=(248,243,220);shade=(208,200,181);black=(51,41,40)
+ im=blank();d=D(im);o=(86,42,38);red=(162,32,40);shadow=(116,28,34);highlight=(211,57,56);white=(248,243,220);shade=(208,200,181);black=(51,41,40)
  # Full coat, trousers, aligned boots. Hair may be worn underneath.
  poly(d,[(26,52),(46,52),(55,55),(61,65),(64,76),(63,81),(57,83),(52,79),(51,89),(21,89),(20,79),(15,83),(9,81),(8,76),(11,65),(17,55)],red,o)
  poly(d,[(21,89),(51,89),(51,114),(39,114),(36,101),(33,114),(21,114)],red,o)
@@ -223,11 +252,11 @@ def santa():
  ellipse(d,(60,17,70,27),white,o)
  return im
 def reindeer():
- im=blank();d=ImageDraw.Draw(im);o=(77,42,30);c=(149,95,64);s=(115,69,47);h=(188,137,95);cream=(245,211,168);red=(190,41,42)
+ im=blank();d=D(im);o=(77,42,30);c=(149,95,64);s=(115,69,47);h=(188,137,95);cream=(245,211,168);red=(190,41,42)
  poly(d,[(25,51),(47,51),(55,56),(62,69),(64,80),(61,85),(54,84),(51,80),(51,108),(52,117),(50,123),(39,123),(36,110),(33,123),(22,123),(20,117),(21,108),(21,80),(18,84),(11,85),(8,80),(10,69),(17,56)],c,o)
  ellipse(d,(24,58,48,94),cream,o);line(d,[(18,61),(13,72),(12,80)],h,2);line(d,[(54,61),(59,72),(60,80)],s,2);line(d,[(23,97),(23,114),(25,120)],s,2);line(d,[(49,97),(49,114),(47,120)],s,2)
  # A hood with true transparent face opening. Antlers and ears are distinct pixel clusters.
- hood=blank();hd=ImageDraw.Draw(hood)
+ hood=blank();hd=D(hood)
  poly(hd,[(11,26),(9,19),(13,13),(20,10),(25,7),(46,7),(52,10),(59,13),(63,19),(61,26),(61,42),(54,49),(46,53),(25,53),(17,49),(10,42)],c,o)
  hd.polygon([(17,29),(20,23),(26,20),(45,20),(52,23),(55,29),(55,37),(51,43),(44,47),(27,47),(20,43),(17,37)],fill=(0,0,0,0))
  line(hd,[(17,29),(20,23),(26,20),(45,20),(52,23),(55,29),(55,37),(51,43),(44,47),(27,47),(20,43),(17,37),(17,29)],o)
@@ -238,7 +267,7 @@ def reindeer():
  ellipse(hd,(31,11,41,20),red,o);box(hd,(33,13,35,14),(239,113,103))
  im.alpha_composite(hood);return im
 def default_icon(key):
- im=blank();d=ImageDraw.Draw(im);o=(69,43,32)
+ im=blank();d=D(im);o=(69,43,32)
  if key=='bald' or key in ('blush','eyes'):
   poly(d,[(24,2),(47,2),(57,9),(62,18),(62,30),(65,31),(65,38),(59,42),(54,47),(44,50),(27,50),(17,47),(12,42),(7,38),(7,31),(10,30),(10,18),(15,9)],(255,206,176),o)
  elif key=='tank':
@@ -250,7 +279,7 @@ def default_icon(key):
  return im
 # Create eight-category tabs as authored pixel symbols, consistent with the wood shop.
 def tab_icon(k):
- im=blank();d=ImageDraw.Draw(im);ink=(113,86,61)
+ im=blank();d=D(im);ink=(113,86,61)
  if k==109:poly(d,[(18,80),(18,55),(24,55),(24,48),(32,48),(32,43),(40,43),(40,48),(48,48),(48,55),(54,55),(54,80),(44,80),(44,61),(39,61),(39,52),(33,52),(33,61),(28,61),(28,80)],None,ink)
  elif k==110:poly(d,[(28,46),(32,50),(40,50),(44,46),(54,51),(57,60),(45,63),(45,81),(27,81),(27,63),(15,60),(18,51)],None,ink)
  elif k==111:poly(d,[(20,46),(52,46),(54,60),(54,80),(40,80),(36,66),(32,80),(18,80),(18,60)],None,ink);line(d,[(20,55),(52,55)],ink,2)
@@ -260,37 +289,181 @@ def tab_icon(k):
  else:
   for x,y in [(21,47),(41,47),(21,67),(41,67)]:box(d,(x,y,x+11,y+11),None,ink)
  return im
+# Fine material shading at the physical pixel resolution. Keep original anchors and pure transparency.
+Y,X=np.mgrid[:H,:W].astype(float)
+def pixel_finish(im,slot,key,hex=None,back=False):
+ a=np.array(im,dtype=np.uint8);mask=a[:,:,3]>0
+ if not mask.any():return im
+ c=a[:,:,:3].astype(float);dist=distance_transform_edt(mask);inside=dist>1.45
+ base=np.array(rgb(hex),dtype=float) if hex else None
+ lum=c@np.array([.299,.587,.114])
+ def bands(x,step):return np.round(x/step)*step
+ if slot=='hair':
+  o,sh,mid,hi,hi2=shades(hex)
+  mid=np.array(mid,dtype=float);outline=np.array(o,dtype=float)
+  # Continuous flowing strands with several narrow highlight clusters; retain the hand-authored lock silhouettes.
+  if back:
+   if 'wave' in key:
+    phase=(X+4.2*np.sin(Y*.13)+2.0*np.sin(Y*.235))/2.8
+   elif 'pony' in key:phase=(X+3.7*np.sin(Y*.065))/3.3
+   else:phase=(X+1.25*np.sin(Y*.071))/3.1
+   stripe=np.cos(phase)*4.8+np.cos(phase*.47+Y*.04)*3
+   light=9*np.sin(Y*.084+X*.031)+8*np.cos(Y*.04-X*.023)
+  else:
+   angle=np.arctan2(X-72,np.maximum(Y+20,1));r=np.hypot((X-72)*.72,Y-16)
+   phase=angle*52+1.35*np.sin(r*.105+angle*2)
+   stripe=4.5*np.cos(phase)+2.5*np.cos(phase*.46)
+   # Broad curved crown reflection, asymmetric so it reads like hair rather than a flat helmet.
+   bandY=20+.0048*(X-62)**2
+   light=17*np.exp(-((Y-bandY)/11)**2) - 13*np.clip((Y-40)/30,0,1)
+   light+=5*np.exp(-((X-41)/23)**2)
+  brush=np.clip(.52*c+.48*mid+bands((stripe+light),2)[:,:,None],0,255)
+  brush=brush*(.94+.06*np.minimum(dist/5,1)[:,:,None])
+  outline_mask=(dist<=1.42)|(lum<np.dot(outline,[.299,.587,.114])+7)
+  c[inside&~outline_mask]=brush[inside&~outline_mask]
+  # Keep an intentional neutral or deep brown contour, not a white halo.
+  c[mask&(dist<=1.1)]=outline
+ elif slot in ('top','bottom','dress','shoes','accessory','costume'):
+  # Material-specific folds and fine reflectance without moving any silhouette or seam.
+  if key=='puffer':
+   # Each quilted pad has its own soft highlight, dark stitch and fuller middle.
+   panel=np.mod(Y-118,16)
+   light=10*np.sin(np.pi*np.clip(panel/16,0,1))-6*np.exp(-((panel-14)/2.3)**2)
+   torso=7*np.exp(-((X-70)/23)**2)
+  elif key in ('hoodie','logo-hood','knit','jacket'):
+   torso=8*np.exp(-((X-64)/21)**2);light=-5*np.cos(X*.21+Y*.035)+3*np.sin(Y*.093)
+  elif slot=='bottom':
+   # Two separate legs fall differently, with folds across each knee.
+   center=np.where(X<72,54.,90.)
+   torso=8*np.exp(-((X-center)/12)**2)
+   light=-5*np.sin((X-center)*.28+Y*.085)-4*np.exp(-((Y-217)/7)**2)
+  elif slot=='dress':
+   torso=6*np.exp(-((X-67)/29)**2);light=-7*np.cos((X-72)*.195+(Y-129)*.018)
+  elif slot=='shoes':
+   torso=5*np.exp(-((X-72)/32)**2);light=8*np.exp(-((Y-232)/4.0)**2)-2
+  elif slot=='accessory':
+   torso=4*np.exp(-((X-72)/18)**2);light=4*np.cos(Y*.19+X*.04)
+  else:
+   torso=7*np.exp(-((X-66)/27)**2);light=-4*np.cos(X*.15+Y*.07)+4*np.sin(Y*.13)
+  amount=bands(light+torso-5,2)*(0.66+0.34*np.minimum(dist/4,1))
+  # Don't modify dark tailoring lines, eye openings, or metallic buckle outlines.
+  active=inside&(lum>64)
+  c[active]=np.clip(c+amount[:,:,None],0,255)[active]
+ elif slot=='base':
+  # Skin has a soft peach centre with warm shadows at sides, lower cheeks, neck and limbs.
+  skin=(c[:,:,0]>170)&(c[:,:,0]-c[:,:,1]>12)&(c[:,:,1]-c[:,:,2]>6)&inside
+  face=(Y<100)
+  shine=9*np.exp(-((X-69)/29)**2-((Y-43)/35)**2)
+  edge=8*np.clip((X-72)**2/3600,0,1)+5*np.clip((Y-68)/32,0,1)
+  rosy=6*np.exp(-((Y-81)/11)**2)*(np.exp(-((X-37)/12)**2)+np.exp(-((X-109)/12)**2))
+  faceRGB=np.stack([255+shine*.15-edge*.24,209+shine*.9-edge*1.55-rosy,178+shine*1.07-edge*1.1-rosy*.25],axis=-1)
+  # Very small anchor-specific shadows distinguish the ears and lower jaw.
+  ear=(X<26)|(X>118)
+  faceRGB[ear]-=np.array([3,9,9])
+  c[skin&face]=bands(faceRGB,2)[skin&face]
+  arms=skin&~face
+  shade=7*np.sin(X*.19)-5*np.sin(Y*.07)
+  c[arms]=np.clip(c+bands(shade,2)[:,:,None],0,255)[arms]
+  # Cotton tank and brown shorts get slight woven-volume shading.
+  neutral=(np.max(c,axis=2)-np.min(c,axis=2)<26)&(lum>175)&(Y>102)&inside
+  c[neutral]=np.clip(c+bands(6*np.cos((X-70)*.055)-3,2)[:,:,None],0,255)[neutral]
+ a[:,:,:3]=np.clip(c,0,255).astype('uint8')
+ result=Image.fromarray(a,'RGBA')
+ if key=='puffer':
+  dt=ImageDraw.Draw(result)
+  # A narrow raised seam on each quilt, zipper pull and inset pockets.
+  tint=tuple(int(x) for x in np.clip(np.array(rgb(hex))*.80+np.array([65,50,40])*.20,0,255))
+  high=tuple(int(x) for x in np.clip(np.array(rgb(hex))*.77+np.array([255,253,245])*.23,0,255))
+  for yy in (129,145,161):
+   dt.line([(44,yy-1),(53,yy+1),(63,yy+2),(68,yy+2)],fill=tint,width=1)
+   dt.line([(76,yy+2),(86,yy+2),(94,yy+1),(101,yy-1)],fill=tint,width=1)
+  for xx in (47,91):
+   dt.line([(xx,153),(xx+(-5 if xx>70 else 5),160)],fill=tint,width=2)
+  dt.line([(72,125),(72,174)],fill=(105,102,94),width=1)
+  dt.rectangle((70,124,74,129),fill=tint);dt.line((71,125,73,125),fill=high,width=1)
+ return result
+def bezier_path(start,segments):
+ pts=[start];p0=start
+ for c1,c2,p3 in segments:
+  n=max(5,math.ceil(math.hypot(p3[0]-p0[0],p3[1]-p0[1])*.75))
+  for k in range(1,n+1):
+   t=k/n;u=1-t
+   pts.append((round(u**3*p0[0]+3*u*u*t*c1[0]+3*u*t*t*c2[0]+t**3*p3[0]),round(u**3*p0[1]+3*u*u*t*c1[1]+3*u*t*t*c2[1]+t**3*p3[1])))
+  p0=p3
+ return pts
+def fine_face(im):
+ # Draw a smooth yet integer-pixel stepped rounded head, matching the approved anatomical anchors.
+ a=im.copy();d=ImageDraw.Draw(a);d.rectangle((0,0,143,99),fill=(0,0,0,0))
+ edge=(79,48,37);skin=(255,211,181);skinShadow=(239,169,148)
+ head=bezier_path((50,3),[((65,1),(80,1),(94,3)),((108,5),(119,15),(122,32)),((124,42),(124,54),(123,63)),((123,81),(109,94),(92,98)),((81,100),(62,100),(51,98)),((33,95),(21,81),(21,63)),((18,53),(20,41),(21,32)),((24,15),(35,5),(50,3))])
+ # Ears have their own cartilage and shaded inset.
+ for sx in (0,1):
+  m=Image.new('RGBA',(144,248));md=ImageDraw.Draw(m)
+  ear=bezier_path((22,62),[((16,58),(11,61),(11,68)),((11,76),(15,84),(23,85)),((29,86),(31,79),(30,72)),((29,67),(25,62),(22,62))])
+  md.polygon(ear,fill=skin);md.line(ear+[ear[0]],fill=edge,width=2)
+  md.line([(21,66),(17,65),(16,69),(17,76),(21,79)],fill=skinShadow,width=3)
+  md.line([(18,65),(16,68)],fill=(255,222,191),width=1)
+  if sx:m=m.transpose(Image.Transpose.FLIP_LEFT_RIGHT)
+  a.alpha_composite(m)
+ # Solid skin alpha with warm, subtle quantized gradients and an inward contour.
+ mask=Image.new('L',(144,248));ImageDraw.Draw(mask).polygon(head,fill=255)
+ m=np.array(mask)>0;dist=distance_transform_edt(m)
+ cx=((X-69)/48)**2+((Y-46)/52)**2
+ soft=np.exp(-cx*1.8);rim=np.clip((10-dist)/10,0,1)
+ blush=6*np.exp(-((Y-81)/11)**2)*(np.exp(-((X-38)/12)**2)+np.exp(-((X-108)/12)**2))
+ light=6*np.exp(-((X-56)/33)**2-((Y-27)/27)**2)
+ col=np.stack([254+soft-light*.05-rim*10,208+soft*9+light*.55-rim*24-blush,178+soft*10+light-rim*19-blush*.2],axis=-1)
+ col=np.clip(np.round(col/2)*2,0,255).astype('uint8')
+ col[dist<=1.5]=edge
+ h=Image.fromarray(np.dstack([col,m.astype('uint8')*255]),'RGBA')
+ a.alpha_composite(h);d=ImageDraw.Draw(a)
+ # Original curved brows and small, deep-brown oval eyes with distinct iris and glint pixels.
+ for x in (48,96):
+  if x<72:
+   d.line([(x-14,52),(x-12,48),(x-6,46),(x+10,47)],fill=(103,63,45),width=3)
+  else:
+   d.line([(x-10,47),(x+6,46),(x+12,48),(x+14,52)],fill=(103,63,45),width=3)
+  eye=bezier_path((x-9,62),[((x-7,57),(x-2,57),(x+4,58)),((x+9,59),(x+10,65),(x+8,71)),((x+6,77),(x+2,79),(x-1,78)),((x-6,77),(x-9,71),(x-9,62))])
+  d.polygon(eye,fill=(74,43,31));d.line([(x-16,65),(x-12,61),(x-8,59),(x-3,58),(x+5,59),(x+11,63)],fill=(67,40,29),width=2)
+  d.ellipse((x-6,61,x+5,76),fill=(68,40,28))
+  d.arc((x-6,62,x+5,77),0,155,fill=(124,77,54),width=1)
+  d.rectangle((x+1,62,x+4,65),fill=(255,247,227));d.point((x+4,66),fill=(232,197,157));d.point((x-4,75),fill=(173,114,77))
+ # Little dimpled smile; small warm nose, no heavy cartoon lines.
+ d.line([(61,85),(63,85),(65,88),(69,89),(76,89),(80,88),(82,85)],fill=(90,51,37),width=2)
+ d.point((72,79),fill=(229,171,143))
+ return a
 groups=json.load(open('village-wardrobe-manifest.json'));extra=json.load(open('village-wardrobe-extra.json'));groups+=extra['groups'];layers=[blank() for i in range(129)];rear=[blank() for i in range(129)];icons=[blank() for i in range(142)]
 for g in groups:
  k=g['key'];slot=g['slot']
  if g.get('basic'):icons[g['icon']]=default_icon(k);continue
  for v in g['variants']:
-  if slot=='hair':back,im=hair(k,v['hex']);rear[v['layer']]=back;icon=back.copy();icon.alpha_composite(im)
-  elif slot=='top':im=bodytop(k,v['hex']);icon=im
-  elif slot=='bottom':im=bottom(k,v['hex']);icon=im
-  elif slot=='dress':im=dress(k,v['hex']);icon=im
-  elif slot=='shoes':im=shoes(k,v['hex']);icon=im
+  if slot=='hair':
+   back,im=hair(k,v['hex']);back=pixel_finish(back,slot,k,v['hex'],True);im=pixel_finish(im,slot,k,v['hex']);rear[v['layer']]=back;icon=back.copy();icon.alpha_composite(im)
+  elif slot=='top':im=pixel_finish(bodytop(k,v['hex']),slot,k,v['hex']);icon=im
+  elif slot=='bottom':im=pixel_finish(bottom(k,v['hex']),slot,k,v['hex']);icon=im
+  elif slot=='dress':im=pixel_finish(dress(k,v['hex']),slot,k,v['hex']);icon=im
+  elif slot=='shoes':im=pixel_finish(shoes(k,v['hex']),slot,k,v['hex']);icon=im
   elif slot in ('blush','eyes'):im=face(k);icon=default_icon(k);icon.alpha_composite(im)
-  else:im=accessory(k,v['hex']);icon=im
+  else:im=pixel_finish(accessory(k,v['hex']),slot,k,v['hex']);icon=im
   layers[v['layer']]=im;icons[v['icon']]=icon
 for i in range(109,116):icons[i]=tab_icon(i)
 for key,v in extra['seasonal'].items():
- im=santa() if key.endswith('santa') else reindeer();layers[v['layer']]=im;icons[v['icon']]=im
+ im=pixel_finish(santa() if key.endswith('santa') else reindeer(),'costume',key);layers[v['layer']]=im;icons[v['icon']]=im
 def sheet(arr,tile,cols,file,isicon=False):
  w,h=tile;out=Image.new('RGBA',(w*cols,h*((len(arr)+cols-1)//cols)))
  for i,im in enumerate(arr):
   if isicon:
    bounds=im.getbbox()
    if not bounds:continue
-   im=im.crop(bounds);factor=min(88/im.width,88/im.height);im=im.resize((max(1,round(im.width*factor)),max(1,round(im.height*factor))),Image.Resampling.NEAREST)
-  else:im=im.resize((144,248),Image.Resampling.NEAREST)
+   im=im.crop(bounds);factor=min(88/im.width,88/im.height);im=im.resize((max(1,round(im.width*factor)),max(1,round(im.height*factor))),Image.Resampling.LANCZOS)
+  else:assert im.size==(144,248)
   out.paste(im,((i%cols)*w+(w-im.width)//2,(i//cols)*h+(h-im.height)//2))
- out.save(file,lossless=True,method=6)
+ out.save(file,lossless=True,method=5)
 sheet(layers,(144,248),8,'village-pixel-items.webp');sheet(rear[:66],(144,248),8,'village-pixel-hair-back.webp');sheet(icons,(100,100),8,'village-pixel-icons.webp',True)
 print('Drawn:',len(layers),'worn layers, 66 back-hair layers,',len(icons),'icons')
 # The same hand-drawn base grid is used for every role except the separately approved priest.
 def base_sprite():
- im=blank();d=ImageDraw.Draw(im);o=(73,45,32);skin=(255,211,179);shade=(238,174,146);light=(255,214,183);warm=(247,192,161)
+ im=blank();d=D(im);o=(73,45,32);skin=(255,211,179);shade=(238,174,146);light=(255,214,183);warm=(247,192,161)
  # Feet and legs: original stance, with straight legs and bare square feet.
  for x in (20,39):
   poly(d,[(x+1,101),(x+13,101),(x+13,122),(x,122),(x,119),(x+2,117)],skin,o)
@@ -332,7 +505,7 @@ def base_sprite():
   box(d,(x-1,37,x+1,38),(109,72,51))
  line(d,[(30,41),(31,41),(31,43),(33,44),(39,44),(41,42),(41,41)],(81,47,33))
  return im
-base=base_sprite().resize((144,248),Image.Resampling.NEAREST)
+base=fine_face(pixel_finish(base_sprite(),'base','base'))
 base.save('village-pixel-base.png')
 ba=Image.new('RGBA',(576,248))
 for i in range(4):ba.paste(base,(i*144,0))
