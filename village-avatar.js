@@ -1,8 +1,8 @@
-/* v0.292: the player avatar and priest portrait are raster images only.
+/* v0.293: the player avatar and priest portrait are raster images only.
    The wardrobe renderer composes transparent PNG layers; no geometry is painted here. */
 (() => {
  'use strict';
- const root=new URL('assets/character/',document.currentScript.src),url=f=>new URL(f+'?v=292',root).href;
+ const root=new URL('assets/character/',document.currentScript.src),url=f=>new URL(f+'?v=293',root).href;
  const referenceOnly=role=>['student','teacher','guardian'].includes(role);
  const wardrobe=()=>window.JPVillageWardrobe;
  const priestPreview=()=>wardrobe()?.customURL('priest/stand.png')||url('fallback/priest.png');

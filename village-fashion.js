@@ -1,4 +1,4 @@
-/* v0.292: owned cosmetic slots and account-wide saved looks. The server
+/* v0.293: owned cosmetic slots and account-wide saved looks. The server
    authorizes every save/equip; the catalogue and checkout remain authoritative. */
 const villageFashionItems=Object.freeze({
  ...window.JPVillageWardrobe.mappings,
@@ -66,9 +66,9 @@ function villageFashionEditor(panel,role,actor,back,onSaved){
  const options=(select,label,values,change)=>{select.setAttribute('aria-label',label);for(const [id,text] of values){const o=node('option',text);o.value=id;select.append(o);}select.onchange=()=>{if(!busy){change(select.value);render();}};controls.append(select);};
  options(presetSelect,'기본 캐릭터',[['boy','남자아이'],['girl','여자아이']],v=>{draftBase.bodyPreset=v;});
  options(expressionSelect,'표정',[['smile','웃음'],['joy','기쁨'],['prayer','평온'],['greeting','밝은 인사']],v=>{draftBase.expression=v;previewMood=v;});
- options(poseSelect,'동작 미리보기',[['stand','기본 자세'],['prayer','기도'],['book','성경'],['wave','인사']],v=>{pose=v;status.textContent=v==='stand'?'':'자세는 미리보기이며 기본 캐릭터와 표정은 ✓로 저장해요.';});
+ options(poseSelect,'동작 미리보기',[['stand','기본 자세'],['prayer','기도'],['book','성경'],['wave','인사']],v=>{pose=v;previewMood=null;status.textContent=v==='stand'?'':'자세는 미리보기이며 기본 캐릭터와 표정은 ✓로 저장해요.';});
  body.append(preview,controls,balance,title,tabs,grid,footer,checkout);
- let data=null,look=villageLookRead(actor,role),draft={...look.equipped},draftBase={...(look.base||villageAppearanceLoad(actor,role))},pose='stand',previewMood=null,slot='hair',salonTab='styles',selected=null,busy=false,loaded=false,accountLoaded=false;
+ let data=null,look=villageLookRead(actor,role),draft={...look.equipped},draftBase={...(look.base||villageAppearanceLoad(actor,role))},pose='stand',previewMood=null,slot='hair',salonTab='styles',selected=null,busy=false,loaded=false,artSettled=false,accountLoaded=false;
  const live=()=>user?.id===actor&&villageAvatarRole(villageMembership)===role&&body.isConnected;
  const tabsData=[['hair','헤어',109],['top','상의',110],['bottom','하의',111],['dress','전신',112],['shoes','신발',113],['accessory','장신구',114],['all','전체',115]];const tabButtons=new Map();
  for(const [id,label,icon] of tabsData){const b=actionButton('',()=>{if(busy)return;slot=id;if(id==='hair')salonTab='styles';selected=null;grid.scrollTop=0;render();},true);b.append(wardrobe.icon(icon),node('small',label));b.setAttribute('aria-label',label);tabs.append(b);tabButtons.set(id,b);}
@@ -113,6 +113,7 @@ function villageFashionEditor(panel,role,actor,back,onSaved){
  }
  function render(){
   if(!live())return;
+  loaded=wardrobe.isReady()||loaded;
   presetSelect.value=draftBase.bodyPreset||'boy';expressionSelect.value=draftBase.expression||'smile';poseSelect.value=pose;presetSelect.disabled=expressionSelect.disabled=poseSelect.disabled=busy||!accountLoaded;const previewSrc=api.preview(role,appearance());if(portrait.src!==previewSrc)portrait.src=previewSrc;balance.textContent=data?(data.role==='teacher'?'교사 꾸미기 무료':'내 달란트 '+villageWalletNumber(data.balance)):'달란트 확인 중…';
   for(const [k,b] of tabButtons){b.setAttribute('aria-pressed',String(slot===k));b.disabled=busy;if(loaded&&!b.dataset.art){b.replaceChild(wardrobe.icon(tabsData.find(t=>t[0]===k)[2]),b.firstChild);b.dataset.art='1';}}
   backButton.disabled=busy;reset.disabled=save.disabled=busy||!accountLoaded;ownCheck.disabled=notCheck.disabled=busy;
@@ -120,7 +121,7 @@ function villageFashionEditor(panel,role,actor,back,onSaved){
   title.textContent=group?group.name+(v&&!group.salonType?' · '+v.name:''):'캐릭터 꾸미기';
   const scroll=grid.scrollTop||0;grid.replaceChildren();colorBar.replaceChildren();actions.replaceChildren();
   if(!data||!loaded){
-   grid.append(node('p',!data?'상품 목록을 불러오는 중…':'아이템 그림을 불러오는 중… 기본 캐릭터 저장은 가능합니다.','hint'));
+   grid.append(node('p',!data?'상품 목록을 불러오는 중…':artSettled?'아이템 이미지를 불러오지 못했어요. 다시 시도해 주세요.':'아이템 그림을 불러오는 중…','hint'));
    if(!loaded)actions.append(actionButton('그림 다시 불러오기',()=>void wardrobe.retryArtwork().then(ok=>{loaded=ok;if(live())render();}),true));
    if(accountLoaded&&!data)actions.append(actionButton('상품 다시 불러오기',()=>void reload(true),true));
    return;
@@ -165,5 +166,5 @@ function villageFashionEditor(panel,role,actor,back,onSaved){
   }else if(group)actions.append(actionButton(group.basic?'기본 아이템 착용':'착용 저장',()=>void saveDraft()));
 
  }
- const refreshArtwork=()=>{if(live())render();else document.removeEventListener?.('jp-character-assets-updated',refreshArtwork);};document.addEventListener?.('jp-character-assets-updated',refreshArtwork);render();wardrobe.ready.then(ok=>{loaded=ok;if(live())render();});reload().catch(()=>{if(live()){status.textContent='상점 연결에 실패했어요.';actions.append(actionButton('다시 시도',()=>void reload().catch(()=>{status.textContent='연결을 다시 확인해 주세요.';}),true));}});
+ const refreshArtwork=()=>{if(live())render();else document.removeEventListener?.('jp-character-assets-updated',refreshArtwork);};document.addEventListener?.('jp-character-assets-updated',refreshArtwork);render();wardrobe.ready.then(ok=>{artSettled=true;loaded=ok;if(live())render();});reload().catch(()=>{if(live()){status.textContent='상점 연결에 실패했어요.';actions.append(actionButton('다시 시도',()=>void reload().catch(()=>{status.textContent='연결을 다시 확인해 주세요.';}),true));}});
 }
