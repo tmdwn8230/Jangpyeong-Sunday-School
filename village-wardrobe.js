@@ -14,7 +14,7 @@ function icon(id){const c=canvas(100,100);c.className='ref-wardrobe-icon';c.setA
 const cache=new Map(),shorts=new Set(['crop-bangs','side-bangs','slick','curl-short']);
 function composed(f){
  const hair=byId[f?.refHair],top=byId[f?.refTop],bottom=byId[f?.refBottom];
- if(!loaded||!hair&&!top&&!bottom)return null;
+ if(!loaded)return null;
  const key=[hair?.id,top?.id,bottom?.id].join('|');if(cache.has(key))return cache.get(key);
  const c=canvas(144,248),g=c.getContext('2d'),body=canvas(144,248),b=body.getContext('2d');
  b.drawImage(assets.base,0,0,144,248,0,0,144,248);
@@ -35,9 +35,24 @@ function composed(f){
   }
   fg.putImageData(data,0,0);g.drawImage(front,0,0);
  }
- const atlas=canvas(576,248),ag=atlas.getContext('2d');for(let x=0;x<4;x++)ag.drawImage(c,x*144,0);
- const result={preview:c.toDataURL('image/png'),atlas:atlas.toDataURL('image/png')};
- if(cache.size>=30)cache.delete(cache.keys().next().value);cache.set(key,result);return result;
+ // The only approved view is the front; animate its own feet, without inventing a profile or rear.
+ // Generate a walking atlas only when the world asks for it, not on every shop swatch change.
+ let atlasUrl=null;
+ const result={preview:hair||top||bottom?c.toDataURL('image/png'):null,get atlas(){
+  if(atlasUrl)return atlasUrl;
+  const a=canvas(576,1240),ag=a.getContext('2d');ag.imageSmoothingEnabled=false;
+  function step(side,lift){const f=canvas(144,248),fg=f.getContext('2d');fg.drawImage(c,0,0);
+   if(!lift)return f;
+   const x=side===0?0:72,w=72;fg.clearRect(x,203,w,45);fg.save();fg.beginPath();fg.rect(x,203,w,45);fg.clip();
+   // Keep the thigh attached at the seam and lift only the lower leg and attached garment.
+   fg.drawImage(c,x,201,w,47,x,201-lift,w,47);fg.restore();
+   return f;
+  }
+  const frames=[c,step(0,3),c,step(1,3),c];
+  for(let col=0;col<4;col++)for(let row=0;row<5;row++)ag.drawImage(frames[row],col*144,row*248);
+  return atlasUrl=a.toDataURL('image/png');
+ }};
+ if(cache.size>=24)cache.delete(cache.keys().next().value);cache.set(key,result);return result;
 }
 const mappings=Object.fromEntries(Object.values(byId).map(v=>[v.id,{slot:v.slot,patch:{[slots[v.slot]]:v.id}}]));
 window.JPVillageWardrobe={groups,byId,byKey,slots,ready,icon,composed,mappings,isReady:()=>loaded};
