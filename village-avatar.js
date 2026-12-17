@@ -131,7 +131,7 @@
  // No invented side/back or old costume art on this body.
  const referenceOnly=role=>['student','teacher','guardian'].includes(role);
  const assetRoot=new URL('.',document.currentScript.src);
- const baseUrl=new URL('village-avatar-base.png?v=282',assetRoot).href;
- const atlasUrl=new URL('village-avatar-base-atlas.png?v=282',assetRoot).href;
- window.JPVillagePixel={referenceOnly,atlas:(role,value)=>referenceOnly(role)?(window.JPVillageWardrobe?.composed(value?.fashion)?.atlas||atlasUrl):atlas(role,value),preview:(role,value,dir)=>referenceOnly(role)?(window.JPVillageWardrobe?.composed(value?.fashion)?.preview||baseUrl):preview(role,value,dir)};
+ const baseUrl=new URL('village-pixel-base.png?v=285',assetRoot).href;
+ const atlasUrl=new URL('village-pixel-base-atlas.png?v=285',assetRoot).href;
+ window.JPVillagePixel={referenceOnly,atlas:(role,value)=>referenceOnly(role)?(window.JPVillageWardrobe?.composed(value?.fashion,value?.seasonal)?.atlas||atlasUrl):atlas(role,value),preview:(role,value,dir)=>referenceOnly(role)?(window.JPVillageWardrobe?.composed(value?.fashion,value?.seasonal)?.preview||baseUrl):preview(role,value,dir)};
 })();
