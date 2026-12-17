@@ -133,5 +133,5 @@
  const assetRoot=new URL('.',document.currentScript.src);
  const baseUrl=new URL('village-avatar-base.png?v=282',assetRoot).href;
  const atlasUrl=new URL('village-avatar-base-atlas.png?v=282',assetRoot).href;
- window.JPVillagePixel={referenceOnly,atlas:(role,value)=>referenceOnly(role)?atlasUrl:atlas(role,value),preview:(role,value,dir)=>referenceOnly(role)?baseUrl:preview(role,value,dir)};
+ window.JPVillagePixel={referenceOnly,atlas:(role,value)=>referenceOnly(role)?(window.JPVillageWardrobe?.composed(value?.fashion)?.atlas||atlasUrl):atlas(role,value),preview:(role,value,dir)=>referenceOnly(role)?(window.JPVillageWardrobe?.composed(value?.fashion)?.preview||baseUrl):preview(role,value,dir)};
 })();
