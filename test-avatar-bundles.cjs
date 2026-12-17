@@ -35,9 +35,20 @@ const save=find(panel,e=>e.attributes?.['aria-label']==='보유 아이템 착용
 assert(!save.disabled);assert(!preset.disabled);
 const cardButtons=(function collect(e){return [e,...(e.children||[]).flatMap(collect)]})(panel).filter(e=>e.tagName==='button'&&e.children.some(c=>c.width===100)&&e.attributes?.['aria-label']&&!['헤어','상의','하의','전신','신발','장신구','전체'].includes(e.attributes['aria-label']));
 assert(cardButtons.length>=19);for(const b of cardButtons){assert(!b.disabled);const c=b.children.find(x=>x.width===100);assert(c.getContext('2d').getImageData(0,0,100,100).data.some((v,i)=>i%4===3&&v>0));}
+// Every card is rendered using its own item, not the selected hairstyle.
+const thumbs=()=>{const buttons=(function collect(e){return [e,...(e.children||[]).flatMap(collect)]})(panel).filter(e=>e.tagName==='button'&&e.children.some(c=>c.width===100)&&e.attributes?.['aria-label']&&!['헤어','상의','하의','전신','신발','장신구','전체'].includes(e.attributes['aria-label']));return Object.fromEntries(buttons.map(b=>[b.attributes['aria-label'],b.children.find(c=>c.width===100).toBuffer('image/png').toString('base64')]));};
+const origThumbs=thumbs();assert.equal(Object.keys(origThumbs).length,19);assert.equal(new Set(Object.values(origThumbs)).size,19);assert(!origThumbs['긴 생머리']);
+click(e=>e.attributes?.['aria-label']==='양머리(뿌까머리)');assert.deepEqual(thumbs(),origThumbs);
+click(e=>e.attributes?.['aria-label']==='장발 히피펌(젤리펌)');assert.deepEqual(thumbs(),origThumbs);
+click(e=>e.textContent==='앞머리'&&e.tagName==='button');const bangs=thumbs();assert(bangs['앞머리 없음']);assert.equal(new Set(['풀뱅','시스루뱅','사이드뱅','앞머리 없음'].map(k=>bangs[k])).size,4);
+const pNone=portrait.src;click(e=>e.attributes?.['aria-label']==='앞머리 없음');assert.notEqual(portrait.src,pNone);assert.equal(w.mappings['ref-salon-bangs-none'].patch.refBangs,'ref-salon-bangs-none');
+assert.equal(w.byId['ref-salon-bangs-none'].price,0);
+const defaultGirl=api.preview('student',{bodyPreset:'girl'}),fullDefault=api.preview('student',{bodyPreset:'girl',fashion:{refBangs:'ref-salon-bangs-full'}});
+assert(defaultGirl===fullDefault,'full bangs on the reference girl must be exactly the original PNG composition');
+assert.notEqual(api.preview('student',{bodyPreset:'girl',fashion:{refBangs:'ref-salon-bangs-none'}}),defaultGirl);
 const prior=portrait.src;expression.value='joy';expression.onchange();assert.notEqual(portrait.src,prior);const joyful=portrait.src;
 pose.value='wave';pose.onchange();assert.notEqual(portrait.src,joyful);
-preset.value='boy';preset.onchange();save.onclick();await new Promise(r=>setTimeout(r,50));
+click(e=>e.tagName==='button'&&e.textContent==='×');expression.value='joy';expression.onchange();preset.value='boy';preset.onchange();save.onclick();await new Promise(r=>setTimeout(r,50));
 assert.equal(vm.runInContext('mock.base.bodyPreset',ctx),'boy');assert.equal(vm.runInContext('mock.base.expression',ctx),'joy');
 assert(!save.disabled);
 // Even if artwork is fully offline, the account's base and expression can be saved.
@@ -46,5 +57,5 @@ vm.runInContext("const offlinePanel=node('div');villageFashionEditor(offlinePane
 await new Promise(r=>setTimeout(r,30));const offline=vm.runInContext('offlinePanel',ctx);
 const offlinePreset=find(offline,e=>e.attributes?.['aria-label']==='기본 캐릭터');const offlineSave=find(offline,e=>e.attributes?.['aria-label']==='보유 아이템 착용 저장');
 assert(!offlineSave.disabled);offlinePreset.value='girl';offlinePreset.onchange();offlineSave.onclick();await new Promise(r=>setTimeout(r,50));assert.equal(vm.runInContext('mock.base.bodyPreset',ctx),'girl');
-console.log('PASS: 77 byte-identical embedded PNGs; blocked fetch and individual PNG requests; 19+ selectable hair thumbnails; 4 expressions and 4 poses for each preset; saved base and expression.');
+console.log('PASS: 77 byte-identical embedded PNGs; blocked fetch and individual PNG requests; 19 distinct hairstyle cards, retired duplicate hidden, four distinct fringe choices; 4 expressions and 4 poses for each preset; saved base and expression.');
 })().catch(e=>{console.error(e);process.exitCode=1});

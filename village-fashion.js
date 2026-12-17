@@ -1,4 +1,4 @@
-/* v0.293: owned cosmetic slots and account-wide saved looks. The server
+/* v0.294: owned cosmetic slots and account-wide saved looks. The server
    authorizes every save/equip; the catalogue and checkout remain authoritative. */
 const villageFashionItems=Object.freeze({
  ...window.JPVillageWardrobe.mappings,
@@ -134,7 +134,7 @@ function villageFashionEditor(panel,role,actor,back,onSaved){
    for(const [id,label] of [['styles','헤어스타일'],['bangs','앞머리'],['colors','염색']]){const btn=actionButton(label,()=>{if(busy)return;salonTab=id;selected=null;grid.scrollTop=0;render();},true);btn.setAttribute('aria-pressed',String(salonTab===id));btn.disabled=busy||(id==='bangs'&&!hairMode.bangs)||(id==='colors'&&!hairMode.color);nav.append(btn);}
    grid.append(nav);
   }
-  const groupVisible=g=>{if(slot==='hair'){
+  const groupVisible=g=>{if(g.retired)return false;if(slot==='hair'){
    if(salonTab==='styles')return g.slot==='hair'&&(g.salonType==='style'||g.key==='bald');
    if(salonTab==='bangs')return g.slot==='bangs'&&hairMode.bangs;
    if(salonTab==='colors')return g.slot==='haircolor'&&hairMode.color;

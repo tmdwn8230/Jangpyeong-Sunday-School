@@ -1592,7 +1592,8 @@
         "file": "hair/straight-long/front_hair.png"
       },
       "coloredPath": "hair/straight-long/colors/{color}/{layer}.png",
-      "height": 228
+      "height": 228,
+      "retired": true
     },
     "blunt-bob": {
       "name": "칼단발",
@@ -1776,23 +1777,81 @@
     "full": {
       "name": "풀뱅",
       "part": {
-        "file": "bangs/full.png"
+        "file": "bangs/default-girl.png"
       },
-      "coloredPath": "bangs/full/colors/{color}.png"
+      "coloredPath": "bangs/full/colors/{color}.png",
+      "fit": {
+        "source": [
+          31,
+          49,
+          82,
+          40
+        ],
+        "target": [
+          26,
+          42,
+          92,
+          48
+        ],
+        "blend": [
+          43,
+          60
+        ]
+      }
     },
     "see": {
       "name": "시스루뱅",
       "part": {
         "file": "bangs/see.png"
       },
-      "coloredPath": "bangs/see/colors/{color}.png"
+      "coloredPath": "bangs/see/colors/{color}.png",
+      "fit": {
+        "source": [
+          22,
+          38,
+          100,
+          42
+        ],
+        "target": [
+          22,
+          38,
+          100,
+          58
+        ],
+        "blend": [
+          40,
+          58
+        ]
+      }
     },
     "side": {
       "name": "사이드뱅",
       "part": {
         "file": "bangs/side.png"
       },
-      "coloredPath": "bangs/side/colors/{color}.png"
+      "coloredPath": "bangs/side/colors/{color}.png",
+      "fit": {
+        "source": [
+          24,
+          38,
+          96,
+          44
+        ],
+        "target": [
+          24,
+          38,
+          96,
+          58
+        ],
+        "blend": [
+          40,
+          58
+        ]
+      }
+    },
+    "none": {
+      "name": "앞머리 없음",
+      "part": null
     }
   },
   "colors": {
@@ -2178,6 +2237,9 @@
       },
       "bangs": {
         "file": "bangs/default-boy.png"
+      },
+      "alternateFront": {
+        "file": "hair/dandy/front_hair.png"
       }
     },
     "girl": {
@@ -2192,6 +2254,9 @@
       },
       "bangs": {
         "file": "bangs/default-girl.png"
+      },
+      "alternateFront": {
+        "file": "hair/straight-long/front_hair.png"
       }
     }
   },
