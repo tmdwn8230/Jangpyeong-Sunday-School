@@ -40,12 +40,12 @@ const thumbs=()=>{const buttons=(function collect(e){return [e,...(e.children||[
 const origThumbs=thumbs();assert.equal(Object.keys(origThumbs).length,19);assert.equal(new Set(Object.values(origThumbs)).size,19);assert(!origThumbs['긴 생머리']);
 click(e=>e.attributes?.['aria-label']==='양머리(뿌까머리)');assert.deepEqual(thumbs(),origThumbs);
 click(e=>e.attributes?.['aria-label']==='장발 히피펌(젤리펌)');assert.deepEqual(thumbs(),origThumbs);
-click(e=>e.textContent==='앞머리'&&e.tagName==='button');const bangs=thumbs();assert(bangs['앞머리 없음']);assert.equal(new Set(['풀뱅','시스루뱅','사이드뱅','앞머리 없음'].map(k=>bangs[k])).size,4);
-const pNone=portrait.src;click(e=>e.attributes?.['aria-label']==='앞머리 없음');assert.notEqual(portrait.src,pNone);assert.equal(w.mappings['ref-salon-bangs-none'].patch.refBangs,'ref-salon-bangs-none');
-assert.equal(w.byId['ref-salon-bangs-none'].price,0);
+assert(!find(panel,e=>e.textContent==='앞머리'&&e.tagName==='button'));
 const defaultGirl=api.preview('student',{bodyPreset:'girl'}),fullDefault=api.preview('student',{bodyPreset:'girl',fashion:{refBangs:'ref-salon-bangs-full'}});
-assert(defaultGirl===fullDefault,'full bangs on the reference girl must be exactly the original PNG composition');
-assert.notEqual(api.preview('student',{bodyPreset:'girl',fashion:{refBangs:'ref-salon-bangs-none'}}),defaultGirl);
+assert(defaultGirl===fullDefault,'historical fringe slots never change the native hairstyle');
+assert(api.preview('student',{bodyPreset:'girl',fashion:{refBangs:'ref-salon-bangs-none'}})===defaultGirl);
+const f={refHair:'ref-salon-hair-hippie-long'};
+for(const key of ['full','see','side','none'])assert(api.preview('student',{bodyPreset:'girl',fashion:{...f,refBangs:'ref-salon-bangs-'+key}})===api.preview('student',{bodyPreset:'girl',fashion:f}));
 const prior=portrait.src;expression.value='joy';expression.onchange();assert.notEqual(portrait.src,prior);const joyful=portrait.src;
 pose.value='wave';pose.onchange();assert.notEqual(portrait.src,joyful);
 click(e=>e.tagName==='button'&&e.textContent==='×');expression.value='joy';expression.onchange();preset.value='boy';preset.onchange();save.onclick();await new Promise(r=>setTimeout(r,50));
@@ -57,5 +57,5 @@ vm.runInContext("const offlinePanel=node('div');villageFashionEditor(offlinePane
 await new Promise(r=>setTimeout(r,30));const offline=vm.runInContext('offlinePanel',ctx);
 const offlinePreset=find(offline,e=>e.attributes?.['aria-label']==='기본 캐릭터');const offlineSave=find(offline,e=>e.attributes?.['aria-label']==='보유 아이템 착용 저장');
 assert(!offlineSave.disabled);offlinePreset.value='girl';offlinePreset.onchange();offlineSave.onclick();await new Promise(r=>setTimeout(r,50));assert.equal(vm.runInContext('mock.base.bodyPreset',ctx),'girl');
-console.log('PASS: 77 byte-identical embedded PNGs; blocked fetch and individual PNG requests; 19 distinct hairstyle cards, retired duplicate hidden, four distinct fringe choices; 4 expressions and 4 poses for each preset; saved base and expression.');
+console.log('PASS: 77 byte-identical embedded PNGs; blocked fetch and individual PNG requests; 19 distinct hairstyle cards, retired duplicate hidden, native fringe only; 4 expressions and 4 poses for each preset; saved base and expression.');
 })().catch(e=>{console.error(e);process.exitCode=1});
