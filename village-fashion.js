@@ -62,10 +62,10 @@ function villageFashionEditor(panel,role,actor,back,onSaved){
  options(expressionSelect,'표정',[['smile','웃음'],['joy','기쁨'],['prayer','평온'],['greeting','밝은 인사']],v=>{draftBase.expression=v;});
  options(poseSelect,'동작 미리보기',[['stand','기본 자세'],['prayer','기도'],['book','성경'],['wave','인사']],v=>{pose=v;});
  body.append(preview,controls,balance,title,tabs,grid,footer,checkout);
- let data=null,look=villageLookRead(actor,role),draft={...look.equipped},draftBase={...(look.base||villageAppearanceLoad(actor,role))},pose='stand',slot='hair',selected=null,busy=false,loaded=false;
+ let data=null,look=villageLookRead(actor,role),draft={...look.equipped},draftBase={...(look.base||villageAppearanceLoad(actor,role))},pose='stand',slot='hair',salonTab='styles',selected=null,busy=false,loaded=false;
  const live=()=>user?.id===actor&&villageAvatarRole(villageMembership)===role&&body.isConnected;
  const tabsData=[['hair','헤어',109],['top','상의',110],['bottom','하의',111],['dress','전신',112],['shoes','신발',113],['accessory','장신구',114],['all','전체',115]];const tabButtons=new Map();
- for(const [id,label,icon] of tabsData){const b=actionButton('',()=>{if(busy)return;slot=id;selected=null;grid.scrollTop=0;render();},true);b.append(wardrobe.icon(icon),node('small',label));b.setAttribute('aria-label',label);tabs.append(b);tabButtons.set(id,b);}
+ for(const [id,label,icon] of tabsData){const b=actionButton('',()=>{if(busy)return;slot=id;if(id==='hair')salonTab='styles';selected=null;grid.scrollTop=0;render();},true);b.append(wardrobe.icon(icon),node('small',label));b.setAttribute('aria-label',label);tabs.append(b);tabButtons.set(id,b);}
  const lookup=id=>data?.items?.find(i=>i.id===id)||data?.inventory?.find(i=>i.id===id);
  const owned=id=>!!id&&(!!data?.items?.some(i=>i.id===id&&i.owned)||!!data?.inventory?.some(i=>i.id===id));
  const avail=id=>data?.items?.some(i=>i.id===id);
@@ -77,14 +77,14 @@ function villageFashionEditor(panel,role,actor,back,onSaved){
   const total=items.reduce((n,i)=>n+Number(i.price||0),0),row=node('div','','ref-checkout-head'),list=node('div','','ref-checkout-items');
   row.append(node('strong','선택한 아이템을 함께 구매할까요?'),actionButton('×',closeCheckout,true));
   checkout.replaceChildren(row,list);
-  for(const i of items){const card=node('article');card.append(wardrobe.icon(i.icon),node('strong',i.label),node('small','✦ '+villageWalletNumber(i.price)));list.append(card);}
+  for(const i of items){const card=node('article');card.append(wardrobe.itemIcon(i,appearance()),node('strong',i.label),node('small','✦ '+villageWalletNumber(i.price)));list.append(card);}
   checkout.append(node('strong','합계 '+villageWalletNumber(total)),node('p','내 달란트 '+villageWalletNumber(data.balance)+' · 구매 후 '+villageWalletNumber(Number(data.balance)-total),'hint'));
   const pay=actionButton('구매하기',()=>{if(busy)return;closeCheckout();void apply(async()=>{const {error}=await client.rpc('jp_village_checkout_batch',{p_items:items.map(i=>({id:i.id,price:i.price}))});if(error)throw error;},'구매했어요! ✓를 눌러 코디를 저장하세요.');});
   pay.disabled=data.shop_open===false||items.some(i=>!Number.isInteger(i.price)||!avail(i.id))||total>Number(data.balance);checkout.append(pay);checkout.hidden=false;checkout.scrollTop=0;panel.scrollTop=0;
  }
  function activeGroup(){return selected?wardrobe.byKey[selected.key]:null}
  function choice(group){const worn=draft[group.slot],vs=group.variants.filter(eligible);return vs.find(v=>v.id===worn)||vs.find(v=>v.id===look.equipped[group.slot])||vs.find(v=>owned(v.id))||vs.find(v=>v.color===({hair:'brown',puffer:'white',jacket:'brown',hoodie:'cream','logo-hood':'navy',knit:'beige','black-pants':'black',pleats:'cream',wide:'gray',denim:'sky',flare:'blue'}[group.key]||'brown'))||vs[0]}
- function choose(group,v){if(busy||(!group.basic&&(!v||!eligible(v))))return;selected={key:group.key,id:v?.id||null};if(group.basic){delete draft[group.slot];if(group.key==='no-accessory'){delete draft.blush;delete draft.eyes;}}else{draft[group.slot]=v.id;if(group.slot==='dress'){delete draft.top;delete draft.bottom;}else if(group.slot==='top'||group.slot==='bottom')delete draft.dress;}render();}
+ function choose(group,v){if(busy||(!group.basic&&(!v||!eligible(v))))return;const mode=wardrobe.salonMode(villageFashionOwnedPatch(draft),draftBase.bodyPreset==='girl');if((group.slot==='bangs'&&!mode.bangs)||(group.slot==='haircolor'&&!mode.color))return;selected={key:group.key,id:v?.id||null};if(group.basic){delete draft[group.slot];if(group.key==='no-accessory'){delete draft.blush;delete draft.eyes;}}else{draft[group.slot]=v.id;if(group.slot==='dress'){delete draft.top;delete draft.bottom;}else if(group.slot==='top'||group.slot==='bottom')delete draft.dress;}if(group.slot==='hair'){const m=wardrobe.salonMode(villageFashionOwnedPatch(draft),draftBase.bodyPreset==='girl');if(!m.bangs)delete draft.bangs;if(!m.color)delete draft.haircolor;}render();}
  const appearance=()=>({...draftBase,pose,fashion:villageFashionOwnedPatch(draft)});
  async function reload(preserve=false){const [wallet,account,art]=await Promise.all([readVillageWallet('catalog'),villageLookCall(actor,role),wardrobe.ready]);if(!live())return;data=wallet;look=account;loaded=art;if(!preserve){draft={...look.equipped};draftBase={...(look.base||villageAppearanceLoad(actor,role))};}render();}
  async function apply(fn,success,after){if(busy||!live())return;busy=true;status.textContent='처리 중…';render();try{await fn();if(!live())return;await reload(true);if(!live())return;after?.();status.textContent=success;if(selected?.id&&owned(selected.id)&&!ownCheck.checked){ownCheck.checked=true;}onSaved?.();}catch(e){if(live())status.textContent=e?.code==='42501'?'보유 아이템과 계정 권한을 확인해 주세요.':e?.code==='40001'?'가격이 변경됐어요. 다시 확인해 주세요.':'처리하지 못했어요. 잔액 또는 연결을 확인해 주세요.';}finally{busy=false;if(live())render();}}
@@ -103,26 +103,38 @@ function villageFashionEditor(panel,role,actor,back,onSaved){
   for(const [k,b] of tabButtons){b.setAttribute('aria-pressed',String(slot===k));b.disabled=busy;if(loaded&&!b.dataset.art){b.replaceChild(wardrobe.icon(tabsData.find(t=>t[0]===k)[2]),b.firstChild);b.dataset.art='1';}}
   backButton.disabled=busy;reset.disabled=save.disabled=busy||!data||!loaded;ownCheck.disabled=notCheck.disabled=busy;
   const group=activeGroup(),v=group?.variants.find(x=>x.id===selected?.id);
-  title.textContent=group?group.name+(v?' · '+v.name:''):'캐릭터 꾸미기';
+  title.textContent=group?group.name+(v&&!group.salonType?' · '+v.name:''):'캐릭터 꾸미기';
   const scroll=grid.scrollTop||0;grid.replaceChildren();colorBar.replaceChildren();actions.replaceChildren();
   if(!data||!loaded){grid.append(node('p',data&&!loaded?'아이템 그림을 불러오지 못했어요.':'상품을 불러오는 중…','hint'));return;}
-  const groups=wardrobe.groups.filter(g=>(slot==='all'||slot===(g.category||g.slot))&&
-   ((g.basic&&ownCheck.checked)||g.variants.some(eligible)));
+  const hairMode=wardrobe.salonMode(appearance().fashion,draftBase.bodyPreset==='girl');
+  if(slot==='hair'){
+   if((salonTab==='bangs'&&!hairMode.bangs)||(salonTab==='colors'&&!hairMode.color))salonTab='styles';
+   const nav=node('div','','ref-salon-tabs');
+   for(const [id,label] of [['styles','헤어스타일'],['bangs','앞머리'],['colors','염색'],['legacy','기존 헤어']]){const btn=actionButton(label,()=>{if(busy)return;salonTab=id;selected=null;grid.scrollTop=0;render();},true);btn.setAttribute('aria-pressed',String(salonTab===id));btn.disabled=busy||(id==='bangs'&&!hairMode.bangs)||(id==='colors'&&!hairMode.color);nav.append(btn);}
+   grid.append(nav);
+  }
+  const groupVisible=g=>{if(slot==='hair'){
+   if(salonTab==='styles')return g.slot==='hair'&&(g.salonType==='style'||g.key==='bald');
+   if(salonTab==='bangs')return g.slot==='bangs'&&hairMode.bangs;
+   if(salonTab==='colors')return g.slot==='haircolor'&&hairMode.color;
+   return g.slot==='hair'&&!g.salonType&&g.key!=='bald';
+  }if(slot==='all')return (g.slot!=='bangs'||hairMode.bangs)&&(g.slot!=='haircolor'||hairMode.color);return slot===(g.category||g.slot);};
+  const groups=wardrobe.groups.filter(g=>groupVisible(g)&&((g.basic&&ownCheck.checked)||g.variants.some(eligible)));
   for(const g of groups){
    const picked=group===g&&v?v:choice(g),isOwned=!!g.basic||owned(picked?.id);
    const cell=node('article','','ref-wardrobe-card'),button=actionButton('',()=>choose(g,picked),true);
    button.setAttribute('aria-pressed',String(group===g));button.setAttribute('aria-label',g.name);button.disabled=busy;
-   button.append(g.basic?wardrobe.basicIcon(g,draftBase.bodyPreset):wardrobe.icon(picked.icon),node('strong',g.name),node('small',g.basic?'보유 중':isOwned?'보유 중':'✦ '+villageWalletNumber(lookup(picked.id)?.price??picked.price)));
-   if((g.basic&&!draft[g.slot]&&(g.key!=='no-accessory'||(!draft.blush&&!draft.eyes)))||draft[g.slot]===picked?.id)button.append(node('span','✓','ref-wardrobe-tick'));
+   button.append(g.basic?(g.salonType?wardrobe.salonIcon({slot:g.slot},appearance()):wardrobe.basicIcon(g,draftBase.bodyPreset)):wardrobe.itemIcon(picked,appearance()),node('strong',g.name),node('small',g.basic?'보유 중':isOwned?'보유 중':(lookup(picked.id)?.price??picked.price)===0?'무료':'✦ '+villageWalletNumber(lookup(picked.id)?.price??picked.price)));
+   if((g.basic&&!draft[g.slot]&&(g.key!=='no-accessory'||(!draft.blush&&!draft.eyes)))||(!g.basic&&!!picked&&draft[g.slot]===picked.id))button.append(node('span','✓','ref-wardrobe-tick'));
    const swatches=node('div','','ref-wardrobe-swatches');
-   for(const variant of g.variants.filter(eligible)){const dot=actionButton('',()=>choose(g,variant),true);dot.setAttribute('aria-label',g.name+' '+variant.name);dot.style.setProperty('--swatch',variant.hex);dot.setAttribute('aria-pressed',String(picked?.id===variant.id));dot.disabled=busy||(!avail(variant.id)&&!owned(variant.id));swatches.append(dot);}
+   for(const variant of (g.salonType?[]:g.variants.filter(eligible))){const dot=actionButton('',()=>choose(g,variant),true);dot.setAttribute('aria-label',g.name+' '+variant.name);dot.style.setProperty('--swatch',variant.hex);dot.setAttribute('aria-pressed',String(picked?.id===variant.id));dot.disabled=busy||(!avail(variant.id)&&!owned(variant.id));swatches.append(dot);}
    cell.append(button,swatches);grid.append(cell);
   }
   if(!groups.length)grid.append(node('p',slot==='shoes'||slot==='accessory'||slot==='dress'?'해당 카테고리의 새 디자인을 준비 중이에요.':'표시할 아이템이 없어요.','hint'));
   const old=(data.inventory||[]).filter(i=>villageFashionItems[i.id]&&!wardrobe.byId[i.id]&&(slot==='all'||villageFashionItems[i.id].slot===slot));
   if(ownCheck.checked&&old.length){const legacy=node('details','','ref-wardrobe-legacy');legacy.append(node('summary','기존 보유 아이템 ('+old.length+')'));for(const i of old)legacy.append(node('p',i.name+' · 호환 준비 중','hint'));grid.append(legacy);}
   grid.scrollTop=scroll;
-  if(group&&v){
+  if(group&&v&&!group.salonType){
    for(const variant of group.variants.filter(eligible)){const b=actionButton('',()=>choose(group,variant),true);b.style.setProperty('--swatch',variant.hex);b.setAttribute('aria-label',variant.name);b.setAttribute('aria-pressed',String(v.id===variant.id));b.disabled=busy||(!avail(variant.id)&&!owned(variant.id));colorBar.append(b);}
   }
   const purchases=pending();
