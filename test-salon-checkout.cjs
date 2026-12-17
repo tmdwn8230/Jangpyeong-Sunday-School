@@ -21,5 +21,16 @@ click(e=>e.textContent==='예, 바로 착용');await new Promise(r=>setTimeout(r
 click(e=>e.tagName==='button'&&e.textContent==='헤어스타일');click(e=>e.attributes?.['aria-label']==='양머리(뿌까머리)');click(e=>e.textContent==='구매하기 · 220 T');click(e=>e.textContent==='구매하기');await new Promise(r=>setTimeout(r,50));assert.equal(vm.runInContext('inventory.size',ctx),3);
 click(e=>e.textContent==='아니요, 나중에');assert.equal(vm.runInContext('mock.equipped.hair',ctx),'ref-salon-hair-hippie-long');assert.equal(vm.runInContext('balance',ctx),530);
 click(e=>e.attributes?.['aria-label']==='포마드');assert(!find(panel,e=>e.tagName==='button'&&e.textContent==='앞머리'));click(e=>e.attributes?.['aria-label']==='대머리');assert(find(panel,e=>e.tagName==='button'&&e.textContent==='염색').disabled);
+// Explicitly separate inventory and store, without losing the prior purchase flow.
+vm.runInContext("const closetPanel=node('div');villageFashionEditor(closetPanel,'student','demo',()=>{},()=>{},'closet');const shopPanel=node('div');villageFashionEditor(shopPanel,'student','demo',()=>{},()=>{},'shop');",ctx);
+await new Promise(r=>setTimeout(r,60));
+const closetPanel=vm.runInContext('closetPanel',ctx),shopPanel=vm.runInContext('shopPanel',ctx);
+assert(find(closetPanel,e=>e.textContent==='내 캐릭터'));
+assert(find(shopPanel,e=>e.textContent==='달란트 상점'));
+assert(find(closetPanel,e=>e.attributes?.['aria-label']==='장발 히피펌(젤리펌)'));
+assert(!find(closetPanel,e=>e.attributes?.['aria-label']==='단발 물결펌'));
+assert(find(shopPanel,e=>e.attributes?.['aria-label']==='단발 물결펌'));
+assert(!find(shopPanel,e=>e.attributes?.['aria-label']==='장발 히피펌(젤리펌)'));
+assert(find(shopPanel,e=>e.attributes?.['aria-label']==='보유 아이템 착용 저장').hidden);
 console.log('PASS: grouped purchase; immediate yes equips, later preserves original look and purchases; fringe hidden; bald dye disabled.');
 })().catch(e=>{console.error(e);process.exitCode=1});

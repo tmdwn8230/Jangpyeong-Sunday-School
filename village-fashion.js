@@ -1,4 +1,4 @@
-/* v0.295: owned cosmetic slots and account-wide saved looks. The server
+/* v0.296: owned cosmetic slots and account-wide saved looks. The server
    authorizes every save/equip; the catalogue and checkout remain authoritative. */
 const villageFashionItems=Object.freeze({
  ...window.JPVillageWardrobe.mappings,
@@ -51,23 +51,24 @@ async function villageSaveAccountLook(actor,role,base){
  if(role!=='priest'&&['bodyPreset','expression'].some(k=>saved.base?.[k]!==normalized[k]))throw Error('appearance not confirmed');
  return true;
 }
-function villageFashionEditor(panel,role,actor,back,onSaved){
+function villageFashionEditor(panel,role,actor,back,onSaved,mode='legacy'){
+ const closet=mode==='closet',shop=mode==='shop';
  if(role==='priest')return villageAppearanceEditor(panel,role,actor,back,onSaved);
  const wardrobe=window.JPVillageWardrobe,api=window.JPVillagePixel;
  panel.replaceChildren();const head=node('div','','village-scene-head'),body=node('div','','village-appearance-editor ref-wardrobe');
- const backButton=actionButton('← 돌아가기',()=>{if(!busy)back();},true);head.append(node('strong','달란트 상점'),backButton);panel.append(head,body);panel.hidden=false;
+ const backButton=actionButton('← 돌아가기',()=>{if(!busy)back();},true);head.append(node('strong',closet?'내 캐릭터':'달란트 상점'),backButton);panel.append(head,body);panel.hidden=false;
  const preview=node('div','','ref-wardrobe-stage'),portrait=node('img'),left=node('div','','ref-wardrobe-stage-controls'),right=node('div','','ref-wardrobe-stage-filter'),title=node('strong','캐릭터 꾸미기','ref-wardrobe-title'),balance=node('strong','달란트 확인 중','ref-wardrobe-balance'),tabs=node('div','','ref-wardrobe-tabs'),grid=node('div','','ref-wardrobe-grid'),colorBar=node('div','','ref-wardrobe-colors'),actions=node('div','','ref-wardrobe-actions'),status=node('p','','hint');
  portrait.alt='캐릭터 착용 미리보기';status.setAttribute('role','status');
  const reset=actionButton('×',()=>{draft={...look.equipped};draftBase={...(look.base||villageAppearanceLoad(actor,role))};pose='stand';previewMood=null;selected=null;status.textContent='';render();},true),save=actionButton('✓',()=>void saveDraft(),true);
  reset.setAttribute('aria-label','미리보기 취소');save.setAttribute('aria-label','보유 아이템 착용 저장');
- const ownLabel=node('label'),ownCheck=node('input'),notLabel=node('label'),notCheck=node('input');ownCheck.type=notCheck.type='checkbox';ownCheck.checked=notCheck.checked=true;
+ const ownLabel=node('label'),ownCheck=node('input'),notLabel=node('label'),notCheck=node('input');ownCheck.type=notCheck.type='checkbox';ownCheck.checked=!shop;notCheck.checked=!closet;
  ownLabel.append(ownCheck,node('span','보유'));notLabel.append(notCheck,node('span','미보유'));ownCheck.onchange=notCheck.onchange=()=>{selected=null;render();};
- left.append(reset,save);right.append(ownLabel,notLabel);preview.append(left,portrait,right);const checkout=node('section','','ref-wardrobe-checkout');checkout.hidden=true;checkout.setAttribute('role','dialog');checkout.setAttribute('aria-modal','true');checkout.setAttribute('aria-label','선택 상품 구매 확인');const footer=node('div','','ref-wardrobe-footer');footer.append(colorBar,actions,status);const controls=node('div','','ref-avatar-options'),presetSelect=node('select'),expressionSelect=node('select'),poseSelect=node('select');
+ left.append(reset,save);right.append(ownLabel,notLabel);if(closet||shop)right.hidden=true;if(shop)save.hidden=true;preview.append(left,portrait,right);const checkout=node('section','','ref-wardrobe-checkout');checkout.hidden=true;checkout.setAttribute('role','dialog');checkout.setAttribute('aria-modal','true');checkout.setAttribute('aria-label','선택 상품 구매 확인');const footer=node('div','','ref-wardrobe-footer');footer.append(colorBar,actions,status);const controls=node('div','','ref-avatar-options'),presetSelect=node('select'),expressionSelect=node('select'),poseSelect=node('select');
  const options=(select,label,values,change)=>{select.setAttribute('aria-label',label);for(const [id,text] of values){const o=node('option',text);o.value=id;select.append(o);}select.onchange=()=>{if(!busy){change(select.value);render();}};controls.append(select);};
  options(presetSelect,'기본 캐릭터',[['boy','남자아이'],['girl','여자아이']],v=>{draftBase.bodyPreset=v;});
  options(expressionSelect,'표정',[['smile','웃음'],['joy','기쁨'],['prayer','평온'],['greeting','밝은 인사']],v=>{draftBase.expression=v;previewMood=v;});
  options(poseSelect,'동작 미리보기',[['stand','기본 자세'],['prayer','기도'],['book','성경'],['wave','인사']],v=>{pose=v;previewMood=null;status.textContent=v==='stand'?'':'자세는 미리보기이며 기본 캐릭터와 표정은 ✓로 저장해요.';});
- body.append(preview,controls,balance,title,tabs,grid,footer,checkout);
+ if(shop)controls.hidden=true;body.append(preview,controls,balance,title,tabs,grid,footer,checkout);
  let data=null,look=villageLookRead(actor,role),draft={...look.equipped},draftBase={...(look.base||villageAppearanceLoad(actor,role))},pose='stand',previewMood=null,slot='hair',salonTab='styles',selected=null,busy=false,loaded=false,artSettled=false,accountLoaded=false;
  const live=()=>user?.id===actor&&villageAvatarRole(villageMembership)===role&&body.isConnected;
  const tabsData=[['hair','헤어',109],['top','상의',110],['bottom','하의',111],['dress','전신',112],['shoes','신발',113],['accessory','장신구',114],['all','전체',115]];const tabButtons=new Map();
@@ -88,7 +89,7 @@ function villageFashionEditor(panel,role,actor,back,onSaved){
   buttons.append(yes,no);card.append(heading,list,question,description,buttons);checkout.replaceChildren(card);checkout.hidden=false;
  }
  function openCheckout(){
-  if(busy||!data||!loaded)return;const items=pending();if(!items.length)return;
+  if(closet||busy||!data||!loaded)return;const items=pending();if(!items.length)return;
   const total=items.reduce((n,i)=>n+Number(i.price||0),0),row=node('div','','ref-checkout-head'),list=node('div','','ref-checkout-items');
   row.append(node('strong','선택한 아이템을 함께 구매할까요?'),actionButton('×',closeCheckout,true));
   checkout.replaceChildren(row,list);
@@ -109,13 +110,13 @@ function villageFashionEditor(panel,role,actor,back,onSaved){
   if(wallet.status==='fulfilled')data=wallet.value;else status.textContent='상품 목록 연결에 실패했어요. 기본 캐릭터는 저장할 수 있어요.';
   if(!preserve){draft={...look.equipped};draftBase={...(look.base||villageAppearanceLoad(actor,role))};}render();
  }
- async function apply(fn,success,after){if(busy||!live())return;busy=true;status.textContent='처리 중…';render();try{await fn();if(!live())return;await reload(true);if(!live())return;after?.();status.textContent=success;if(selected?.id&&owned(selected.id)&&!ownCheck.checked){ownCheck.checked=true;}onSaved?.();}catch(e){if(live())status.textContent=e?.code==='42501'?'보유 아이템과 계정 권한을 확인해 주세요.':e?.code==='40001'?'가격이 변경됐어요. 다시 확인해 주세요.':'처리하지 못했어요. 잔액 또는 연결을 확인해 주세요.';}finally{busy=false;if(live())render();}}
+ async function apply(fn,success,after){if(busy||!live())return;busy=true;status.textContent='처리 중…';render();try{await fn();if(!live())return;await reload(true);if(!live())return;after?.();status.textContent=success;if(!shop&&selected?.id&&owned(selected.id)&&!ownCheck.checked){ownCheck.checked=true;}onSaved?.();}catch(e){if(live())status.textContent=e?.code==='42501'?'보유 아이템과 계정 권한을 확인해 주세요.':e?.code==='40001'?'가격이 변경됐어요. 다시 확인해 주세요.':'처리하지 못했어요. 잔액 또는 연결을 확인해 주세요.';}finally{busy=false;if(live())render();}}
  async function saveDraft(){
   if(!accountLoaded||busy)return;
   const edited=Object.keys(wardrobe.slots).filter(s=>(draft[s]||null)!==(look.equipped[s]||null));
   if(edited.length&&!data){status.textContent='아이템 저장에는 상점 연결이 필요해요.';return;}
   const missing=edited.filter(s=>draft[s]&&!owned(draft[s])).map(s=>wardrobe.byId[draft[s]]?.label||'아이템');
-  if(missing.length){openCheckout();return;}
+  if(missing.length){if(!closet)openCheckout();else status.textContent='미보유 아이템은 달란트 상점에서 구매해 주세요.';return;}
   const baseEdited=['bodyPreset','expression'].some(k=>draftBase[k]!==look.base?.[k]);
   if(!edited.length&&!baseEdited){status.textContent='현재 착용 중인 코디예요.';return;}
   await apply(async()=>{if(edited.length){const {error}=await client.rpc('jp_village_wear_batch',{p_changes:edited.map(s=>({slot:s,item:draft[s]||null}))});if(error)throw error;}if(baseEdited)await villageSaveAccountLook(actor,role,draftBase);},'코디를 저장했어요!',()=>{draft={...look.equipped};draftBase={...(look.base||villageAppearanceLoad(actor,role))};});
@@ -160,7 +161,7 @@ function villageFashionEditor(panel,role,actor,back,onSaved){
    for(const variant of (g.salonType?[]:g.variants.filter(eligible))){const dot=actionButton('',()=>choose(g,variant),true);dot.setAttribute('aria-label',g.name+' '+variant.name);dot.style.setProperty('--swatch',variant.hex);dot.setAttribute('aria-pressed',String(picked?.id===variant.id));dot.disabled=busy||(!avail(variant.id)&&!owned(variant.id));swatches.append(dot);}
    cell.append(button,swatches);grid.append(cell);
   }
-  if(!groups.length)grid.append(node('p',slot==='shoes'||slot==='accessory'||slot==='dress'?'해당 카테고리의 새 디자인을 준비 중이에요.':'표시할 아이템이 없어요.','hint'));
+  if(!groups.length)grid.append(node('p',slot==='shoes'||slot==='accessory'||slot==='dress'?'해당 카테고리의 새 디자인을 준비 중이에요.':(closet?'보유한 아이템이 없어요. 달란트 상점에서 구매할 수 있어요.':'표시할 아이템이 없어요.'),'hint'));
   const old=(data.inventory||[]).filter(i=>villageFashionItems[i.id]&&!wardrobe.byId[i.id]&&(slot==='all'||villageFashionItems[i.id].slot===slot));
   if(ownCheck.checked&&old.length){const legacy=node('details','','ref-wardrobe-legacy');legacy.append(node('summary','기존 보유 아이템 ('+old.length+')'));for(const i of old)legacy.append(node('p',i.name+' · 호환 준비 중','hint'));grid.append(legacy);}
   grid.scrollTop=scroll;
@@ -172,7 +173,7 @@ function villageFashionEditor(panel,role,actor,back,onSaved){
    const total=purchases.reduce((sum,i)=>sum+Number(i.price||0),0);
    const buy=actionButton('구매하기 · '+villageWalletNumber(total)+(purchases.length>1?' ('+purchases.length+'개)':''),openCheckout);
    buy.disabled=busy||data.shop_open===false||purchases.some(i=>!Number.isInteger(i.price)||!avail(i.id))||total>Number(data.balance);actions.append(buy);
-  }else if(group)actions.append(actionButton(group.basic?'기본 아이템 착용':'착용 저장',()=>void saveDraft()));
+  }else if(group&&!shop)actions.append(actionButton(group.basic?'기본 아이템 착용':'착용 저장',()=>void saveDraft()));
 
  }
  const refreshArtwork=()=>{if(live())render();else document.removeEventListener?.('jp-character-assets-updated',refreshArtwork);};document.addEventListener?.('jp-character-assets-updated',refreshArtwork);render();wardrobe.ready.then(ok=>{artSettled=true;loaded=ok;if(live())render();});reload().catch(()=>{if(live()){status.textContent='상점 연결에 실패했어요.';actions.append(actionButton('다시 시도',()=>void reload().catch(()=>{status.textContent='연결을 다시 확인해 주세요.';}),true));}});
