@@ -2294,5 +2294,43 @@
     "wave-center": "layered-long",
     "side-pony-bangs": "pony",
     "side-pony": "wave-pony"
+  },
+  "atlasPages": {
+    "layers": {
+      "rowsPerPage": 2,
+      "files": [
+        "fallback/mobile/layers-0.png",
+        "fallback/mobile/layers-1.png",
+        "fallback/mobile/layers-2.png",
+        "fallback/mobile/layers-3.png",
+        "fallback/mobile/layers-4.png",
+        "fallback/mobile/layers-5.png",
+        "fallback/mobile/layers-6.png",
+        "fallback/mobile/layers-7.png",
+        "fallback/mobile/layers-8.png"
+      ]
+    },
+    "rear": {
+      "rowsPerPage": 2,
+      "files": [
+        "fallback/mobile/rear-0.png",
+        "fallback/mobile/rear-1.png",
+        "fallback/mobile/rear-2.png",
+        "fallback/mobile/rear-3.png",
+        "fallback/mobile/rear-4.png"
+      ]
+    },
+    "poseArms": {
+      "rowsPerPage": 2,
+      "files": [
+        "fallback/mobile/poseArms-0.png",
+        "fallback/mobile/poseArms-1.png",
+        "fallback/mobile/poseArms-2.png",
+        "fallback/mobile/poseArms-3.png",
+        "fallback/mobile/poseArms-4.png",
+        "fallback/mobile/poseArms-5.png",
+        "fallback/mobile/poseArms-6.png"
+      ]
+    }
   }
 }
