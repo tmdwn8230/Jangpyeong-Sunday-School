@@ -51,7 +51,8 @@ function villageFashionEditor(panel,role,actor,back,onSaved){
  const preview=node('div','','village-pixel-preview'),portrait=node('img'),summary=node('p','','hint');portrait.alt='아이템 착용 미리보기';preview.append(portrait,summary);
  const balance=node('strong','달란트 확인 중','village-fashion-balance'),modes=node('div','','village-pixel-tabs'),tabs=node('div','','village-pixel-tabs'),grid=node('div','','village-fashion-grid'),actions=node('div','','village-fashion-actions'),status=node('p','','hint');
  status.setAttribute('role','status');body.append(preview,balance,modes,tabs,grid,actions,status);
- let data=null,look=villageLookRead(actor,role),mode='shop',slot='all',selected=null,busy=false,closed=false;
+ const referenceOnly=window.JPVillagePixel.referenceOnly(role);
+ let data=null,look=villageLookRead(actor,role),mode=referenceOnly?'owned':'shop',slot='all',selected=null,busy=false,closed=false;
  const live=()=>!closed&&user?.id===actor&&villageAvatarRole(villageMembership)===role&&body.isConnected;
  const slots=[['all','전체'],['hair','헤어'],['top','상의·원피스'],['bottom','하의'],['shoes','신발'],['accessory','장신구']];
  const modeButtons=new Map(),slotButtons=new Map();
@@ -77,21 +78,21 @@ function villageFashionEditor(panel,role,actor,back,onSaved){
   for(const [k,b] of slotButtons){b.setAttribute('aria-pressed',String(slot===k));b.disabled=busy;}
   const list=rows(),chosen=list.find(i=>i.id===selected);if(!chosen)selected=null;
   portrait.src=window.JPVillagePixel.preview(role,selected?tryOn(selected):current());
-  summary.textContent=chosen?chosen.name+' · 착용 미리보기':'현재 코디';
+  summary.textContent=referenceOnly?'기본 캐릭터 · 아이템 호환 준비 중':chosen?chosen.name+' · 착용 미리보기':'현재 코디';
   balance.textContent=data?(data.role==='teacher'?'교사 꾸미기 무료':'내 달란트 '+villageWalletNumber(data.balance)):'달란트 확인 중…';
   grid.replaceChildren();actions.replaceChildren();
   if(!data){grid.append(node('p','상품을 불러오는 중…','hint'));return;}
   if(!list.length)grid.append(node('p',mode==='owned'?'이 카테고리에 보유한 아이템이 없어요.':'판매하는 상품이 없어요.','hint'));
   for(const item of list){const meta=villageFashionItems[item.id],equipped=look.equipped?.[meta.slot]===item.id;
    const b=actionButton('',()=>{selected=item.id;render();},true),img=node('img');img.alt='';img.src=window.JPVillagePixel.preview(role,tryOn(item.id));b.setAttribute('aria-pressed',String(selected===item.id));b.disabled=busy;
-   b.append(img,node('strong',item.name),node('small',equipped?'착용 중':item.owned?'보유 중':villageWalletNumber(item.price)));grid.append(b);
+   if(!referenceOnly)b.append(img);b.append(node('strong',item.name),node('small',referenceOnly?(item.owned?'보유 중 · 호환 준비 중':'호환 준비 중'):equipped?'착용 중':item.owned?'보유 중':villageWalletNumber(item.price)));grid.append(b);
   }
   if(chosen){const meta=villageFashionItems[chosen.id];
     if(chosen.owned){const isOn=look.equipped?.[meta.slot]===chosen.id;
-     const btn=actionButton(isOn?'착용 해제':'착용하기',()=>void apply(()=>villageLookCall(actor,role,isOn?'unequip':'equip',isOn?{slot:meta.slot}:{item:chosen.id}),isOn?'착용을 해제했어요.':'착용했어요!'));btn.disabled=busy;actions.append(btn);
-    }else{const btn=actionButton('구매 · '+villageWalletNumber(chosen.price),()=>{if(!confirm(chosen.name+'을(를) '+villageWalletNumber(chosen.price)+'에 구매할까요?'))return;void apply(()=>readVillageWallet('buy',chosen.id,Number(chosen.price)),'구매했어요! 보관함에서 착용할 수 있어요.');});btn.disabled=busy||data.shop_open===false||Number(chosen.price)>Number(data.balance);actions.append(btn);if(data.shop_open===false)actions.append(node('p','지금은 상점 구매가 중지되었어요.','hint'));}
+     const btn=actionButton(isOn?'착용 해제':'착용하기',()=>void apply(()=>villageLookCall(actor,role,isOn?'unequip':'equip',isOn?{slot:meta.slot}:{item:chosen.id}),isOn?'착용을 해제했어요.':'착용했어요!'));btn.disabled=busy||(referenceOnly&&!isOn);actions.append(btn);
+    }else{const btn=actionButton('구매 · '+villageWalletNumber(chosen.price),()=>{if(!confirm(chosen.name+'을(를) '+villageWalletNumber(chosen.price)+'에 구매할까요?'))return;void apply(()=>readVillageWallet('buy',chosen.id,Number(chosen.price)),'구매했어요! 보관함에서 착용할 수 있어요.');});btn.disabled=referenceOnly||busy||data.shop_open===false||Number(chosen.price)>Number(data.balance);actions.append(btn);if(data.shop_open===false)actions.append(node('p','지금은 상점 구매가 중지되었어요.','hint'));}
   }
-  const reset=actionButton('기본 코디 변경',()=>{if(busy)return;closed=true;villageAppearanceEditor(panel,role,actor,back,onSaved);},true);reset.disabled=busy;actions.append(reset);
+  if(!referenceOnly){const reset=actionButton('기본 코디 변경',()=>{if(busy)return;closed=true;villageAppearanceEditor(panel,role,actor,back,onSaved);},true);reset.disabled=busy;actions.append(reset);}
  }
  head.querySelector('button')?.focus();render();
  reload().catch(()=>{if(!live())return;status.textContent='상점 연결에 실패했어요.';actions.append(actionButton('다시 시도',()=>void reload().catch(()=>{status.textContent='상점 연결을 다시 확인해 주세요.';}),true));});

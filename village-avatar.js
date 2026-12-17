@@ -127,5 +127,11 @@
  }
  function atlas(role,value){const a=defaultLook(role,value),key=role+JSON.stringify(a);if(cache.has(key))return cache.get(key);const c=document.createElement('canvas');c.width=576;c.height=1240;const g=c.getContext('2d');g.imageSmoothingEnabled=false;['down','left','up','right'].forEach((dir,x)=>{for(let y=0;y<5;y++)g.drawImage(frame(role,a,dir,y),x*144,y*248,144,248);});const url=c.toDataURL('image/png');if(cache.size>=32)cache.delete(cache.keys().next().value);cache.set(key,url);return url;}
  function preview(role,value,dir='down'){return frame(role,value,dir).toDataURL('image/png');}
- window.JPVillagePixel={atlas,preview};
+ // v0.282: user's supplied front body, preserved as imported PNG.
+ // No invented side/back or old costume art on this body.
+ const referenceOnly=role=>['student','teacher','guardian'].includes(role);
+ const assetRoot=new URL('.',document.currentScript.src);
+ const baseUrl=new URL('village-avatar-base.png?v=282',assetRoot).href;
+ const atlasUrl=new URL('village-avatar-base-atlas.png?v=282',assetRoot).href;
+ window.JPVillagePixel={referenceOnly,atlas:(role,value)=>referenceOnly(role)?atlasUrl:atlas(role,value),preview:(role,value,dir)=>referenceOnly(role)?baseUrl:preview(role,value,dir)};
 })();
